@@ -1,8 +1,8 @@
 # GPU Rig Monitoring Platform — Architecture Document
 
-**Version:** 2.1
+**Version:** 2.2
 **Status:** Implemented — Living Architecture Reference
-**Last Updated:** 2026-09-05
+**Last Updated:** 2026-12-11
 
 ---
 
@@ -165,13 +165,13 @@ Rate limiting design:
 
 ### 3.1 Runtime
 
-| Property | Value |
-|----------|-------|
-| Python | 3.10+ |
-| Path | `/opt/monitoring-agent/` (Linux) or next to `run.py` (Windows) |
-| Deps | psutil, pynvml, py-cpuinfo, requests, pyyaml |
-| User | `monitoring-agent` system user (Linux) |
-| Schedule | Every 60 seconds via cron |
+|| Property | Value |
+||----------|-------|
+|| Python | 3.10+ |
+|| Path | `/opt/monitoring-agent/` (Linux) or next to `run.py` (Windows) |
+|| Deps | psutil, **nvidia-ml-py** (Linux), pynvml (Windows), py-cpuinfo, requests, pyyaml |
+|| User | `monitoring-agent` system user (Linux) |
+|| Schedule | Every 60 seconds via cron |
 
 ### 3.1b Sudoers Configuration
 
@@ -383,8 +383,65 @@ debug_mode: false         # Verbose logging
 - Not stored in the StorageMetric time-series table: identifiers are static (disk replacement is the only change case) and no chart/report reads them historically — same rationale as migration 0049/0050 denormalization
 - Display: Live Metrics Storage card shows `Model: <vendor> <model>`, `Serial: …`, `WWN: …` per disk (rows hidden when all empty)
 - Migration: 0054_latest_snapshot_disk_hardware_identifiers
+- Server accepts schema versions 1.0 through 1.14; older agents (≤1.14) default to empty strings
+- Django system check `check_storage_hardware_identifiers` (metrics_app.E011/E012) verifies model fields + serializer writes
+
+**Changelog from schema 1.14 → 1.15 (agent 1.10.0):**
+- Added disk hardware identifiers to `storage[]` objects: `model`, `vendor`, `serial`, `wwn`
+- Agent reads them from `/sys/block/<disk>/device/{model,vendor,serial,wwn}` (read-only sysfs, no sudo, no new dependencies)
+- Values are per-physical-disk (partitions share the whole-disk identifiers), `null` when the sysfs attribute is unavailable (virtual devices, some NVMe drives)
+- 4 new JSONFields on LatestSnapshot: `storage_models_json`, `storage_vendors_json`, `storage_serials_json`, `storage_wwns_json` (one entry per disk, same order as `storage_devices_json`; empty string when unavailable)
+- Not stored in the StorageMetric time-series table: identifiers are static (disk replacement is the only change case) and no chart/report reads them historically — same rationale as migration 0049/0050 denormalization
+- Display: Live Metrics Storage card shows `Model: <vendor> <model>`, `Serial: …`, `WWN: …` per disk (rows hidden when all empty)
+- Migration: 0054_latest_snapshot_disk_hardware_identifiers
 - Server accepts schema versions 1.0 through 1.15; older agents (≤1.14) default to empty strings
 - Django system check `check_storage_hardware_identifiers` (metrics_app.E011/E012) verifies model fields + serializer writes
+
+**Changelog from schema 1.15 → 1.16:**
+- Added GPU Phase 3 performance/thermal/topology metrics
+- Thermal thresholds: shutdown/slowdown/mem_max/gpu_max/acoustic_max/gps_current (°C)
+- Max clocks: graphics/mem/SM/video (MHz)
+- MIG mode (0=DISABLE, 1=ENABLE)
+- BAR1 memory: total/used/free (MB)
+- Migration 0059: 5 fields on GPUMetric + 5 arrays on LatestSnapshot
+- Defense check: `check_gpu_phase3_performance_thermal` (CWD-independent, in-memory COMPACT_TABLES)
+- All Phase 3 fields in compaction `static_fields` (survive tier-2/3)
+
+**Changelog from schema 1.16 → 1.17:**
+- Schema version bump aligning with agent implementation
+- Linux agent 1.14.0, Windows agent 1.14.0-win
+
+**Changelog from schema 1.17 → 1.18 (Phase 2 static identifiers):**
+- GPU VBIOS version, PCIe bus ID, architecture, bus type, board ID, serial, PCI subsystem, INFOROM
+- Migration 0058: 8 fields on GPUMetric + 8 arrays on LatestSnapshot
+- Defense checks: `check_gpu_phase2_static_identifiers`, `check_gpu_subvendor_pipeline`
+- All Phase 2 fields in compaction `static_fields`
+
+**Changelog from schema 1.18 → 1.19 (Phase 3 complete):**
+- GPU Phase 3 metrics fully implemented
+- Agents: Linux 1.14.0, Windows 1.14.0-win
+
+**Changelog from schema 1.19 → 1.20 (stability fix):**
+- Removed unstable NVML calls from Linux agent: `nvmlDeviceGetDynamicPstatesInfo` (segfaults), `nvmlDeviceGetPciInfoExt` (version mismatch)
+- Dynamic P-states collection disabled (set to `None` with TODO for nvidia-smi fallback)
+- PCI subsystem now uses safe `nvmlDeviceGetPciInfo` fallback
+- Dependency updated: `pynvml` → `nvidia-ml-py` (official package)
+- Linux agent version 1.17.8, schema 1.22
+
+**Changelog from schema 1.20 → 1.21 (per-CPU-core metrics):**
+- Migration 0060: CPU per-core utilization, temperature, frequency (JSON arrays)
+- Migration 0061: VRAM bandwidth saturation (derived: mem_controller_util_pct / gpu_util_pct)
+- Migration 0062: Cooling efficiency index (°C/W) and fan-adjusted cooling response
+- Migration 0063: CPU-to-GPU power ratio (cpu_power_w / sum(gpu_power_draw_w))
+- Migration 0064: Convert cpu_freq_per_core_json from objects to ints (current_mhz only)
+- Compaction: `avg_elementwise` for per-core JSON with CTE (jsonb_array_elements + AVG + jsonb_agg)
+- Defense checks added for new fields (E085-E097)
+
+**Changelog from schema 1.21 → 1.22 (auto-update server-hosted):**
+- Auto-update source moved from GitHub to server-hosted
+- nginx serves `/agent/run.py`, `/agent/check_update.py`, `/agent_windows/run.py`, `/agent_windows/check_update.py`
+- Bootstrap migration: agent detects old GitHub-based check_update.py and fetches new version from server
+- `add_rig.html` overhaul: onboarding page, auto-fill server_endpoint, copy buttons, code block overflow handling
 
 **Changelog from schema 1.13 → 1.14:**
 - Schema version bump only (no payload structure changes)
@@ -427,17 +484,19 @@ debug_mode: false         # Verbose logging
 
 ### 3.5 Two Agents
 
-| Agent | Version | Schema | Platform | Scheduling |
-|-------|---------|--------|----------|------------|
-| Linux | 1.10.0 | 1.15 | Any Linux, VMware NAT | `cron` every 60s with `flock` |
-| Windows | 1.6.16-win | 1.10 | Windows 10/11 | Task Scheduler (1 min) with `pythonw.exe` (hidden window) |
+|| Agent | Version | Schema | Platform | Scheduling |
+||-------|---------|--------|----------|------------|
+|| Linux | **1.17.8** | **1.22** | Any Linux, VMware NAT | `cron` every 60s with `flock` |
+|| Windows | **1.17.6-win** | **1.22** | Windows 10/11 | Task Scheduler (1 min) with `pythonw.exe` (hidden window) |
 
 **Versioning rules:**
-- `agent_version` (e.g. `1.10.0`): incremented for agent-side changes (collectors, payload format, bug fixes). Format: `MAJOR.MINOR.PATCH`.
-- `schema_version` (e.g. `1.15`): incremented only when the payload structure changes in a way that affects the server's serialization/storage. Format: `MAJOR.MINOR`.
-- Schema versions 1.0 through 1.15 are supported (backward compatible via `validate_schema_version` in `IngestSerializer`).
+- `agent_version` (e.g. `1.17.8`): incremented for agent-side changes (collectors, payload format, bug fixes). Format: `MAJOR.MINOR.PATCH`.
+- `schema_version` (e.g. `1.22`): incremented only when the payload structure changes in a way that affects the server's serialization/storage. Format: `MAJOR.MINOR`.
+- Schema versions 1.0 through **1.22** are supported (backward compatible via `validate_schema_version` in `IngestSerializer`).
 - When schema versions change, the `validate_schema_version` method in `IngestSerializer` is updated to accept the new version. The same serializer handles all supported versions.
 - See §11.5 for the contract testing strategy.
+
+> **Note on Windows agent:** Windows agent (1.17.6-win) still uses deprecated `pynvml` and has unstable NVML calls (`nvmlDeviceGetDynamicPstatesInfo`, `nvmlDeviceGetPciInfoExt`) that were removed from Linux agent (1.17.8+) for stability. Windows agent update pending.
 
 ---
 
@@ -1007,19 +1066,30 @@ Time window for HTMX metrics: 1 hour (not 5 minutes) to handle gaps when the age
 | `metrics_storagemetric` | metrics_app | Per-disk metrics (capacity, usage%, temp, SMART health, read/write bytes, read/write IOPS, busy_time_ms, utilization%; FK to snapshot) |
 | `metrics_networkmetric` | metrics_app | Per-interface metrics (rx/tx bytes, rx/tx deltas, speed, errors) |
 | `metrics_latest_docker_container` | metrics_app | Latest container snapshot (name, container_id, image, status, created, status_text; for Live Metrics) |
-| `metrics_latest_snapshot` | metrics_app | Denormalized latest snapshot per rig (fast dashboard loading). Single row per rig, updated every heartbeat. Stores all display data: cpu_model, cpu_physical_cores, cpu_logical_cores, cpu_utilization_pct, cpu_temp_c, cpu_load_avg_json, cpu_freq_current_mhz, cpu_freq_min_mhz, cpu_freq_max_mhz, mem_total_bytes, mem_used_bytes, mem_free_bytes, mem_cached_bytes, swap_total_bytes, swap_used_bytes, uptime_s, motherboard_json, software_json, agent_version, 17 GPU JSON arrays, 11 storage JSON arrays, 7 network JSON arrays, 3 process fields (top_cpu_processes_json, top_mem_processes_json, process_count). Total: ~62 fields. |
+|| `metrics_latest_snapshot` | metrics_app | Denormalized latest snapshot per rig (fast dashboard loading). Single row per rig, updated every heartbeat. Stores all display data: cpu_model, cpu_physical_cores, cpu_logical_cores, cpu_utilization_pct, cpu_temp_c, cpu_load_avg_json, **cpu_freq_current_mhz, cpu_freq_min_mhz, cpu_freq_max_mhz, cpu_freq_per_core_json, cpu_temp_per_core_json, cpu_utilization_per_core_json**, mem_total_bytes, mem_used_bytes, mem_free_bytes, mem_cached_bytes, swap_total_bytes, swap_used_bytes, uptime_s, motherboard_json, software_json, agent_version, **17 GPU JSON arrays**, **11 storage JSON arrays**, **7 network JSON arrays**, 3 process fields (top_cpu_processes_json, top_mem_processes_json, process_count), **power fields (power_total_w, power_gpu_w, power_cpu_w, power_other_w, cpu_to_gpu_power_ratio)**, **has_active_job**. Total: ~77 fields. |
 | `metrics_rig_status_event` | metrics_app | Rig status transition log (online/stale/offline with timestamps) |
 || `audit_auditlog` | audit | Immutable audit trail |
 
 ### 6.1b Management Commands
 
-| Command | Purpose | Schedule |
-|---|---|---|
-| `update_rig_status` | Updates rig online/stale/offline status based on last_seen | Every 2 min (cron) |
-| `compact_data` | Aggregates old metric data into 1-hour buckets | Daily at 3 AM (cron) |
-| `cleanup_old_data` | Deletes data older than 31 days in batches of 10,000 | Daily at 3 AM (cron, after compact) |
-|| `backfill_historical_data` | Creates test data by repeating recent data with shifted timestamps | Manual (testing only) |
-|| `daily_maintenance` | Combined: compact_data + cleanup_old_data + VACUUM ANALYZE (all in one command) | Daily at 3 AM (cron) |
+|| Command | Purpose | Schedule |
+||---|---|---|
+|| `update_rig_status` | Updates rig online/stale/offline status based on last_seen | Every 2 min (cron) |
+|| `compact_data` | Aggregates old metric data into 15-min/1-hour buckets | Daily at 3 AM (cron) |
+|| `cleanup_old_data` | Deletes data older than 31 days in batches of 10,000 | Daily at 3 AM (cron, after compact) |
+||| `backfill_historical_data` | Creates test data by repeating recent data with shifted timestamps | Manual (testing only) |
+||| `daily_maintenance` | Combined: compact_data + cleanup_old_data + VACUUM ANALYZE (all in one command) | Daily at 3 AM (cron) |
+
+### 6.1c Recent Migrations (0059–0064)
+
+|| Migration | Purpose |
+||---|---|
+|| 0059 | GPU Phase 3: thermal thresholds, max clocks, MIG mode, BAR1 memory |
+|| 0060 | CPU per-core utilization, temperature, frequency (JSON arrays) |
+|| 0061 | VRAM bandwidth saturation (derived metric) |
+|| 0062 | Cooling efficiency index (°C/W) and fan-adjusted cooling response |
+|| 0063 | CPU-to-GPU power ratio |
+|| 0064 | Convert cpu_freq_per_core_json from objects to ints |
 
 ### 6.2 Key Constraints
 
@@ -1222,9 +1292,10 @@ Two Django management commands handle retention:
 **`compact_data`** — Aggregates old data into larger time buckets:
 - Phase A (Tier 2): Data 1-7 days old → 15-minute buckets (15× reduction)
 - Phase B (Tier 3): Data 7-31 days old → 1-hour buckets (4× reduction from Tier 2)
-- Aggregation per metric: AVG (temperature, utilization, power, mem_controller_util_pct), SUM (network bytes, error_count), LAST (GPU model names, GPU UUIDs, uptime), MAX (uptime_s)
-- Child tables (GPU, storage, network, gpu_process) compacted FIRST; parent table (`metrics_metricsnapshot`) compacted LAST
+- Aggregation per metric: AVG (temperature, utilization, power, mem_controller_util_pct, vram_bandwidth_saturation, cooling_efficiency_index, fan_adjusted_cooling_response, cpu_to_gpu_power_ratio), SUM (network bytes, error_count), LAST (GPU model names, GPU UUIDs, uptime), MAX (uptime_s, has_active_job), AVG_ELEMENTWISE (cpu_utilization_per_core_json, cpu_temp_per_core_json, cpu_freq_per_core_json)
+- Child tables (GPU, storage, network) compacted FIRST; parent table (`metrics_metricsnapshot`) compacted LAST
 - FK-safe: parent rows still referenced by children are excluded from compaction via NOT EXISTS subqueries
+- Bool aggregation uses `MAX(CAST(has_active_job AS INTEGER))` cast defense (W001/W004/0052)
 
 **`cleanup_old_data`** — Deletes data older than N days (default: 31):
 - Processes tables in dependency order (children first, parent last)

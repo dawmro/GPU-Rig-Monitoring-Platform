@@ -26,7 +26,7 @@
 |--------|-------|
 | **Architecture** | Single VPS (Django + Gunicorn + Nginx + PostgreSQL) |
 | **Agents** | Linux (cron) & Windows (Task Scheduler) |
-| **Agent version** | v1.9.1 (Linux) / v1.9.1-win (Windows) — schema 1.14 |
+|| **Agent version** | v1.17.8 (Linux) / v1.17.6-win (Windows) — schema 1.22 |
 | **Collection Interval** | 60 seconds |
 | **Scale Target** | 1,000+ rigs |
 | **Data Retention** | 31 days (3-tier compaction: 1m → 15m → 1h) |
@@ -42,17 +42,21 @@
 - **Historical Charts** — 15+ multi-series time-range charts (24h/7d/30d): GPU temp/util/memory/power/clocks, CPU temp/util/freq, Storage, Network, Error frequency
 
 ### 🖥️ Hardware Coverage
-| Category | Metrics | Linux | Windows |
-|----------|---------|:-----:|:-------:|
-| **CPU** | Model, cores, load avg, temp, utilization %, frequency | ✅ | ✅ |
-| **Memory** | Total, used, free, cached, swap | ✅ | ✅ |
-| **GPU** | Model, VRAM (used/free/total), util %, temp, power, fan, PCIe, clocks | ✅ | ✅ |
-| **GPU Processes** | Name, type (C/G/C+G), memory | ✅ | ✅ |
-| **Storage** | Capacity, usage %, SMART, NVMe logs, temp, read/write bytes/IOPS, utilization | ✅ | ✅ |
-| **Network** | Per-interface IPv4, speed, RX/TX bytes, errors | ✅ | ✅ |
-| **Docker** | Count, names, images, status, container ID, uptime | ✅ | ✅ |
-| **Top Processes** | Top 20 by CPU/memory (pid, name, cpu%, mem%, user, cmdline) | ✅ | ✅ |
-| **Errors** | System errors with deduplication (1000-entry rolling buffer) | ✅ | ✅ |
+|| Category | Metrics | Linux | Windows |
+||----------|---------|:-----:|:-------:|
+|| **CPU** | Model, cores, load avg, temp, utilization %, frequency | ✅ | ✅ |
+|| **Memory** | Total, used, free, cached, swap | ✅ | ✅ |
+|| **GPU** | Model, VRAM (used/free/total), util %, temp, power, fan, PCIe, clocks | ✅ | ✅ |
+|| **GPU Phase 3** | Thermal thresholds (shutdown/slowdown/mem_max/gpu_max/acoustic/gps), Max clocks (graphics/mem/SM/video), MIG mode, BAR1 memory | ✅ | ✅* |
+|| **GPU Phase 3 (unstable)** | Dynamic P-states (P0–P7 residency + thresholds), Extended PCI info (PciInfoExt) | ❌ Removed | ✅* |
+|| **GPU Processes** | Name, type (C/G/C+G), memory | ✅ | ✅ |
+|| **Storage** | Capacity, usage %, SMART, NVMe logs, temp, read/write bytes/IOPS, utilization | ✅ | ✅ |
+|| **Network** | Per-interface IPv4, speed, RX/TX bytes, errors | ✅ | ✅ |
+|| **Docker** | Count, names, images, status, container ID, uptime | ✅ | ✅ |
+|| **Top Processes** | Top 20 by CPU/memory (pid, name, cpu%, mem%, user, cmdline) | ✅ | ✅ |
+|| **Errors** | System errors with deduplication (1000-entry rolling buffer) | ✅ | ✅ |
+
+* Windows agent still uses deprecated `pynvml` and has unstable P-states/PciInfoExt calls. Linux agent fixed (v1.17.8+) uses `nvidia-ml-py` with unstable calls removed.
 
 ### 🔐 Security & Operations
 - **Per-rig rate limiting** — 2 req/min per `rig_uuid` (burst=5)
@@ -80,7 +84,7 @@
 │  │  ┌────────────────────┐         ┌────────────────────┐                       │  │
 │  │  │ Linux Agent        │         │ Windows Agent      │                       │  │
 │  │  │ agent/run.py       │         │ agent_windows/     │                       │  │
-│  │  │ v1.9.1, schema 1.14│         │ run.py v1.9.1-win  │                       │  │
+│  │  │ v1.17.8, schema 1.22│        │ run.py v1.17.6-win │                       │  │
 │  │  └─────────┬──────────┘         └─────────┬──────────┘                       │  │
 │  │            │                              │                                  │  │
 │  │            │ HTTPS POST                   │ HTTPS POST                       │  │
@@ -230,8 +234,8 @@
 ```mermaid
 flowchart LR
     subgraph Rigs["Rig machines (N rigs)"]
-        A1["agent/run.py (Linux) v1.9.1 / schema 1.14"]
-        A2["agent_windows/run.py v1.9.1-win / schema 1.14"]
+        A1["agent/run.py (Linux) v1.17.8 / schema 1.22"]
+        A2["agent_windows/run.py v1.17.6-win / schema 1.22"]
         A3["check_update.py<br/>cron ~daily<br/>fetches run.py from server<br/>self-update if newer version"]
     end
 

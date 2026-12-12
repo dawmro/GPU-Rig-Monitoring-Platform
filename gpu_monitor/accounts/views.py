@@ -11,6 +11,17 @@ from .models import ApiKey, User
 from audit.middleware import log_audit_event
 from rigs.models import Rig, RigTag
 
+from vast_ai.models import VastAIConnection
+from vast_ai.services.security import (
+    VastAIEncryptionNotConfigured,
+    VastAICredentialNeedsReconnect,
+)
+from vast_ai.services.api import (
+    VastAIAuthenticationError,
+    VastAIAPIError,
+    validate_vast_ai_token,
+)
+
 
 def register_view(request):
     """User registration page. First user becomes admin automatically."""
@@ -291,7 +302,7 @@ def reactivate_api_key(request, key_id):
 
 @login_required
 def profile_view(request):
-    """User profile page — view info, change password, configure power settings."""
+    """User profile page — view info, change password, configure power settings, manage Vast.ai connection."""
     if request.method == 'POST':
         action = request.POST.get('action')
 
@@ -334,7 +345,90 @@ def profile_view(request):
             except (ValueError, TypeError):
                 messages.error(request, 'Invalid electricity rate format — please enter a number (e.g. 0.12)')
 
-    return render(request, 'accounts/profile.html')
+        elif action == 'update_vast_ai_token':
+            submitted_token = request.POST.get('vast_ai_token', '').strip()
+
+            if not submitted_token:
+                messages.error(
+                    request,
+                    "Enter a Vast.ai API token. Leave the field empty only "
+                    "when you do not intend to replace the saved token.",
+                )
+            else:
+                try:
+                    # Performs GET /api/v0/users/current. Validate BEFORE
+                    # replacing a working credential.
+                    vast_user = validate_vast_ai_token(submitted_token)
+
+                    connection, _created = VastAIConnection.objects.get_or_create(
+                        user=request.user
+                    )
+                    connection.set_api_token(submitted_token)
+                    connection.last_validated_at = timezone.now()
+                    connection.save(update_fields=[
+                        "api_token_ciphertext",
+                        "last_validated_at",
+                        "updated_at",
+                    ])
+
+                    log_audit_event(
+                        request,
+                        "vast_ai.credentials_updated",
+                        "VastAIConnection",
+                        connection.pk,
+                        {},  # Never include token, ciphertext, or Authorization header.
+                    )
+                    messages.success(request, "Vast.ai account connected successfully.")
+
+                except VastAIAuthenticationError:
+                    messages.error(
+                        request,
+                        "Vast.ai rejected this token. The existing saved token was not changed.",
+                    )
+                except VastAIAPIError:
+                    messages.error(
+                        request,
+                        "Could not validate the token with Vast.ai. Please try again later.",
+                    )
+                except VastAIEncryptionNotConfigured:
+                    messages.error(
+                        request,
+                        "Vast.ai credential encryption is not configured on this server.",
+                    )
+
+        elif action == 'remove_vast_ai_connection':
+            connection = VastAIConnection.objects.filter(user=request.user).first()
+            if connection:
+                connection_id = connection.pk
+                # Works even if old ciphertext cannot be decrypted.
+                connection.delete()
+                log_audit_event(
+                    request,
+                    "vast_ai.credentials_removed",
+                    "VastAIConnection",
+                    connection_id,
+                    {},
+                )
+            messages.success(request, "Vast.ai connection removed.")
+
+    connection = VastAIConnection.objects.filter(user=request.user).first()
+    vast_ai_state = "not_connected"
+    last_validated_at = None
+
+    if connection and connection.has_stored_token:
+        last_validated_at = connection.last_validated_at
+        try:
+            connection.get_api_token()  # Decrypt only; do not call Vast.ai here.
+            vast_ai_state = "credential_stored"
+        except VastAIEncryptionNotConfigured:
+            vast_ai_state = "server_encryption_unavailable"
+        except VastAICredentialNeedsReconnect:
+            vast_ai_state = "reconnect_required"
+
+    return render(request, 'accounts/profile.html', {
+        "vast_ai_state": vast_ai_state,
+        "vast_ai_last_validated_at": last_validated_at,
+    })
 
 
 # ── Tag CRUD (no HTMX, plain form posts) ──────────────────────────────────

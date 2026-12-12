@@ -189,6 +189,15 @@ def build_report_context(payloads: dict, period_days: int = 30) -> dict:
             "historical_total": historical_total,
             "partial_components": partial_components,
             "reliability_pct": to_decimal(machine.get("reliability2")) * 100 if machine.get("reliability2") is not None else None,
+            "gpu_ram_gb": to_decimal(machine.get("gpu_ram")) / 1000 if machine.get("gpu_ram") is not None else None,
+            "total_flops_tflops": to_decimal(machine.get("total_flops")) / 1000000000000 if machine.get("total_flops") is not None else None,
+            "gpu_mem_bw_gbps": to_decimal(machine.get("gpu_mem_bw")) / 1000 if machine.get("gpu_mem_bw") is not None else None,
+            "pcie_bw_gbps": to_decimal(machine.get("pcie_bw")) / 1000 if machine.get("pcie_bw") is not None else None,
+            "cpu_ram_gb": to_decimal(machine.get("cpu_ram")) / 1000 if machine.get("cpu_ram") is not None else None,
+            "disk_space_gb": to_decimal(machine.get("disk_space")) / 1000 if machine.get("disk_space") is not None else None,
+            "max_disk_space_gb": to_decimal(machine.get("max_disk_space")) / 1000 if machine.get("max_disk_space") is not None else None,
+            "avail_disk_space_gb": to_decimal(machine.get("avail_disk_space")) / 1000 if machine.get("avail_disk_space") is not None else None,
+            "disk_bw_gbps": to_decimal(machine.get("disk_bw")) / 1000 if machine.get("disk_bw") is not None else None,
         })
 
     # Global earnings summary

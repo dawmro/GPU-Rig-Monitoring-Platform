@@ -276,32 +276,32 @@
                             </summary>
                             <div class="mt-3 space-y-3 text-sm">
                                 <!-- GPU Hardware -->
-                                {% if machine.raw.gpu_name or machine.raw.num_gpus or machine.raw.gpu_ram %}
+                                {% if machine.raw.gpu_name or machine.raw.num_gpus or machine.gpu_ram_gb %}
                                 <div>
                                     <h5 class="font-medium text-gray-300 mb-1">GPU Hardware</h5>
                                     <dl class="grid grid-cols-2 gap-2 text-xs">
                                         {% if machine.raw.num_gpus %}<dt class="text-gray-400">Count</dt><dd>{{ machine.raw.num_gpus }}</dd>{% endif %}
                                         {% if machine.raw.gpu_name %}<dt class="text-gray-400">Model</dt><dd>{{ machine.raw.gpu_name }}</dd>{% endif %}
-                                        {% if machine.raw.gpu_ram %}<dt class="text-gray-400">RAM</dt><dd>{{ machine.raw.gpu_ram|div:1000|floatformat:1 }} GB</dd>{% endif %}
-                                        {% if machine.raw.total_flops %}<dt class="text-gray-400">TFLOPS</dt><dd>{{ machine.raw.total_flops|div:1000000000000|floatformat:1 }}</dd>{% endif %}
+                                        {% if machine.gpu_ram_gb %}<dt class="text-gray-400">RAM</dt><dd>{{ machine.gpu_ram_gb|floatformat:1 }} GB</dd>{% endif %}
+                                        {% if machine.total_flops_tflops %}<dt class="text-gray-400">TFLOPS</dt><dd>{{ machine.total_flops_tflops|floatformat:1 }}</dd>{% endif %}
                                         {% if machine.raw.gpu_lanes %}<dt class="text-gray-400">Lanes</dt><dd>{{ machine.raw.gpu_lanes }}</dd>{% endif %}
-                                        {% if machine.raw.gpu_mem_bw %}<dt class="text-gray-400">Mem BW</dt><dd>{{ machine.raw.gpu_mem_bw|div:1000|floatformat:1 }} GB/s</dd>{% endif %}
+                                        {% if machine.gpu_mem_bw_gbps %}<dt class="text-gray-400">Mem BW</dt><dd>{{ machine.gpu_mem_bw_gbps|floatformat:1 }} GB/s</dd>{% endif %}
                                         {% if machine.raw.bw_nvlink %}<dt class="text-gray-400">NVLink</dt><dd>{{ machine.raw.bw_nvlink }} GB/s</dd>{% endif %}
                                         {% if machine.raw.pci_gen %}<dt class="text-gray-400">PCIe Gen</dt><dd>{{ machine.raw.pci_gen }}</dd>{% endif %}
-                                        {% if machine.raw.pcie_bw %}<dt class="text-gray-400">PCIe BW</dt><dd>{{ machine.raw.pcie_bw|div:1000|floatformat:1 }} GB/s</dd>{% endif %}
+                                        {% if machine.pcie_bw_gbps %}<dt class="text-gray-400">PCIe BW</dt><dd>{{ machine.pcie_bw_gbps|floatformat:1 }} GB/s</dd>{% endif %}
                                     </dl>
                                 </div>
                                 {% endif %}
 
                                 <!-- Host System -->
-                                {% if machine.raw.cpu_name or machine.raw.cpu_ram or machine.raw.cpu_cores %}
+                                {% if machine.raw.cpu_name or machine.cpu_ram_gb or machine.raw.cpu_cores %}
                                 <div>
                                     <h5 class="font-medium text-gray-300 mb-1">Host System</h5>
                                     <dl class="grid grid-cols-2 gap-2 text-xs">
                                         {% if machine.raw.cpu_name %}<dt class="text-gray-400">CPU</dt><dd>{{ machine.raw.cpu_name }}</dd>{% endif %}
                                         {% if machine.raw.cpu_cores %}<dt class="text-gray-400">Cores/Threads</dt><dd>{{ machine.raw.cpu_cores }}</dd>{% endif %}
                                         {% if machine.raw.cpu_arch %}<dt class="text-gray-400">Arch</dt><dd>{{ machine.raw.cpu_arch }}</dd>{% endif %}
-                                        {% if machine.raw.cpu_ram %}<dt class="text-gray-400">RAM</dt><dd>{{ machine.raw.cpu_ram|div:1000|floatformat:1 }} GB</dd>{% endif %}
+                                        {% if machine.cpu_ram_gb %}<dt class="text-gray-400">RAM</dt><dd>{{ machine.cpu_ram_gb|floatformat:1 }} GB</dd>{% endif %}
                                         {% if machine.raw.mobo_name %}<dt class="text-gray-400">Motherboard</dt><dd>{{ machine.raw.mobo_name }}</dd>{% endif %}
                                     </dl>
                                 </div>
@@ -321,15 +321,15 @@
                                 {% endif %}
 
                                 <!-- Storage -->
-                                {% if machine.raw.disk_space or machine.raw.max_disk_space or machine.raw.avail_disk_space %}
+                                {% if machine.disk_space_gb or machine.max_disk_space_gb or machine.avail_disk_space_gb %}
                                 <div>
                                     <h5 class="font-medium text-gray-300 mb-1">Storage</h5>
                                     <dl class="grid grid-cols-2 gap-2 text-xs">
                                         {% if machine.raw.disk_name %}<dt class="text-gray-400">Disk</dt><dd>{{ machine.raw.disk_name }}</dd>{% endif %}
-                                        {% if machine.raw.disk_space %}<dt class="text-gray-400">Space</dt><dd>{{ machine.raw.disk_space|div:1000|floatformat:1 }} GB</dd>{% endif %}
-                                        {% if machine.raw.max_disk_space %}<dt class="text-gray-400">Max</dt><dd>{{ machine.raw.max_disk_space|div:1000|floatformat:1 }} GB</dd>{% endif %}
-                                        {% if machine.raw.avail_disk_space %}<dt class="text-gray-400">Available</dt><dd>{{ machine.raw.avail_disk_space|div:1000|floatformat:1 }} GB</dd>{% endif %}
-                                        {% if machine.raw.disk_bw %}<dt class="text-gray-400">BW</dt><dd>{{ machine.raw.disk_bw|div:1000|floatformat:1 }} GB/s</dd>{% endif %}
+                                        {% if machine.disk_space_gb %}<dt class="text-gray-400">Space</dt><dd>{{ machine.disk_space_gb|floatformat:1 }} GB</dd>{% endif %}
+                                        {% if machine.max_disk_space_gb %}<dt class="text-gray-400">Max</dt><dd>{{ machine.max_disk_space_gb|floatformat:1 }} GB</dd>{% endif %}
+                                        {% if machine.avail_disk_space_gb %}<dt class="text-gray-400">Available</dt><dd>{{ machine.avail_disk_space_gb|floatformat:1 }} GB</dd>{% endif %}
+                                        {% if machine.disk_bw_gbps %}<dt class="text-gray-400">BW</dt><dd>{{ machine.disk_bw_gbps|floatformat:1 }} GB/s</dd>{% endif %}
                                     </dl>
                                 </div>
                                 {% endif %}

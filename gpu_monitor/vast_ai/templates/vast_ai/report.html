@@ -622,29 +622,38 @@
 {% block extra_js %}
 <script>
     // Tab switching
-    const tabButtons = document.querySelectorAll('.tab-btn');
-    const tabPanels = document.querySelectorAll('.tab-panel');
-    
-    tabButtons.forEach(btn => {
-        btn.addEventListener('click', () => {
-            const tab = btn.dataset.tab;
-            
-            // Update buttons
-            tabButtons.forEach(b => {
-                b.classList.remove('bg-blue-600', 'text-white');
-                b.classList.add('bg-gray-800', 'text-gray-300');
+    function initTabSwitching() {
+        const tabButtons = document.querySelectorAll('.tab-btn');
+        const tabPanels = document.querySelectorAll('.tab-panel');
+        
+        tabButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tab = btn.dataset.tab;
+                
+                // Update buttons
+                tabButtons.forEach(b => {
+                    b.classList.remove('bg-blue-600', 'text-white');
+                    b.classList.add('bg-gray-800', 'text-gray-300');
+                });
+                btn.classList.remove('bg-gray-800', 'text-gray-300');
+                btn.classList.add('bg-blue-600', 'text-white');
+                
+                // Show panel
+                tabPanels.forEach(panel => {
+                    panel.classList.add('hidden');
+                });
+                document.getElementById('tab-' + tab).classList.remove('hidden');
             });
-            btn.classList.remove('bg-gray-800', 'text-gray-300');
-            btn.classList.add('bg-blue-600', 'text-white');
-            
-            // Show panel
-            tabPanels.forEach(panel => {
-                panel.classList.add('hidden');
-            });
-            document.getElementById('tab-' + tab).classList.remove('hidden');
         });
-    });
-
+    }
+    
+    // Initialize tab switching when DOM is ready
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initTabSwitching);
+    } else {
+        initTabSwitching();
+    }
+    
     // Machine filtering/sorting
     const machineCards = document.querySelectorAll('.machine-card');
     const searchInput = document.getElementById('machine-search');
@@ -654,13 +663,13 @@
     const clearBtn = document.getElementById('clear-filters');
     const visibleCount = document.getElementById('visible-count');
     const noMachinesMsg = document.getElementById('no-machines');
-
+    
     function filterMachines() {
         const search = searchInput.value.toLowerCase();
         const listed = listedFilter.value;
         const verified = verifiedFilter.value;
         let visible = 0;
-
+        
         machineCards.forEach(card => {
             const gpuName = (card.dataset.gpuName || '').toLowerCase();
             const machineId = (card.dataset.machineId || '').toLowerCase();
@@ -668,30 +677,30 @@
             const isListed = card.dataset.listed === 'true';
             const isVerified = card.dataset.verified === 'true';
             const location = (card.dataset.location || '').toLowerCase();
-
+            
             const matchesSearch = !search || 
                 gpuName.includes(search) || 
                 machineId.includes(search) || 
-                hostname.includes(search) ||
+                hostname.includes(search) || 
                 location.includes(search);
-
+            
             const matchesListed = !listed || (listed === 'true' && isListed) || (listed === 'false' && !isListed);
             const matchesVerified = !verified || (verified === 'true' && isVerified) || (verified === 'false' && !isVerified);
-
+            
             const show = matchesSearch && matchesListed && matchesVerified;
             card.style.display = show ? '' : 'none';
             if (show) visible++;
         });
-
+        
         visibleCount.textContent = visible;
         noMachinesMsg.classList.toggle('hidden', visible > 0);
     }
-
+    
     function sortMachines() {
         const sortBy = sortSelect.value;
         const container = document.getElementById('machine-grid');
         const cards = Array.from(machineCards);
-
+        
         cards.sort((a, b) => {
             let valA, valB;
             switch (sortBy) {
@@ -723,10 +732,10 @@
                     return 0;
             }
         });
-
+        
         cards.forEach(card => container.appendChild(card));
     }
-
+    
     searchInput.addEventListener('input', filterMachines);
     listedFilter.addEventListener('change', filterMachines);
     verifiedFilter.addEventListener('change', filterMachines);
@@ -742,41 +751,50 @@
         filterMachines();
         sortMachines();
     });
-
+    
     // Earnings Table - Simple and robust
-    const chartDataEl = document.getElementById('vast-earnings-chart-data');
-    const tableBody = document.getElementById('earnings-table-body');
-    if (chartDataEl && tableBody) {
-        try {
-            const chartData = JSON.parse(chartDataEl.textContent);
-            if (!chartData.labels || !chartData.datasets || chartData.datasets.length === 0) {
-                console.warn('No chart data available');
-                return;
+    function initEarningsTable() {
+        const chartDataEl = document.getElementById('vast-earnings-chart-data');
+        const tableBody = document.getElementById('earnings-table-body');
+        if (chartDataEl && tableBody) {
+            try {
+                const chartData = JSON.parse(chartDataEl.textContent);
+                if (!chartData.labels || !chartData.datasets || chartData.datasets.length === 0) {
+                    console.warn('No chart data available');
+                    return;
+                }
+                
+                // Populate table
+                tableBody.innerHTML = '';
+                chartData.labels.forEach((label, i) => {
+                    const row = document.createElement('tr');
+                    row.className = 'hover:bg-gray-850';
+                    const total = chartData.datasets.reduce((sum, ds) => sum + (ds.data[i] || 0), 0);
+                    row.innerHTML = `
+                        <td class="p-3 font-mono text-xs">${label}</td>
+                        <td class="p-3">${chartData.datasets[0].data[i] || 0}</td>
+                        <td class="p-3">${chartData.datasets[1].data[i] || 0}</td>
+                        <td class="p-3">${chartData.datasets[2].data[i] || 0}</td>
+                        <td class="p-3">${chartData.datasets[3].data[i] || 0}</td>
+                        <td class="p-3 font-medium">$${total.toFixed(2)}</td>
+                    `;
+                    tableBody.appendChild(row);
+                });
+                console.log('Earnings table populated successfully');
+            } catch (e) {
+                console.error('Earnings table init error:', e);
             }
-            
-            // Populate table
-            tableBody.innerHTML = '';
-            chartData.labels.forEach((label, i) => {
-                const row = document.createElement('tr');
-                row.className = 'hover:bg-gray-850';
-                const total = chartData.datasets.reduce((sum, ds) => sum + (ds.data[i] || 0), 0);
-                row.innerHTML = `
-                    <td class="p-3 font-mono text-xs">${label}</td>
-                    <td class="p-3">${chartData.datasets[0].data[i] || 0}</td>
-                    <td class="p-3">${chartData.datasets[1].data[i] || 0}</td>
-                    <td class="p-3">${chartData.datasets[2].data[i] || 0}</td>
-                    <td class="p-3">${chartData.datasets[3].data[i] || 0}</td>
-                    <td class="p-3 font-medium">$${total.toFixed(2)}</td>
-                `;
-                tableBody.appendChild(row);
-            });
-            console.log('Earnings table populated successfully');
-        } catch (e) {
-            console.error('Earnings table init error:', e);
+        } else {
+            if (!chartDataEl) console.warn('Chart data element not found');
+            if (!tableBody) console.warn('Table body element not found');
         }
+    }
+    
+    // Initialize earnings table when DOM is ready
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initEarningsTable);
     } else {
-        if (!chartDataEl) console.warn('Chart data element not found');
-        if (!tableBody) console.warn('Table body element not found');
+        initEarningsTable();
     }
 </script>
 {{ earnings_chart|json_script:"vast-earnings-chart-data" }}

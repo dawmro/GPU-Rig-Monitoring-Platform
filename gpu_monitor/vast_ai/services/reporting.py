@@ -11,6 +11,30 @@ def to_decimal(value):
     return result if result.is_finite() else None
 
 
+def normalize_disk_bw_mbps_to_mbps(value_mbps):
+    """Return disk bandwidth in MB/s. Handles both MB/s and GB/s input."""
+    d = to_decimal(value_mbps)
+    if d is None:
+        return None
+    # Heuristic: if value >= 1000, assume GB/s (e.g., 1.1 GB/s = 1100 MB/s)
+    # If value < 100, assume already MB/s (e.g., 1100 MB/s)
+    if d >= 1000:
+        return d * 1000
+    return d
+
+
+def normalize_timestamp(value):
+    """Convert Unix timestamp to ISO format string."""
+    d = to_decimal(value)
+    if d is None:
+        return None
+    try:
+        from datetime import datetime, timezone
+        return datetime.fromtimestamp(int(d), tz=timezone.utc).strftime("%H:%M %d/%m/%Y")
+    except (ValueError, OSError, OverflowError):
+        return None
+
+
 def normalize_memory_mb_to_gb(value_mb):
     """Convert memory from MB to GB. Handles both MB (large values) and GB (small values)."""
     d = to_decimal(value_mb)
@@ -71,16 +95,28 @@ def normalize_disk_mb_to_gb(value_mb):
     return d
 
 
-def normalize_disk_bw_mbps_to_gbps(value_mbps):
-    """Convert disk bandwidth from MB/s to GB/s. Handles both MB/s and GB/s."""
+def normalize_disk_bw_mbps_to_mbps(value_mbps):
+    """Return disk bandwidth in MB/s. Handles both MB/s and GB/s input."""
     d = to_decimal(value_mbps)
     if d is None:
         return None
-    # Heuristic: if value >= 1000, assume MB/s (e.g., 7000 MB/s = 7 GB/s)
-    # If value < 100, assume already GB/s (e.g., 1.1 GB/s)
+    # Heuristic: if value >= 1000, assume GB/s (e.g., 1.1 GB/s = 1100 MB/s)
+    # If value < 100, assume already MB/s (e.g., 1100 MB/s)
     if d >= 1000:
-        return d / 1000
+        return d * 1000
     return d
+
+
+def normalize_timestamp(value):
+    """Convert Unix timestamp to ISO format string."""
+    d = to_decimal(value)
+    if d is None:
+        return None
+    try:
+        from datetime import datetime, timezone
+        return datetime.fromtimestamp(int(d), tz=timezone.utc).strftime("%H:%M %d/%m/%Y")
+    except (ValueError, OSError, OverflowError):
+        return None
 
 
 def extract_machine_list(payload):
@@ -269,9 +305,22 @@ def build_report_context(payloads: dict, period_days: int = 30) -> dict:
             "disk_space_gb": normalize_disk_mb_to_gb(machine.get("disk_space")),
             "max_disk_space_gb": normalize_disk_mb_to_gb(machine.get("max_disk_space")),
             "avail_disk_space_gb": normalize_disk_mb_to_gb(machine.get("avail_disk_space")),
-            "disk_bw_gbps": normalize_disk_bw_mbps_to_gbps(machine.get("disk_bw")),
+            "disk_bw_mbps": normalize_disk_bw_mbps_to_mbps(machine.get("disk_bw")),
+            "alloc_disk_space_gb": normalize_disk_mb_to_gb(machine.get("alloc_disk_space")),
             "listed_bool": bool(machine.get("listed")),
             "verified_bool": bool(machine.get("verification")),
+            "end_date_str": normalize_timestamp(machine.get("end_date")),
+            "client_end_date_str": normalize_timestamp(machine.get("client_end_date")),
+            "current_rentals_running_on_demand": to_decimal(machine.get("current_rentals_running_on_demand")),
+            "current_rentals_reserved": to_decimal(machine.get("current_rentals_reserved")),
+            "current_rentals_resident": to_decimal(machine.get("current_rentals_resident")),
+            "current_rentals_running": to_decimal(machine.get("current_rentals_running")),
+            "current_rentals_on_demand": to_decimal(machine.get("current_rentals_on_demand")),
+            "listed_gpu_cost": to_decimal(machine.get("listed_gpu_cost")),
+            "listed_storage_cost": to_decimal(machine.get("listed_storage_cost")),
+            "listed_inet_up_cost": to_decimal(machine.get("listed_inet_up_cost")),
+            "listed_inet_down_cost": to_decimal(machine.get("listed_inet_down_cost")),
+            "listed_volume_cost": to_decimal(machine.get("listed_volume_cost")),
         })
 
     # Global earnings summary

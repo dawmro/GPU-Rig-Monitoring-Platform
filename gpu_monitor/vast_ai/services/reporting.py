@@ -11,6 +11,124 @@ def to_decimal(value):
     return result if result.is_finite() else None
 
 
+def normalize_disk_bw_mbps_to_mbps(value_mbps):
+    """Return disk bandwidth in MB/s. Handles KB/s, MB/s, and GB/s input."""
+    d = to_decimal(value_mbps)
+    if d is None:
+        return None
+    # Heuristic based on magnitude:
+    # - If value >= 100,000: assume KB/s (e.g., 1,143,962 KB/s = 1,143.962 MB/s)
+    # - If value >= 10: assume MB/s (e.g., 1,144 MB/s = 1,144 MB/s)
+    # - If value < 10: assume GB/s (e.g., 1.1 GB/s = 1,100 MB/s)
+    if d >= 100000:
+        return d / 1000  # KB/s -> MB/s
+    elif d >= 10:
+        return d  # Already MB/s
+    else:
+        return d * 1000  # GB/s -> MB/s
+
+
+def normalize_timestamp(value):
+    """Convert Unix timestamp to ISO format string."""
+    d = to_decimal(value)
+    if d is None:
+        return None
+    try:
+        from datetime import datetime, timezone
+        return datetime.fromtimestamp(int(d), tz=timezone.utc).strftime("%H:%M %d/%m/%Y")
+    except (ValueError, OSError, OverflowError):
+        return None
+
+
+def normalize_memory_mb_to_gb(value_mb):
+    """Convert memory from MB to GB. Handles both MB (large values) and GB (small values)."""
+    d = to_decimal(value_mb)
+    if d is None:
+        return None
+    # Heuristic: if value >= 10000, assume MB (e.g., 24576 MB = 24.6 GB)
+    # If value < 1000, assume already GB (e.g., 32.6 GB)
+    if d >= 10000:
+        return d / 1000
+    return d
+
+
+def normalize_bandwidth_mbps_to_gbps(value_mbps):
+    """Convert memory bandwidth from MB/s to GB/s. Handles both MB/s and GB/s."""
+    d = to_decimal(value_mbps)
+    if d is None:
+        return None
+    # Heuristic: if value >= 100000, assume MB/s (e.g., 1008000 MB/s = 1008 GB/s)
+    # If value < 1000, assume already GB/s (e.g., 1.5 GB/s)
+    if d >= 100000:
+        return d / 1000
+    return d
+
+
+def normalize_flops_to_tflops(value_flops):
+    """Convert FLOPS to TFLOPS. Handles both FLOPS and TFLOPS."""
+    d = to_decimal(value_flops)
+    if d is None:
+        return None
+    # Heuristic: if value >= 1e12 (1 trillion), assume FLOPS
+    # If value < 1000, assume already TFLOPS
+    if d >= 1000000000000:
+        return d / 1000000000000
+    return d
+
+
+def normalize_pcie_bw_mbps_to_gbps(value_mbps):
+    """Convert PCIe bandwidth from MB/s to GB/s. Handles both MB/s and GB/s."""
+    d = to_decimal(value_mbps)
+    if d is None:
+        return None
+    # Heuristic: if value >= 1000, assume MB/s (e.g., 31508 MB/s = 31.5 GB/s)
+    # If value < 100, assume already GB/s (e.g., 27 GB/s)
+    if d >= 1000:
+        return d / 1000
+    return d
+
+
+def normalize_disk_mb_to_gb(value_mb):
+    """Convert disk space from MB to GB. Handles both MB and GB."""
+    d = to_decimal(value_mb)
+    if d is None:
+        return None
+    # Heuristic: if value >= 10000, assume MB (e.g., 2000000 MB = 2000 GB)
+    # If value < 1000, assume already GB (e.g., 902 GB)
+    if d >= 10000:
+        return d / 1000
+    return d
+
+
+def normalize_disk_bw_mbps_to_mbps(value_mbps):
+    """Return disk bandwidth in MB/s. Handles KB/s, MB/s, and GB/s input."""
+    d = to_decimal(value_mbps)
+    if d is None:
+        return None
+    # Heuristic based on magnitude:
+    # - If value >= 100,000: assume KB/s (e.g., 1,143,962 KB/s = 1,143.962 MB/s)
+    # - If value >= 10: assume MB/s (e.g., 1,144 MB/s = 1,144 MB/s)
+    # - If value < 10: assume GB/s (e.g., 1.1 GB/s = 1,100 MB/s)
+    if d >= 100000:
+        return d / 1000  # KB/s -> MB/s
+    elif d >= 10:
+        return d  # Already MB/s
+    else:
+        return d * 1000  # GB/s -> MB/s
+
+
+def normalize_timestamp(value):
+    """Convert Unix timestamp to ISO format string."""
+    d = to_decimal(value)
+    if d is None:
+        return None
+    try:
+        from datetime import datetime, timezone
+        return datetime.fromtimestamp(int(d), tz=timezone.utc).strftime("%H:%M %d/%m/%Y")
+    except (ValueError, OSError, OverflowError):
+        return None
+
+
 def extract_machine_list(payload):
     if not isinstance(payload, dict):
         raise ValueError("Machines payload must be an object.")
@@ -189,17 +307,31 @@ def build_report_context(payloads: dict, period_days: int = 30) -> dict:
             "historical_total": historical_total,
             "partial_components": partial_components,
             "reliability_pct": to_decimal(machine.get("reliability2")) * 100 if machine.get("reliability2") is not None else None,
-            "gpu_ram_gb": to_decimal(machine.get("gpu_ram")) / 1000 if machine.get("gpu_ram") is not None else None,
-            "total_flops_tflops": to_decimal(machine.get("total_flops")) / 1000000000000 if machine.get("total_flops") is not None else None,
-            "gpu_mem_bw_gbps": to_decimal(machine.get("gpu_mem_bw")) / 1000 if machine.get("gpu_mem_bw") is not None else None,
-            "pcie_bw_gbps": to_decimal(machine.get("pcie_bw")) / 1000 if machine.get("pcie_bw") is not None else None,
-            "cpu_ram_gb": to_decimal(machine.get("cpu_ram")) / 1000 if machine.get("cpu_ram") is not None else None,
-            "disk_space_gb": to_decimal(machine.get("disk_space")) / 1000 if machine.get("disk_space") is not None else None,
-            "max_disk_space_gb": to_decimal(machine.get("max_disk_space")) / 1000 if machine.get("max_disk_space") is not None else None,
-            "avail_disk_space_gb": to_decimal(machine.get("avail_disk_space")) / 1000 if machine.get("avail_disk_space") is not None else None,
-            "disk_bw_gbps": to_decimal(machine.get("disk_bw")) / 1000 if machine.get("disk_bw") is not None else None,
+            "gpu_ram_gb": normalize_memory_mb_to_gb(machine.get("gpu_ram")),
+            "total_flops_tflops": normalize_flops_to_tflops(machine.get("total_flops")),
+            "gpu_mem_bw_gbps": normalize_bandwidth_mbps_to_gbps(machine.get("gpu_mem_bw")),
+            "pcie_bw_gbps": normalize_pcie_bw_mbps_to_gbps(machine.get("pcie_bw")),
+            "cpu_ram_gb": normalize_memory_mb_to_gb(machine.get("cpu_ram")),
+            "disk_space_gb": normalize_disk_mb_to_gb(machine.get("disk_space")),
+            "max_disk_space_gb": normalize_disk_mb_to_gb(machine.get("max_disk_space")),
+            "avail_disk_space_gb": normalize_disk_mb_to_gb(machine.get("avail_disk_space")),
+            "disk_bw_mbps": normalize_disk_bw_mbps_to_mbps(machine.get("disk_bw")),
+            "alloc_disk_space_gb": normalize_disk_mb_to_gb(machine.get("alloc_disk_space")),
             "listed_bool": bool(machine.get("listed")),
             "verified_bool": bool(machine.get("verification")),
+            "end_date_str": normalize_timestamp(machine.get("end_date")),
+            "client_end_date_str": normalize_timestamp(machine.get("client_end_date")),
+            "current_rentals_running_on_demand": to_decimal(machine.get("current_rentals_running_on_demand")),
+            "current_rentals_reserved": to_decimal(machine.get("current_rentals_reserved")),
+            "current_rentals_resident": to_decimal(machine.get("current_rentals_resident")),
+            "current_rentals_running": to_decimal(machine.get("current_rentals_running")),
+            "current_rentals_on_demand": to_decimal(machine.get("current_rentals_on_demand")),
+            "listed_gpu_cost": to_decimal(machine.get("listed_gpu_cost")),
+            "listed_storage_cost": to_decimal(machine.get("listed_storage_cost")),
+            "listed_inet_up_cost": to_decimal(machine.get("listed_inet_up_cost")),
+            "listed_inet_down_cost": to_decimal(machine.get("listed_inet_down_cost")),
+            "listed_volume_cost": to_decimal(machine.get("listed_volume_cost")),
+            "min_bid_price": to_decimal(machine.get("min_bid_price")),
         })
 
     # Global earnings summary

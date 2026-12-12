@@ -202,6 +202,9 @@
                                     {% if machine.raw.gpu_name %}{{ machine.raw.gpu_name }}{% else %}Unknown GPU{% endif %}
                                 </h4>
                                 <p class="text-xs text-gray-400">ID: {{ machine.machine_id }}</p>
+                                {% if machine.raw.hostname %}
+                                <p class="text-xs text-gray-400">Hostname: {{ machine.raw.hostname }}</p>
+                                {% endif %}
                             </div>
                             <div class="flex items-center gap-1">
                                 {% if machine.raw.listed %}
@@ -329,7 +332,14 @@
                                         {% if machine.disk_space_gb %}<dt class="text-gray-400">Space</dt><dd>{{ machine.disk_space_gb|floatformat:1 }} GB</dd>{% endif %}
                                         {% if machine.max_disk_space_gb %}<dt class="text-gray-400">Max</dt><dd>{{ machine.max_disk_space_gb|floatformat:1 }} GB</dd>{% endif %}
                                         {% if machine.avail_disk_space_gb %}<dt class="text-gray-400">Available</dt><dd>{{ machine.avail_disk_space_gb|floatformat:1 }} GB</dd>{% endif %}
-                                        {% if machine.disk_bw_gbps %}<dt class="text-gray-400">BW</dt><dd>{{ machine.disk_bw_gbps|floatformat:1 }} GB/s</dd>{% endif %}
+                                        {% if machine.alloc_disk_space_gb and machine.max_disk_space_gb %}
+                                            <dt class="text-gray-400">Usage</dt>
+                                            <dd>{{ machine.alloc_disk_space_gb|floatformat:1 }}/{{ machine.max_disk_space_gb|floatformat:1 }} GB</dd>
+                                        {% endif %}
+                                        {% if machine.disk_bw_mbps %}
+                                            <dt class="text-gray-400">BW</dt>
+                                            <dd>{{ machine.disk_bw_mbps|floatformat:0 }} MB/s</dd>
+                                        {% endif %}
                                     </dl>
                                 </div>
                                 {% endif %}
@@ -345,6 +355,58 @@
                                         {% if machine.raw.hosting_type %}<dt class="text-gray-400">Type</dt><dd>{{ machine.raw.hosting_type }}</dd>{% endif %}
                                     </dl>
                                 </div>
+
+                                <!-- Rental Dates -->
+                                {% if machine.end_date_str or machine.client_end_date_str %}
+                                <div>
+                                    <h5 class="font-medium text-gray-300 mb-1">Rental Dates</h5>
+                                    <dl class="grid grid-cols-2 gap-2 text-xs">
+                                        {% if machine.end_date_str %}<dt class="text-gray-400">Listed End</dt><dd>{{ machine.end_date_str }}</dd>{% endif %}
+                                        {% if machine.client_end_date_str %}<dt class="text-gray-400">Rented End</dt><dd>{{ machine.client_end_date_str }}</dd>{% endif %}
+                                    </dl>
+                                </div>
+                                {% endif %}
+
+                                <!-- Rentals -->
+                                <div>
+                                    <h5 class="font-medium text-gray-300 mb-1">Rentals</h5>
+                                    <dl class="grid grid-cols-2 gap-2 text-xs">
+                                        <dt class="text-gray-400">Occupancy</dt><dd class="font-mono">{{ machine.raw.gpu_occupancy|default:"N/A" }}</dd>
+                                        <dt class="text-gray-400">Running</dt><dd>
+                                            {% if machine.current_rentals_running is not None %}
+                                                {{ machine.current_rentals_running }}
+                                                {% if machine.current_rentals_running_on_demand is not None %} (OD: {{ machine.current_rentals_running_on_demand }}){% endif %}
+                                                {% if machine.current_rentals_running_reserved is not None %} (R: {{ machine.current_rentals_running_reserved }}){% endif %}
+                                            {% else %}
+                                                N/A
+                                            {% endif %}
+                                        </dd>
+                                        <dt class="text-gray-400">Stored</dt><dd>
+                                            {% if machine.current_rentals_resident is not None %}
+                                                {{ machine.current_rentals_resident }}
+                                                {% if machine.current_rentals_on_demand is not None %} (OD: {{ machine.current_rentals_on_demand }}){% endif %}
+                                                {% if machine.current_rentals_reserved is not None %} (R: {{ machine.current_rentals_reserved }}){% endif %}
+                                            {% else %}
+                                                N/A
+                                            {% endif %}
+                                        </dd>
+                                    </dl>
+                                </div>
+
+                                <!-- Listed Pricing -->
+                                {% if machine.listed_gpu_cost or machine.listed_storage_cost or machine.listed_inet_up_cost or machine.listed_inet_down_cost or machine.listed_volume_cost or machine.min_bid_price %}
+                                <div>
+                                    <h5 class="font-medium text-gray-300 mb-1">Listed Pricing</h5>
+                                    <dl class="grid grid-cols-2 gap-2 text-xs">
+                                        {% if machine.min_bid_price %}<dt class="text-gray-400">Min Bid/hr</dt><dd>${{ machine.min_bid_price|floatformat:4 }}</dd>{% endif %}
+                                        {% if machine.listed_gpu_cost %}<dt class="text-gray-400">GPU/hr</dt><dd>${{ machine.listed_gpu_cost|floatformat:4 }}</dd>{% endif %}
+                                        {% if machine.listed_storage_cost %}<dt class="text-gray-400">Storage/GB/hr</dt><dd>${{ machine.listed_storage_cost|floatformat:4 }}</dd>{% endif %}
+                                        {% if machine.listed_inet_up_cost %}<dt class="text-gray-400">Net Up/GB/hr</dt><dd>${{ machine.listed_inet_up_cost|floatformat:4 }}</dd>{% endif %}
+                                        {% if machine.listed_inet_down_cost %}<dt class="text-gray-400">Net Down/GB/hr</dt><dd>${{ machine.listed_inet_down_cost|floatformat:4 }}</dd>{% endif %}
+                                        {% if machine.listed_volume_cost %}<dt class="text-gray-400">Volume/GB/hr</dt><dd>${{ machine.listed_volume_cost|floatformat:4 }}</dd>{% endif %}
+                                    </dl>
+                                </div>
+                                {% endif %}
 
                                 <!-- Additional API Fields (expandable) -->
                                 <details>

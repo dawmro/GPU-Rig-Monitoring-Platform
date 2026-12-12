@@ -1560,7 +1560,7 @@ Mock and assert:
 
 ### 13.4 Report tests
 
-Use the supplied example machine payload (including sparse machine 80235 and populated RTX 4090/RTX 5090 entries) as a fixture. Test:
+Use the supplied example machine payload (including sparse machine 158488 and populated RTX 4090/RTX 5090 entries) as a fixture. Test:
 
 - sparse unlisted machine displayed without `0× None`;
 - `listed=False` preserved;

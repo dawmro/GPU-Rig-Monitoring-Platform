@@ -198,6 +198,8 @@ def build_report_context(payloads: dict, period_days: int = 30) -> dict:
             "max_disk_space_gb": to_decimal(machine.get("max_disk_space")) / 1000 if machine.get("max_disk_space") is not None else None,
             "avail_disk_space_gb": to_decimal(machine.get("avail_disk_space")) / 1000 if machine.get("avail_disk_space") is not None else None,
             "disk_bw_gbps": to_decimal(machine.get("disk_bw")) / 1000 if machine.get("disk_bw") is not None else None,
+            "listed_bool": bool(machine.get("listed")),
+            "verified_bool": bool(machine.get("verification")),
         })
 
     # Global earnings summary

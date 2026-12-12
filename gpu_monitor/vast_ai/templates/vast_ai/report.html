@@ -385,10 +385,11 @@
                                 </div>
 
                                 <!-- Listed Pricing -->
-                                {% if machine.listed_gpu_cost or machine.listed_storage_cost or machine.listed_inet_up_cost or machine.listed_inet_down_cost or machine.listed_volume_cost %}
+                                {% if machine.listed_gpu_cost or machine.listed_storage_cost or machine.listed_inet_up_cost or machine.listed_inet_down_cost or machine.listed_volume_cost or machine.min_bid_price %}
                                 <div>
                                     <h5 class="font-medium text-gray-300 mb-1">Listed Pricing</h5>
                                     <dl class="grid grid-cols-2 gap-2 text-xs">
+                                        {% if machine.min_bid_price %}<dt class="text-gray-400">Min Bid/hr</dt><dd>${{ machine.min_bid_price|floatformat:4 }}</dd>{% endif %}
                                         {% if machine.listed_gpu_cost %}<dt class="text-gray-400">GPU/hr</dt><dd>${{ machine.listed_gpu_cost|floatformat:4 }}</dd>{% endif %}
                                         {% if machine.listed_storage_cost %}<dt class="text-gray-400">Storage/GB/hr</dt><dd>${{ machine.listed_storage_cost|floatformat:4 }}</dd>{% endif %}
                                         {% if machine.listed_inet_up_cost %}<dt class="text-gray-400">Net Up/GB/hr</dt><dd>${{ machine.listed_inet_up_cost|floatformat:4 }}</dd>{% endif %}

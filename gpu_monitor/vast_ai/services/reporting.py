@@ -321,6 +321,7 @@ def build_report_context(payloads: dict, period_days: int = 30) -> dict:
             "listed_inet_up_cost": to_decimal(machine.get("listed_inet_up_cost")),
             "listed_inet_down_cost": to_decimal(machine.get("listed_inet_down_cost")),
             "listed_volume_cost": to_decimal(machine.get("listed_volume_cost")),
+            "min_bid_price": to_decimal(machine.get("min_bid_price")),
         })
 
     # Global earnings summary

@@ -1,0 +1,705 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Vast.ai Dashboard{% endblock %}
+
+{% block content %}
+<div class="max-w-[95%] mx-auto">
+    {% if messages %}
+        {% for message in messages %}
+        <div class="border p-4 py-3 rounded mb-4 
+            {% if message.tags == 'error' %}bg-red-900/50 border-red-500 text-red-200
+            {% elif message.tags == 'success' %}bg-green-900/50 border-green-500 text-green-200
+            {% else %}bg-blue-900/50 border-blue-500 text-blue-200{% endif %}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    {% endif %}
+
+    {% if report_state != "ready" %}
+        <div class="bg-gray-800 border border-gray-700 rounded-lg p-6 text-center">
+            <h2 class="text-xl font-semibold mb-2">Vast.ai Dashboard</h2>
+            <p class="text-gray-300 mb-4">{{ report_error }}</p>
+            
+            {% if report_state == "reconnect_required" or report_state == "invalid_credentials" %}
+                <a href="{% url 'accounts:profile' %}" class="inline-block bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded">
+                    Manage Vast.ai Connection
+                </a>
+            {% elif report_state == "encryption_unavailable" %}
+                <p class="text-sm text-gray-400">Contact your administrator to configure VAST_AI_ENCRYPTION_KEY.</p>
+            {% else %}
+                <button onclick="location.reload()" class="inline-block bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded mt-2">
+                    Try Again
+                </button>
+            {% endif %}
+        </div>
+    {% else %}
+        <!-- Header -->
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+            <div>
+                <h2 class="text-2xl font-bold">Vast.ai Dashboard</h2>
+                <p class="text-gray-400">
+                    {% if safe_user.email %}{{ safe_user.email }}{% else %}Vast.ai Account{% endif %}
+                    {% if safe_user.balance is not None %} • Balance: ${{ safe_user.balance|floatformat:2 }}{% endif %}
+                </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <form method="get" class="flex items-center gap-2">
+                    <label for="period" class="text-sm text-gray-300">Period:</label>
+                    <select name="days" id="period" onchange="this.form.submit()"
+                            class="bg-gray-800 border border-gray-600 rounded px-3 py-1.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        {% for days in period_options %}
+                            <option value="{{ days }}" {% if days == selected_period_days %}selected{% endif %}>
+                                Last {{ days }} days
+                            </option>
+                        {% endfor %}
+                    </select>
+                </form>
+                <button onclick="location.reload()" 
+                        class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded text-sm transition-colors flex items-center gap-1">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                    Refresh
+                </button>
+            </div>
+        </div>
+
+        <!-- Tab Navigation -->
+        <div class="border-b border-gray-700 mb-6">
+            <nav class="flex gap-1 overflow-x-auto" aria-label="Dashboard tabs">
+                <button class="tab-btn px-4 py-2 text-sm font-medium rounded-t-lg transition-colors bg-blue-600 text-white whitespace-nowrap" data-tab="overview">Overview</button>
+                <button class="tab-btn px-4 py-2 text-sm font-medium rounded-t-lg transition-colors bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-white whitespace-nowrap" data-tab="machines">Machines</button>
+                <button class="tab-btn px-4 py-2 text-sm font-medium rounded-t-lg transition-colors bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-white whitespace-nowrap" data-tab="earnings">Earnings</button>
+                <button class="tab-btn px-4 py-2 text-sm font-medium rounded-t-lg transition-colors bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-white whitespace-nowrap" data-tab="invoices">Invoices</button>
+                <button class="tab-btn px-4 py-2 text-sm font-medium rounded-t-lg transition-colors bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-white whitespace-nowrap" data-tab="account">Account</button>
+            </nav>
+        </div>
+
+        <!-- Tab Panels -->
+        <div class="tab-content">
+            <!-- Overview Tab -->
+            <div id="tab-overview" class="tab-panel">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                    <div class="bg-gray-800 border border-gray-700 rounded-lg p-4">
+                        <p class="text-sm text-gray-400">Total Machines</p>
+                        <p class="text-2xl font-bold">{{ machine_count }}</p>
+                    </div>
+                    <div class="bg-gray-800 border border-gray-700 rounded-lg p-4">
+                        <p class="text-sm text-gray-400">GPU Earnings</p>
+                        <p class="text-2xl font-bold text-blue-400">${{ earnings_summary.total_gpu|floatformat:2|default:"0.00" }}</p>
+                    </div>
+                    <div class="bg-gray-800 border border-gray-700 rounded-lg p-4">
+                        <p class="text-sm text-gray-400">Storage Earnings</p>
+                        <p class="text-2xl font-bold text-green-400">${{ earnings_summary.total_storage|floatformat:2|default:"0.00" }}</p>
+                    </div>
+                    <div class="bg-gray-800 border border-gray-700 rounded-lg p-4">
+                        <p class="text-sm text-gray-400">Bandwidth Earnings</p>
+                        <p class="text-2xl font-bold text-yellow-400">
+                            ${{ earnings_summary.total_bandwidth_up|add:earnings_summary.total_bandwidth_down|floatformat:2|default:"0.00" }}
+                        </p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Current Account Status -->
+                    <div class="bg-gray-800 border border-gray-700 rounded-lg p-6">
+                        <h3 class="text-lg font-semibold mb-4">Current Account</h3>
+                        <dl class="grid grid-cols-2 gap-4 text-sm">
+                            <dt class="text-gray-400">Balance</dt>
+                            <dd class="text-white font-medium">${{ earnings_current.balance|floatformat:2|default:"0.00" }}</dd>
+                            <dt class="text-gray-400">Service Fee</dt>
+                            <dd class="text-white">${{ earnings_current.service_fee|floatformat:2|default:"0.00" }}</dd>
+                            <dt class="text-gray-400">Total (after fees)</dt>
+                            <dd class="text-white font-medium">${{ earnings_current.total|floatformat:2|default:"0.00" }}</dd>
+                            <dt class="text-gray-400">Credit</dt>
+                            <dd class="text-white">${{ earnings_current.credit|floatformat:2|default:"0.00" }}</dd>
+                        </dl>
+                    </div>
+
+                    <!-- Latest Invoices -->
+                    <div class="bg-gray-800 border border-gray-700 rounded-lg p-6">
+                        <h3 class="text-lg font-semibold mb-4">Latest 3 Transactions</h3>
+                        {% if invoice_results %}
+                            <div class="space-y-3">
+                                {% for invoice in invoice_results %}
+                                <div class="bg-gray-900 border border-gray-700 rounded p-4">
+                                    <div class="flex justify-between items-start">
+                                        <div>
+                                            <p class="font-medium">{{ invoice.type|default:invoice.description|default:"Transaction" }}</p>
+                                            <p class="text-xs text-gray-400">
+                                                {% if invoice.start %}
+                                                    {{ invoice.start|date:"Y-m-d H:i" }}
+                                                {% elif invoice.when %}
+                                                    {{ invoice.when|date:"Y-m-d H:i" }}
+                                                {% else %}
+                                                    Date unknown
+                                                {% endif %}
+                                            </p>
+                                        </div>
+                                        <span class="text-lg font-bold {% if invoice.amount and invoice.amount < 0 %}text-red-400{% else %}text-green-400{% endif %}">
+                                            {{ invoice.amount|floatformat:2 }} {% if invoice.currency %}{{ invoice.currency }}{% else %}${% endif %}
+                                        </span>
+                                    </div>
+                                    {% if invoice.description and invoice.description != invoice.type %}
+                                        <p class="text-sm text-gray-400 mt-1">{{ invoice.description|truncatechars:100 }}</p>
+                                    {% endif %}
+                                </div>
+                                {% endfor %}
+                            </div>
+                        {% else %}
+                            <p class="text-gray-400 text-center py-4">No recent transactions</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Machines Tab -->
+            <div id="tab-machines" class="tab-panel hidden">
+                <div class="mb-4 flex flex-wrap gap-2">
+                    <input type="text" id="machine-search" placeholder="Search machines..." 
+                           class="bg-gray-800 border border-gray-600 rounded px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500 flex-1 min-w-[200px]">
+                    <select id="machine-listed-filter" class="bg-gray-800 border border-gray-600 rounded px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">All Listing Status</option>
+                        <option value="true">Listed</option>
+                        <option value="false">Unlisted</option>
+                    </select>
+                    <select id="machine-verified-filter" class="bg-gray-800 border border-gray-600 rounded px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">All Verification</option>
+                        <option value="true">Verified</option>
+                        <option value="false">Unverified</option>
+                    </select>
+                    <select id="machine-sort" class="bg-gray-800 border border-gray-600 rounded px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="gpu_name">Sort: GPU Name</option>
+                        <option value="machine_id">Sort: Machine ID</option>
+                        <option value="earn_day">Sort: Machine API Earn/Day</option>
+                        <option value="historical_daily_average">Sort: Historical Daily Avg</option>
+                        <option value="reliability">Sort: Reliability</option>
+                        <option value="temperature">Sort: Temperature</option>
+                    </select>
+                    <button id="clear-filters" class="bg-gray-700 hover:bg-gray-600 text-white px-3 py-2 rounded text-sm transition-colors">Clear</button>
+                </div>
+
+                <div id="machine-count" class="text-sm text-gray-400 mb-2">
+                    Showing <span id="visible-count">{{ machine_cards|length }}</span> of {{ machine_cards|length }} machines
+                </div>
+
+                <div id="machine-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {% for machine in machine_cards %}
+                    <div class="machine-card bg-gray-800 border border-gray-700 rounded-lg p-4" 
+                         data-gpu-name="{{ machine.raw.gpu_name|default:'' }}"
+                         data-machine-id="{{ machine.machine_id }}"
+                         data-listed="{{ machine.listed_bool|yesno:'true,false' }}"
+                         data-verified="{{ machine.verified_bool|yesno:'true,false' }}"
+                         data-earn-day="{{ machine.earn_day|floatformat:2|default:0 }}"
+                         data-historical-avg="{{ machine.historical_daily_average|floatformat:2|default:0 }}"
+                         data-reliability="{{ machine.raw.reliability2|default:0 }}"
+                         data-temperature="{{ machine.raw.gpu_max_cur_temp|default:0 }}">
+                        <!-- Header -->
+                        <div class="flex items-start justify-between mb-3">
+                            <div>
+                                <h4 class="font-semibold text-white">
+                                    {% if machine.raw.gpu_name %}{{ machine.raw.gpu_name }}{% else %}Unknown GPU{% endif %}
+                                </h4>
+                                <p class="text-xs text-gray-400">ID: {{ machine.machine_id }}</p>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                {% if machine.raw.listed %}
+                                    <span class="px-2 py-0.5 text-xs bg-green-900/50 text-green-300 rounded">Listed</span>
+                                {% else %}
+                                    <span class="px-2 py-0.5 text-xs bg-gray-700 text-gray-300 rounded">Unlisted</span>
+                                {% endif %}
+                                {% if machine.raw.verification %}
+                                    <span class="px-2 py-0.5 text-xs bg-blue-900/50 text-blue-300 rounded">Verified</span>
+                                {% else %}
+                                    <span class="px-2 py-0.5 text-xs bg-yellow-900/50 text-yellow-300 rounded">Unverified</span>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <!-- Quick Metrics -->
+                        <div class="grid grid-cols-2 gap-2 mb-3 text-sm">
+                            <div class="bg-gray-900 rounded p-2">
+                                <p class="text-xs text-gray-400">Temp</p>
+                                <p class="font-medium {% if machine.raw.gpu_max_cur_temp and machine.raw.gpu_max_cur_temp > 80 %}text-red-400{% elif machine.raw.gpu_max_cur_temp and machine.raw.gpu_max_cur_temp > 70 %}text-yellow-400{% else %}text-green-400{% endif %}">
+                                    {{ machine.raw.gpu_max_cur_temp|default:"N/A" }}°C
+                                </p>
+                            </div>
+                            <div class="bg-gray-900 rounded p-2">
+                                <p class="text-xs text-gray-400">Reliability</p>
+                                <p class="font-medium text-blue-400">
+                                    {% if machine.reliability_pct is not None %}
+                                        {{ machine.reliability_pct|floatformat:2 }}%
+                                    {% else %}
+                                        N/A
+                                    {% endif %}
+                                </p>
+                            </div>
+                            <div class="bg-gray-900 rounded p-2">
+                                <p class="text-xs text-gray-400">Running</p>
+                                <p class="font-medium text-green-400">{{ machine.raw.current_rentals_running|default:0 }}</p>
+                            </div>
+                            <div class="bg-gray-900 rounded p-2">
+                                <p class="text-xs text-gray-400">Occupancy</p>
+                                <p class="font-medium text-purple-400">{{ machine.raw.gpu_occupancy|default:"N/A" }}%</p>
+                            </div>
+                        </div>
+
+                        <!-- Earnings Row -->
+                        <div class="border-t border-gray-700 pt-3 mb-3">
+                            <div class="flex justify-between text-sm">
+                                <span class="text-gray-400">Machine API:</span>
+                                <span class="font-medium">
+                                    ${{ machine.earn_hour|floatformat:4|default:"0.00" }}/hr · 
+                                    ${{ machine.earn_day|floatformat:2|default:"0.00" }}/day
+                                </span>
+                            </div>
+                            {% if machine.historical_daily_average is not None %}
+                            <div class="flex justify-between text-sm mt-1">
+                                <span class="text-gray-400">Historical Avg ({{ selected_period_days }}d):</span>
+                                <span class="font-medium text-blue-400">${{ machine.historical_daily_average|floatformat:2 }}/day</span>
+                            </div>
+                            {% elif machine.historical_total is not None %}
+                            <div class="flex justify-between text-sm mt-1 text-yellow-400">
+                                <span class="text-gray-400">Historical:</span>
+                                <span>Total ${{ machine.historical_total|floatformat:2 }} over {{ selected_period_days }}d (partial data)</span>
+                            {% endif %}
+                        </div>
+
+                        <!-- Expandable Details -->
+                        <details class="group">
+                            <summary class="text-sm text-gray-400 hover:text-gray-200 cursor-pointer flex items-center gap-1">
+                                <span>Show details</span>
+                                <svg class="w-4 h-4 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                </svg>
+                            </summary>
+                            <div class="mt-3 space-y-3 text-sm">
+                                <!-- GPU Hardware -->
+                                {% if machine.raw.gpu_name or machine.raw.num_gpus or machine.gpu_ram_gb %}
+                                <div>
+                                    <h5 class="font-medium text-gray-300 mb-1">GPU Hardware</h5>
+                                    <dl class="grid grid-cols-2 gap-2 text-xs">
+                                        {% if machine.raw.num_gpus %}<dt class="text-gray-400">Count</dt><dd>{{ machine.raw.num_gpus }}</dd>{% endif %}
+                                        {% if machine.raw.gpu_name %}<dt class="text-gray-400">Model</dt><dd>{{ machine.raw.gpu_name }}</dd>{% endif %}
+                                        {% if machine.gpu_ram_gb %}<dt class="text-gray-400">RAM</dt><dd>{{ machine.gpu_ram_gb|floatformat:1 }} GB</dd>{% endif %}
+                                        {% if machine.total_flops_tflops %}<dt class="text-gray-400">TFLOPS</dt><dd>{{ machine.total_flops_tflops|floatformat:1 }}</dd>{% endif %}
+                                        {% if machine.raw.gpu_lanes %}<dt class="text-gray-400">Lanes</dt><dd>{{ machine.raw.gpu_lanes }}</dd>{% endif %}
+                                        {% if machine.gpu_mem_bw_gbps %}<dt class="text-gray-400">Mem BW</dt><dd>{{ machine.gpu_mem_bw_gbps|floatformat:1 }} GB/s</dd>{% endif %}
+                                        {% if machine.raw.bw_nvlink %}<dt class="text-gray-400">NVLink</dt><dd>{{ machine.raw.bw_nvlink }} GB/s</dd>{% endif %}
+                                        {% if machine.raw.pci_gen %}<dt class="text-gray-400">PCIe Gen</dt><dd>{{ machine.raw.pci_gen }}</dd>{% endif %}
+                                        {% if machine.pcie_bw_gbps %}<dt class="text-gray-400">PCIe BW</dt><dd>{{ machine.pcie_bw_gbps|floatformat:1 }} GB/s</dd>{% endif %}
+                                    </dl>
+                                </div>
+                                {% endif %}
+
+                                <!-- Host System -->
+                                {% if machine.raw.cpu_name or machine.cpu_ram_gb or machine.raw.cpu_cores %}
+                                <div>
+                                    <h5 class="font-medium text-gray-300 mb-1">Host System</h5>
+                                    <dl class="grid grid-cols-2 gap-2 text-xs">
+                                        {% if machine.raw.cpu_name %}<dt class="text-gray-400">CPU</dt><dd>{{ machine.raw.cpu_name }}</dd>{% endif %}
+                                        {% if machine.raw.cpu_cores %}<dt class="text-gray-400">Cores/Threads</dt><dd>{{ machine.raw.cpu_cores }}</dd>{% endif %}
+                                        {% if machine.raw.cpu_arch %}<dt class="text-gray-400">Arch</dt><dd>{{ machine.raw.cpu_arch }}</dd>{% endif %}
+                                        {% if machine.cpu_ram_gb %}<dt class="text-gray-400">RAM</dt><dd>{{ machine.cpu_ram_gb|floatformat:1 }} GB</dd>{% endif %}
+                                        {% if machine.raw.mobo_name %}<dt class="text-gray-400">Motherboard</dt><dd>{{ machine.raw.mobo_name }}</dd>{% endif %}
+                                    </dl>
+                                </div>
+                                {% endif %}
+
+                                <!-- Network -->
+                                {% if machine.raw.inet_up or machine.raw.inet_down or machine.raw.public_ipaddr %}
+                                <div>
+                                    <h5 class="font-medium text-gray-300 mb-1">Network</h5>
+                                    <dl class="grid grid-cols-2 gap-2 text-xs">
+                                        {% if machine.raw.inet_up %}<dt class="text-gray-400">Up</dt><dd>{{ machine.raw.inet_up|floatformat:0 }} Mbps</dd>{% endif %}
+                                        {% if machine.raw.inet_down %}<dt class="text-gray-400">Down</dt><dd>{{ machine.raw.inet_down|floatformat:0 }} Mbps</dd>{% endif %}
+                                        {% if machine.raw.direct_port_count %}<dt class="text-gray-400">Direct Ports</dt><dd>{{ machine.raw.direct_port_count }}</dd>{% endif %}
+                                        {% if machine.raw.public_ipaddr %}<dt class="text-gray-400">Public IP</dt><dd>{{ machine.raw.public_ipaddr }}</dd>{% endif %}
+                                    </dl>
+                                </div>
+                                {% endif %}
+
+                                <!-- Storage -->
+                                {% if machine.disk_space_gb or machine.max_disk_space_gb or machine.avail_disk_space_gb %}
+                                <div>
+                                    <h5 class="font-medium text-gray-300 mb-1">Storage</h5>
+                                    <dl class="grid grid-cols-2 gap-2 text-xs">
+                                        {% if machine.raw.disk_name %}<dt class="text-gray-400">Disk</dt><dd>{{ machine.raw.disk_name }}</dd>{% endif %}
+                                        {% if machine.disk_space_gb %}<dt class="text-gray-400">Space</dt><dd>{{ machine.disk_space_gb|floatformat:1 }} GB</dd>{% endif %}
+                                        {% if machine.max_disk_space_gb %}<dt class="text-gray-400">Max</dt><dd>{{ machine.max_disk_space_gb|floatformat:1 }} GB</dd>{% endif %}
+                                        {% if machine.avail_disk_space_gb %}<dt class="text-gray-400">Available</dt><dd>{{ machine.avail_disk_space_gb|floatformat:1 }} GB</dd>{% endif %}
+                                        {% if machine.disk_bw_gbps %}<dt class="text-gray-400">BW</dt><dd>{{ machine.disk_bw_gbps|floatformat:1 }} GB/s</dd>{% endif %}
+                                    </dl>
+                                </div>
+                                {% endif %}
+
+                                <!-- Location & Identity -->
+                                <div>
+                                    <h5 class="font-medium text-gray-300 mb-1">Identity & Location</h5>
+                                    <dl class="grid grid-cols-2 gap-2 text-xs">
+                                        <dt class="text-gray-400">Machine ID</dt><dd class="font-mono">{{ machine.machine_id }}</dd>
+                                        {% if machine.raw.hostname %}<dt class="text-gray-400">Hostname</dt><dd>{{ machine.raw.hostname }}</dd>{% endif %}
+                                        {% if machine.raw.geolocation %}<dt class="text-gray-400">Location</dt><dd>{{ machine.raw.geolocation }}</dd>{% endif %}
+                                        {% if machine.raw.public_ipaddr %}<dt class="text-gray-400">Public IP</dt><dd>{{ machine.raw.public_ipaddr }}</dd>{% endif %}
+                                        {% if machine.raw.hosting_type %}<dt class="text-gray-400">Type</dt><dd>{{ machine.raw.hosting_type }}</dd>{% endif %}
+                                    </dl>
+                                </div>
+
+                                <!-- Additional API Fields (expandable) -->
+                                <details>
+                                    <summary class="text-xs text-gray-500 hover:text-gray-300 cursor-pointer">Additional API fields</summary>
+                                    <pre class="mt-2 p-2 bg-gray-900 border border-gray-700 rounded text-xs text-gray-300 overflow-auto max-h-64">{{ machine.raw|pprint }}</pre>
+                                </details>
+                            </div>
+                        </details>
+                    </div>
+                    {% empty %}
+                    <div class="col-span-full text-center py-8 text-gray-400">
+                        No machines found. Connect your Vast.ai account to see machines.
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div id="no-machines" class="hidden text-center py-8 text-gray-400">
+                    No machines match your filters.
+                </div>
+            </div>
+
+            <!-- Earnings Tab -->
+            <div id="tab-earnings" class="tab-panel hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <!-- Earnings Chart -->
+                    <div class="bg-gray-800 border border-gray-700 rounded-lg p-6">
+                        <h3 class="text-lg font-semibold mb-4">Daily Earnings ({{ selected_period_days }} days)</h3>
+                        <canvas id="earnings-chart" height="300"></canvas>
+                    </div>
+
+                    <!-- Component Breakdown -->
+                    <div class="bg-gray-800 border border-gray-700 rounded-lg p-6">
+                        <h3 class="text-lg font-semibold mb-4">Period Totals</h3>
+                        <dl class="space-y-3 text-sm">
+                            <div class="flex justify-between">
+                                <dt class="text-gray-400">GPU Earnings</dt>
+                                <dd class="font-medium text-blue-400">${{ earnings_summary.total_gpu|floatformat:2|default:"0.00" }}</dd>
+                            </div>
+                            <div class="flex justify-between">
+                                <dt class="text-gray-400">Storage Earnings</dt>
+                                <dd class="font-medium text-green-400">${{ earnings_summary.total_storage|floatformat:2|default:"0.00" }}</dd>
+                            </div>
+                            <div class="flex justify-between">
+                                <dt class="text-gray-400">Bandwidth Up Earnings</dt>
+                                <dd class="font-medium text-yellow-400">${{ earnings_summary.total_bandwidth_up|floatformat:2|default:"0.00" }}</dd>
+                            </div>
+                            <div class="flex justify-between">
+                                <dt class="text-gray-400">Bandwidth Down Earnings</dt>
+                                <dd class="font-medium text-red-400">${{ earnings_summary.total_bandwidth_down|floatformat:2|default:"0.00" }}</dd>
+                            </div>
+                            <div class="flex justify-between border-t border-gray-700 pt-2">
+                                <dt class="text-gray-400 font-medium">Total</dt>
+                                <dd class="font-bold text-white">
+                                    ${{ earnings_summary.total_gpu|add:earnings_summary.total_storage|add:earnings_summary.total_bandwidth_up|add:earnings_summary.total_bandwidth_down|floatformat:2|default:"0.00" }}
+                                </dd>
+                            </div>
+                        </dl>
+                    </div>
+                </div>
+
+                <!-- Per-Machine Earnings Table -->
+                <div class="bg-gray-800 border border-gray-700 rounded-lg overflow-hidden">
+                    <div class="p-4 border-b border-gray-700">
+                        <h3 class="text-lg font-semibold">Earnings by Machine</h3>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-gray-900">
+                                <tr class="text-left text-gray-400">
+                                    <th class="p-3">Machine</th>
+                                    <th class="p-3">GPU</th>
+                                    <th class="p-3">Machine API ($/day)</th>
+                                    <th class="p-3">Historical Avg ($/{{ selected_period_days }}d)</th>
+                                    <th class="p-3">GPU Earn</th>
+                                    <th class="p-3">Storage</th>
+                                    <th class="p-3">BW Up</th>
+                                    <th class="p-3">BW Down</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-700">
+                                {% for machine in machine_cards %}
+                                <tr class="hover:bg-gray-850">
+                                    <td class="p-3 font-mono text-xs">{{ machine.machine_id }}</td>
+                                    <td class="p-3">{{ machine.raw.gpu_name|default:"N/A" }}</td>
+                                    <td class="p-3">${{ machine.earn_day|floatformat:2|default:"0.00" }}</td>
+                                    <td class="p-3">
+                                        {% if machine.historical_daily_average is not None %}
+                                            ${{ machine.historical_daily_average|floatformat:2 }}
+                                            {% if machine.partial_components %}<span class="text-xs text-yellow-400">*</span>{% endif %}
+                                        {% else %}
+                                            <span class="text-gray-500">No data</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="p-3">${{ machine.raw.gpu_earn|floatformat:2|default:"0.00" }}</td>
+                                    <td class="p-3">${{ machine.raw.sto_earn|floatformat:2|default:"0.00" }}</td>
+                                    <td class="p-3">${{ machine.raw.bwu_earn|floatformat:2|default:"0.00" }}</td>
+                                    <td class="p-3">${{ machine.raw.bwd_earn|floatformat:2|default:"0.00" }}</td>
+                                </tr>
+                                {% empty %}
+                                <tr><td class="p-3 text-center text-gray-400" colspan="8">No machine earnings data</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2">* Partial components — not all earning types reported by API</p>
+                </div>
+            </div>
+
+            <!-- Invoices Tab -->
+            <div id="tab-invoices" class="tab-panel hidden">
+                <div class="bg-gray-800 border border-gray-700 rounded-lg p-6">
+                    <h3 class="text-lg font-semibold mb-4">Latest 3 Billing Transactions</h3>
+                    {% if invoice_results %}
+                        <div class="space-y-3">
+                            {% for invoice in invoice_results %}
+                            <div class="bg-gray-900 border border-gray-700 rounded-lg p-4">
+                                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                                    <div>
+                                        <p class="font-medium">{{ invoice.type|default:invoice.description|default:"Transaction" }}</p>
+                                        <p class="text-sm text-gray-400">
+                                            {% if invoice.start %}
+                                                {{ invoice.start|date:"Y-m-d H:i" }}
+                                            {% elif invoice.when %}
+                                                {{ invoice.when|date:"Y-m-d H:i" }}
+                                            {% elif invoice.date %}
+                                                {{ invoice.date|date:"Y-m-d H:i" }}
+                                            {% else %}
+                                                Date unknown
+                                            {% endif %}
+                                        </p>
+                                    </div>
+                                    <span class="text-xl font-bold {% if invoice.amount and invoice.amount < 0 %}text-red-400{% else %}text-green-400{% endif %}">
+                                        {{ invoice.amount|floatformat:2 }} {% if invoice.currency %}{{ invoice.currency }}{% else %}${% endif %}
+                                    </span>
+                                </div>
+                                {% if invoice.description and invoice.description != invoice.type %}
+                                    <p class="text-sm text-gray-400 mt-2">{{ invoice.description }}</p>
+                                {% endif %}
+                                {% if invoice.metadata or invoice.items %}
+                                    <details class="mt-2">
+                                        <summary class="text-xs text-gray-500 hover:text-gray-300 cursor-pointer">Raw data</summary>
+                                        <pre class="mt-2 p-2 bg-gray-950 border border-gray-700 rounded text-xs text-gray-300 overflow-auto">
+                                            {{ invoice|pprint }}
+                                        </pre>
+                                    </details>
+                                {% endif %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-gray-400 text-center py-4">No billing transactions found</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Account Tab -->
+            <div id="tab-account" class="tab-panel hidden">
+                <div class="bg-gray-800 border border-gray-700 rounded-lg p-6">
+                    <h3 class="text-lg font-semibold mb-4">Vast.ai Account</h3>
+                    <dl class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                        <dt class="text-gray-400">Account ID</dt>
+                        <dd class="font-mono">{{ safe_user.id }}</dd>
+                        <dt class="text-gray-400">Email</dt>
+                        <dd>{{ safe_user.email }}</dd>
+                        <dt class="text-gray-400">Username</dt>
+                        <dd>{{ safe_user.username|default:"N/A" }}</dd>
+                        <dt class="text-gray-400">Key ID</dt>
+                        <dd class="font-mono">{{ safe_user.key_id|default:"N/A" }}</dd>
+                        <dt class="text-gray-400">Current Balance</dt>
+                        <dd class="font-medium text-green-400">${{ safe_user.balance|floatformat:2|default:"0.00" }}</dd>
+                        <dt class="text-gray-400">Last Validated</dt>
+                        <dd>{{ last_validated_at|date:"Y-m-d H:i T"|default:"Never" }}</dd>
+                    </dl>
+                </div>
+
+                <div class="bg-gray-800 border border-gray-700 rounded-lg p-6 mt-6">
+                    <h3 class="text-lg font-semibold mb-4">Connection Status</h3>
+                    <p class="text-sm text-gray-300">
+                        {% if report_state == "ready" %}
+                            <span class="text-green-400">Active</span> — Credential stored and validated
+                        {% elif report_state == "reconnect_required" %}
+                            <span class="text-yellow-400">Reconnect Required</span> — Encryption key changed, re-enter token
+                        {% elif report_state == "encryption_unavailable" %}
+                            <span class="text-red-400">Encryption Unavailable</span> — Server configuration issue
+                        {% elif report_state == "invalid_credentials" %}
+                            <span class="text-red-400">Invalid Credentials</span> — Token rejected by Vast.ai
+                        {% else %}
+                            <span class="text-gray-400">Unknown</span>
+                        {% endif %}
+                    </p>
+                    <a href="{% url 'accounts:profile' %}" class="inline-block mt-3 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded text-sm">
+                        Manage Connection
+                    </a>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Tab switching
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+    
+    tabButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const tab = btn.dataset.tab;
+            
+            // Update buttons
+            tabButtons.forEach(b => {
+                b.classList.remove('bg-blue-600', 'text-white');
+                b.classList.add('bg-gray-800', 'text-gray-300');
+            });
+            btn.classList.remove('bg-gray-800', 'text-gray-300');
+            btn.classList.add('bg-blue-600', 'text-white');
+            
+            // Show panel
+            tabPanels.forEach(panel => {
+                panel.classList.add('hidden');
+            });
+            document.getElementById('tab-' + tab).classList.remove('hidden');
+        });
+    });
+
+    // Machine filtering/sorting
+    const machineCards = document.querySelectorAll('.machine-card');
+    const searchInput = document.getElementById('machine-search');
+    const listedFilter = document.getElementById('machine-listed-filter');
+    const verifiedFilter = document.getElementById('machine-verified-filter');
+    const sortSelect = document.getElementById('machine-sort');
+    const clearBtn = document.getElementById('clear-filters');
+    const visibleCount = document.getElementById('visible-count');
+    const noMachinesMsg = document.getElementById('no-machines');
+
+    function filterMachines() {
+        const search = searchInput.value.toLowerCase();
+        const listed = listedFilter.value;
+        const verified = verifiedFilter.value;
+        let visible = 0;
+
+        machineCards.forEach(card => {
+            const gpuName = (card.dataset.gpuName || '').toLowerCase();
+            const machineId = (card.dataset.machineId || '').toLowerCase();
+            const hostname = (card.dataset.hostname || '').toLowerCase();
+            const isListed = card.dataset.listed === 'true';
+            const isVerified = card.dataset.verified === 'true';
+            const location = (card.dataset.location || '').toLowerCase();
+
+            const matchesSearch = !search || 
+                gpuName.includes(search) || 
+                machineId.includes(search) || 
+                hostname.includes(search) ||
+                location.includes(search);
+
+            const matchesListed = !listed || (listed === 'true' && isListed) || (listed === 'false' && !isListed);
+            const matchesVerified = !verified || (verified === 'true' && isVerified) || (verified === 'false' && !isVerified);
+
+            const show = matchesSearch && matchesListed && matchesVerified;
+            card.style.display = show ? '' : 'none';
+            if (show) visible++;
+        });
+
+        visibleCount.textContent = visible;
+        noMachinesMsg.classList.toggle('hidden', visible > 0);
+    }
+
+    function sortMachines() {
+        const sortBy = sortSelect.value;
+        const container = document.getElementById('machine-grid');
+        const cards = Array.from(machineCards);
+
+        cards.sort((a, b) => {
+            let valA, valB;
+            switch (sortBy) {
+                case 'gpu_name':
+                    valA = (a.dataset.gpuName || '').toLowerCase();
+                    valB = (b.dataset.gpuName || '').toLowerCase();
+                    return valA.localeCompare(valB);
+                case 'machine_id':
+                    valA = a.dataset.machineId || '';
+                    valB = b.dataset.machineId || '';
+                    return valA.localeCompare(valB, undefined, {numeric: true});
+                case 'earn_day':
+                    valA = parseFloat(a.dataset.earnDay) || 0;
+                    valB = parseFloat(b.dataset.earnDay) || 0;
+                    return valB - valA;
+                case 'historical_daily_average':
+                    valA = parseFloat(a.dataset.historicalAvg) || 0;
+                    valB = parseFloat(b.dataset.historicalAvg) || 0;
+                    return valB - valA;
+                case 'reliability':
+                    valA = parseFloat(a.dataset.reliability) || 0;
+                    valB = parseFloat(b.dataset.reliability) || 0;
+                    return valB - valA;
+                case 'temperature':
+                    valA = parseFloat(a.dataset.temperature) || 0;
+                    valB = parseFloat(b.dataset.temperature) || 0;
+                    return valB - valA;
+                default:
+                    return 0;
+            }
+        });
+
+        cards.forEach(card => container.appendChild(card));
+    }
+
+    searchInput.addEventListener('input', filterMachines);
+    listedFilter.addEventListener('change', filterMachines);
+    verifiedFilter.addEventListener('change', filterMachines);
+    sortSelect.addEventListener('change', () => {
+        sortMachines();
+        filterMachines(); // Re-filter after sort to update count
+    });
+    clearBtn.addEventListener('click', () => {
+        searchInput.value = '';
+        listedFilter.value = '';
+        verifiedFilter.value = '';
+        sortSelect.value = 'gpu_name';
+        filterMachines();
+        sortMachines();
+    });
+
+    // Earnings Chart
+    const chartDataEl = document.getElementById('vast-earnings-chart-data');
+    if (chartDataEl && window.Chart) {
+        try {
+            const chartData = JSON.parse(chartDataEl.textContent);
+            const ctx = document.getElementById('earnings-chart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: chartData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'top', labels: { color: '#d1d5db', usePointStyle: true } },
+                        tooltip: { backgroundColor: '#1f2937', titleColor: '#f9fafb', bodyColor: '#d1d5db' }
+                    },
+                    scales: {
+                        x: { grid: { color: '#374151' }, ticks: { color: '#9ca3af' } },
+                        y: { 
+                            grid: { color: '#374151' }, 
+                            ticks: { color: '#9ca3af', callback: v => '$' + v.toFixed(2) },
+                            beginAtZero: true 
+                        }
+                    }
+                }
+            });
+        } catch (e) {
+            console.error('Chart init error:', e);
+        }
+    }
+</script>
+{{ earnings_chart|json_script:"vast-earnings-chart-data" }}
+{% endblock %}

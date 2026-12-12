@@ -1,3 +1,94 @@
-from django.shortcuts import render
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import render, redirect
+from django.contrib import messages
+from django.views.decorators.http import require_GET
 
-# Create your views here.
+from .models import VastAIConnection
+from .services.security import (
+    VastAIEncryptionNotConfigured,
+    VastAICredentialNeedsReconnect,
+)
+from .services.api import (
+    VastAIAuthenticationError,
+    VastAIRateLimitError,
+    VastAIUnavailableError,
+    VastAIAPIError,
+    fetch_account_payloads,
+)
+from .services.reporting import build_report_context
+
+
+ALLOWED_PERIODS = {7, 30, 90, 365}
+PERIOD_OPTIONS = [7, 30, 90, 365]
+
+
+@login_required
+@require_GET
+def report(request):
+    connection = VastAIConnection.objects.filter(user=request.user).first()
+
+    if not connection or not connection.has_stored_token:
+        messages.info(
+            request,
+            "Connect your Vast.ai account in your profile to view this dashboard.",
+        )
+        return redirect("accounts:profile")
+
+    try:
+        token = connection.get_api_token()
+    except VastAIEncryptionNotConfigured:
+        return render(request, "vast_ai/report.html", {
+            "report_state": "encryption_unavailable",
+            "report_error": "Vast.ai credential encryption is not configured on the server.",
+            "period_options": PERIOD_OPTIONS,
+        }, status=503)
+    except VastAICredentialNeedsReconnect:
+        return render(request, "vast_ai/report.html", {
+            "report_state": "reconnect_required",
+            "report_error": "Your saved Vast.ai credential needs to be entered again in your profile.",
+            "period_options": PERIOD_OPTIONS,
+        }, status=409)
+
+    try:
+        raw_period = request.GET.get("days", "30")
+        try:
+            period_days = int(raw_period)
+        except (TypeError, ValueError):
+            period_days = 30
+        if period_days not in ALLOWED_PERIODS:
+            period_days = 30
+
+        payloads = fetch_account_payloads(token, last_days=period_days)
+        context = build_report_context(payloads, period_days=period_days)
+        context.update({
+            "report_state": "ready",
+            "selected_period_days": period_days,
+            "last_validated_at": connection.last_validated_at,
+            "period_options": PERIOD_OPTIONS,
+        })
+        return render(request, "vast_ai/report.html", context)
+
+    except VastAIAuthenticationError:
+        return render(request, "vast_ai/report.html", {
+            "report_state": "invalid_credentials",
+            "report_error": "Vast.ai rejected the saved token. Re-enter it in your profile.",
+            "period_options": PERIOD_OPTIONS,
+        }, status=401)
+    except VastAIRateLimitError:
+        return render(request, "vast_ai/report.html", {
+            "report_state": "rate_limited",
+            "report_error": "Vast.ai is rate limiting requests. Wait briefly before refreshing.",
+            "period_options": PERIOD_OPTIONS,
+        }, status=429)
+    except VastAIUnavailableError:
+        return render(request, "vast_ai/report.html", {
+            "report_state": "upstream_unavailable",
+            "report_error": "Vast.ai is temporarily unavailable. Try again later.",
+            "period_options": PERIOD_OPTIONS,
+        }, status=502)
+    except VastAIAPIError:
+        return render(request, "vast_ai/report.html", {
+            "report_state": "api_error",
+            "report_error": "Vast.ai returned an unexpected response. Try again later.",
+            "period_options": PERIOD_OPTIONS,
+        }, status=502)

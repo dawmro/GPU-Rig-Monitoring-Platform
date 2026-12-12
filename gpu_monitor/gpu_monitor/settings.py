@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     'metrics_app',
     'dashboard',
     'audit',
+    'vast_ai.apps.VastAiConfig',
 ]
 
 MIDDLEWARE = [
@@ -152,6 +153,11 @@ CACHES = {
 API_KEY_LOOKUP_SECRET = os.environ.get("API_KEY_LOOKUP_SECRET")
 if not API_KEY_LOOKUP_SECRET:
     raise ImproperlyConfigured("API_KEY_LOOKUP_SECRET must be set in environment")
+
+# Vast.ai API token encryption key (Fernet URL-safe base64 key).
+# Generate with: python -c "import base64,secrets; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"
+# Empty string default allows Django to start without it; encryption operations will fail with a clear error.
+VAST_AI_ENCRYPTION_KEY = os.environ.get("VAST_AI_ENCRYPTION_KEY", "")
 
 # Security settings controlled from .env
 # ALLOWED_HOSTS uses hostnames/IPs only

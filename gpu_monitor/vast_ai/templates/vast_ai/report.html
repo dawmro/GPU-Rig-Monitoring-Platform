@@ -332,9 +332,9 @@
                                         {% if machine.disk_space_gb %}<dt class="text-gray-400">Space</dt><dd>{{ machine.disk_space_gb|floatformat:1 }} GB</dd>{% endif %}
                                         {% if machine.max_disk_space_gb %}<dt class="text-gray-400">Max</dt><dd>{{ machine.max_disk_space_gb|floatformat:1 }} GB</dd>{% endif %}
                                         {% if machine.avail_disk_space_gb %}<dt class="text-gray-400">Available</dt><dd>{{ machine.avail_disk_space_gb|floatformat:1 }} GB</dd>{% endif %}
-                                        {% if machine.alloc_disk_space_gb and machine.avail_disk_space_gb %}
+                                        {% if machine.alloc_disk_space_gb and machine.max_disk_space_gb %}
                                             <dt class="text-gray-400">Usage</dt>
-                                            <dd>{{ machine.alloc_disk_space_gb|floatformat:1 }}/{{ machine.avail_disk_space_gb|floatformat:1 }} GB</dd>
+                                            <dd>{{ machine.alloc_disk_space_gb|floatformat:1 }}/{{ machine.max_disk_space_gb|floatformat:1 }} GB</dd>
                                         {% endif %}
                                         {% if machine.disk_bw_mbps %}
                                             <dt class="text-gray-400">BW</dt>

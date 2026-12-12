@@ -37,6 +37,7 @@
                 {% if user.is_staff %}
                 <a href="{% url 'accounts:admin-transfer-keys' %}" class="text-gray-300 hover:text-white">Transfer Keys</a>
                 {% endif %}
+                <a href="{% url 'vast_ai:report' %}" class="text-gray-300 hover:text-white">Vast.ai</a>
             </div>
             <div class="flex items-center gap-4">
                 <a href="{% url 'accounts:profile' %}" class="text-gray-300 hover:text-white text-sm">{{ user.email }}</a>
@@ -69,6 +70,7 @@
                 {% if user.is_staff %}
                 <a href="{% url 'accounts:admin-transfer-keys' %}" class="text-gray-300 hover:text-white hover:bg-gray-700 rounded px-3 py-2 text-sm">Transfer Keys</a>
                 {% endif %}
+                <a href="{% url 'vast_ai:report' %}" class="text-gray-300 hover:text-white hover:bg-gray-700 rounded px-3 py-2 text-sm">Vast.ai</a>
                 <hr class="border-gray-700 my-1">
                 <a href="{% url 'accounts:logout' %}" class="text-red-400 hover:text-red-300 hover:bg-gray-700 rounded px-3 py-2 text-sm">Logout</a>
             </div>

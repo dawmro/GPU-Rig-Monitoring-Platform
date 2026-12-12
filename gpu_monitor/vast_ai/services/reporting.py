@@ -227,10 +227,11 @@ def build_earnings_chart_data(earnings_payload):
     if not isinstance(per_day, list):
         return {"labels": [], "datasets": []}
 
-    # Sort by day ascending (chronological)
+    # Sort by day descending (newest first)
     per_day_sorted = sorted(
         [d for d in per_day if isinstance(d, dict)],
-        key=lambda x: x.get("day", 0)
+        key=lambda x: x.get("day", 0),
+        reverse=True
     )
 
     if not per_day_sorted:

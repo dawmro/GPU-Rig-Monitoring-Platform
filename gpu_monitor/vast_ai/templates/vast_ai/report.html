@@ -371,7 +371,7 @@
                                 <div>
                                     <h5 class="font-medium text-gray-300 mb-1">Rentals</h5>
                                     <dl class="grid grid-cols-2 gap-2 text-xs">
-                                        <dt class="text-gray-400">Occupancy</dt><dd class="font-mono">{{ machine.raw.gpu_occupancy|default:"N/A" }}%</dd>
+                                        <dt class="text-gray-400">Occupancy</dt><dd class="font-mono">{{ machine.raw.gpu_occupancy|default:"N/A" }}</dd>
                                         <dt class="text-gray-400">Running</dt><dd>
                                             {% if machine.current_rentals_running is not None %}
                                                 {{ machine.current_rentals_running }}

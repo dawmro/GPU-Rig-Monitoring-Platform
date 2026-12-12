@@ -344,6 +344,29 @@ def build_report_context(payloads: dict, period_days: int = 30) -> dict:
     if not isinstance(invoice_results, list):
         invoice_results = []
 
+    # Convert invoice timestamps to formatted date strings
+    from datetime import datetime, timezone
+    for invoice in invoice_results:
+        # Convert start timestamp to Invoice Date
+        start_ts = invoice.get("start")
+        if start_ts is not None:
+            try:
+                invoice["invoice_date_str"] = datetime.fromtimestamp(float(start_ts), tz=timezone.utc).strftime("%Y-%m-%d %H:%M")
+            except (ValueError, OSError, OverflowError, TypeError):
+                invoice["invoice_date_str"] = "Invalid date"
+        else:
+            invoice["invoice_date_str"] = None
+        
+        # Convert end timestamp to Paid Date
+        end_ts = invoice.get("end")
+        if end_ts is not None:
+            try:
+                invoice["paid_date_str"] = datetime.fromtimestamp(float(end_ts), tz=timezone.utc).strftime("%Y-%m-%d %H:%M")
+            except (ValueError, OSError, OverflowError, TypeError):
+                invoice["paid_date_str"] = "Invalid date"
+        else:
+            invoice["paid_date_str"] = None
+
     # Safe user display (no ssh_key, sid)
     safe_user = {
         "id": user.get("id"),

@@ -1,0 +1,231 @@
+from decimal import Decimal, InvalidOperation
+
+
+def to_decimal(value):
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        result = Decimal(str(value))
+    except (InvalidOperation, ValueError, TypeError):
+        return None
+    return result if result.is_finite() else None
+
+
+def extract_machine_list(payload):
+    if not isinstance(payload, dict):
+        raise ValueError("Machines payload must be an object.")
+    records = payload.get("machines")
+    if records is None:
+        records = payload.get("results", [])
+    if not isinstance(records, list):
+        raise ValueError("Machines payload did not contain a list.")
+    return [record for record in records if isinstance(record, dict)]
+
+
+EARNING_COMPONENT_FIELDS = (
+    "gpu_earn",
+    "sto_earn",
+    "bwu_earn",
+    "bwd_earn",
+)
+
+
+def build_machine_earnings_index(earnings_payload, period_days):
+    index = {}
+    records = earnings_payload.get("per_machine", [])
+    if not isinstance(records, list):
+        return index
+
+    for record in records:
+        if not isinstance(record, dict):
+            continue
+        machine_id = record.get("machine_id", record.get("id"))
+        if machine_id is None:
+            continue
+
+        known_values = []
+        for field in EARNING_COMPONENT_FIELDS:
+            value = to_decimal(record.get(field))
+            if value is not None:
+                known_values.append(value)
+
+        # Do not turn an entirely absent set of components into zero revenue.
+        if not known_values:
+            continue
+
+        total = sum(known_values, Decimal("0"))
+        key = str(machine_id)
+        if key in index:
+            # Duplicate rows should be handled deliberately. For this API shape,
+            # aggregate component totals rather than silently overwrite.
+            index[key]["total"] += total
+            index[key]["daily_average"] = (
+                index[key]["total"] / Decimal(period_days)
+            )
+            index[key]["partial_components"] |= (
+                len(known_values) != len(EARNING_COMPONENT_FIELDS)
+            )
+        else:
+            index[key] = {
+                "total": total,
+                "daily_average": total / Decimal(period_days),
+                "partial_components": (
+                    len(known_values) != len(EARNING_COMPONENT_FIELDS)
+                ),
+            }
+
+    return index
+
+
+SENSITIVE_KEY_FRAGMENTS = {
+    "token", "api_key", "authorization", "password", "secret",
+    "ssh_key", "sid", "cookie", "credential", "private_key",
+}
+
+
+def sanitize_machine_payload(machine: dict) -> dict:
+    """Remove sensitive keys from a machine payload for safe display."""
+    if not isinstance(machine, dict):
+        return {}
+    sanitized = {}
+    for key, value in machine.items():
+        if any(frag in key.lower() for frag in SENSITIVE_KEY_FRAGMENTS):
+            sanitized[key] = "***REDACTED***"
+        elif isinstance(value, dict):
+            sanitized[key] = sanitize_machine_payload(value)
+        elif isinstance(value, list):
+            sanitized[key] = [
+                sanitize_machine_payload(item) if isinstance(item, dict) else item
+                for item in value
+            ]
+        else:
+            sanitized[key] = value
+    return sanitized
+
+
+def build_earnings_chart_data(earnings_payload):
+    """Extract per-day earnings data for Chart.js."""
+    per_day = earnings_payload.get("per_day", [])
+    if not isinstance(per_day, list):
+        return {"labels": [], "datasets": []}
+
+    # Sort by day ascending (chronological)
+    per_day_sorted = sorted(
+        [d for d in per_day if isinstance(d, dict)],
+        key=lambda x: x.get("day", 0)
+    )
+
+    if not per_day_sorted:
+        return {"labels": [], "datasets": []}
+
+    labels = []
+    gpu_earn = []
+    sto_earn = []
+    bwu_earn = []
+    bwd_earn = []
+    total_earn = []
+
+    for day_data in per_day_sorted:
+        day = day_data.get("day")
+        if day is None:
+            continue
+        labels.append(str(day))
+
+        gpu = to_decimal(day_data.get("gpu_earn"))
+        sto = to_decimal(day_data.get("sto_earn"))
+        bwu = to_decimal(day_data.get("bwu_earn"))
+        bwd = to_decimal(day_data.get("bwd_earn"))
+
+        gpu_earn.append(float(gpu) if gpu is not None else 0)
+        sto_earn.append(float(sto) if sto is not None else 0)
+        bwu_earn.append(float(bwu) if bwu is not None else 0)
+        bwd_earn.append(float(bwd) if bwd is not None else 0)
+
+        # Total for the day
+        day_total = sum(v for v in [gpu, sto, bwu, bwd] if v is not None)
+        total_earn.append(float(day_total) if day_total else 0)
+
+    return {
+        "labels": labels,
+        "datasets": [
+            {"label": "GPU Earnings", "data": gpu_earn, "borderColor": "#3b82f6", "backgroundColor": "rgba(59, 130, 246, 0.1)", "fill": True},
+            {"label": "Storage Earnings", "data": sto_earn, "borderColor": "#22c55e", "backgroundColor": "rgba(34, 197, 94, 0.1)", "fill": True},
+            {"label": "Bandwidth Up Earnings", "data": bwu_earn, "borderColor": "#f59e0b", "backgroundColor": "rgba(245, 158, 11, 0.1)", "fill": True},
+            {"label": "Bandwidth Down Earnings", "data": bwd_earn, "borderColor": "#ef4444", "backgroundColor": "rgba(239, 68, 68, 0.1)", "fill": True},
+            {"label": "Total Earnings", "data": total_earn, "borderColor": "#8b5cf6", "backgroundColor": "rgba(139, 92, 246, 0.1)", "fill": True, "borderWidth": 2},
+        ],
+    }
+
+
+def build_report_context(payloads: dict, period_days: int = 30) -> dict:
+    """Build complete template context for the Vast.ai report page."""
+    user = payloads.get("user", {})
+    earnings = payloads.get("earnings", {})
+    invoices = payloads.get("invoices", {})
+    machines = payloads.get("machines", [])
+
+    # Machine earnings index
+    earnings_index = build_machine_earnings_index(earnings, period_days)
+
+    # Build machine cards with earnings data
+    machine_cards = []
+    for machine in machines:
+        if not isinstance(machine, dict):
+            continue
+        machine_id = str(machine.get("id", machine.get("machine_id", "")))
+        sanitized = sanitize_machine_payload(machine)
+
+        earnings_info = earnings_index.get(machine_id, {})
+        historical_daily_avg = earnings_info.get("daily_average")
+        historical_total = earnings_info.get("total")
+        partial_components = earnings_info.get("partial_components", False)
+
+        machine_cards.append({
+            "raw": sanitized,
+            "machine_id": machine_id,
+            "earn_hour": to_decimal(machine.get("earn_hour")),
+            "earn_day": to_decimal(machine.get("earn_day")),
+            "historical_daily_average": historical_daily_avg,
+            "historical_total": historical_total,
+            "partial_components": partial_components,
+        })
+
+    # Global earnings summary
+    summary = earnings.get("summary", {})
+    current = earnings.get("current", {})
+    per_day = earnings.get("per_day", [])
+
+    # Invoice results (latest 3)
+    invoice_results = invoices.get("results", []) if isinstance(invoices, dict) else []
+    if not isinstance(invoice_results, list):
+        invoice_results = []
+
+    # Safe user display (no ssh_key, sid)
+    safe_user = {
+        "id": user.get("id"),
+        "email": user.get("email"),
+        "balance": to_decimal(user.get("balance")),
+        "key_id": user.get("key_id"),
+        "username": user.get("username"),
+    }
+
+    return {
+        "safe_user": safe_user,
+        "machine_cards": machine_cards,
+        "earnings_summary": {
+            "total_gpu": to_decimal(summary.get("total_gpu")),
+            "total_storage": to_decimal(summary.get("total_stor")),
+            "total_bandwidth_up": to_decimal(summary.get("total_bwu")),
+            "total_bandwidth_down": to_decimal(summary.get("total_bwd")),
+        },
+        "earnings_current": {
+            "balance": to_decimal(current.get("balance")),
+            "service_fee": to_decimal(current.get("service_fee")),
+            "total": to_decimal(current.get("total")),
+            "credit": to_decimal(current.get("credit")),
+        },
+        "earnings_chart": build_earnings_chart_data(earnings),
+        "invoice_results": invoice_results,
+        "machine_count": len(machine_cards),
+        "period_days": period_days,
+    }

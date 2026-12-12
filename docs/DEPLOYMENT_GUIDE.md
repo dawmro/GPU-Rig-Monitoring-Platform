@@ -1050,7 +1050,6 @@ tail -50 /opt/gpu_monitor/logs/app.log
 | `scripts/` | Dev/test helper scripts |
 | `scripts/sync_to_opt.sh` | Full workspace → /opt deployment (copy + migrate + restart) |
 | `scripts/sync_agent.sh` | Agent files only → /opt deployment |
-| `scripts/sync_and_migrate.sh` | Granular file sync + migrate |
 | `README.md` | Project overview with directory conventions |
 
 ### Rig (`/opt/monitoring-agent/`)

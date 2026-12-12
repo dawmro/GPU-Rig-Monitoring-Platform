@@ -128,10 +128,8 @@
                                         <div>
                                             <p class="font-medium">{{ invoice.type|default:invoice.description|default:"Transaction" }}</p>
                                             <p class="text-xs text-gray-400">
-                                                {% if invoice.start %}
-                                                    Invoice Date: {{ invoice.start|date:"Y-m-d H:i" }}
-                                                {% elif invoice.when %}
-                                                    {{ invoice.when|date:"Y-m-d H:i" }}
+                                                {% if invoice.invoice_date_str %}
+                                                    Invoice Date: {{ invoice.invoice_date_str }}
                                                 {% else %}
                                                     Date unknown
                                                 {% endif %}
@@ -527,8 +525,8 @@
                                     <div>
                                         <p class="font-medium">{{ invoice.type|default:invoice.description|default:"Transaction" }}</p>
                                         <p class="text-sm text-gray-400">
-                                            {% if invoice.start %}
-                                                Invoice Date: {{ invoice.start|date:"Y-m-d H:i" }}
+                                            {% if invoice.invoice_date_str %}
+                                                Invoice Date: {{ invoice.invoice_date_str }}
                                             {% elif invoice.when %}
                                                 {{ invoice.when|date:"Y-m-d H:i" }}
                                             {% elif invoice.date %}
@@ -536,8 +534,8 @@
                                             {% else %}
                                                 Date unknown
                                             {% endif %}
-                                            {% if invoice.end %}
-                                                <br>Paid Date: {{ invoice.end|date:"Y-m-d H:i" }}
+                                            {% if invoice.paid_date_str %}
+                                                <br>Paid Date: {{ invoice.paid_date_str }}
                                             {% else %}
                                                 <br><span class="text-yellow-400">Status: Pending</span>
                                             {% endif %}

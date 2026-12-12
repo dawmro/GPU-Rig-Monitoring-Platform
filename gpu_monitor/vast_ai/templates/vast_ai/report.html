@@ -428,15 +428,24 @@
 
             <!-- Earnings Tab -->
             <div id="tab-earnings" class="tab-panel hidden">
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-                    <!-- Earnings Chart -->
-                    <div class="bg-gray-800 border border-gray-700 rounded-lg p-6">
-                        <h3 class="text-lg font-semibold mb-4">Daily Earnings ({{ selected_period_days }} days)</h3>
-                        <canvas id="earnings-chart" height="300"></canvas>
+                <div class="bg-gray-800 border border-gray-700 rounded-lg p-6">
+                    <h3 class="text-lg font-semibold mb-4">Daily Earnings ({{ selected_period_days }} days)</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-gray-900">
+                                <tr class="text-left text-gray-400">
+                                    <th class="p-3">Date</th>
+                                    <th class="p-3">GPU</th>
+                                    <th class="p-3">Storage</th>
+                                    <th class="p-3">BW Up</th>
+                                    <th class="p-3">BW Down</th>
+                                    <th class="p-3">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-700" id="earnings-table-body">
+                            </tbody>
+                        </table>
                     </div>
-
-                    <!-- Component Breakdown -->
-                    <div class="bg-gray-800 border border-gray-700 rounded-lg p-6">
                         <h3 class="text-lg font-semibold mb-4">Period Totals</h3>
                         <dl class="space-y-3 text-sm">
                             <div class="flex justify-between">
@@ -734,36 +743,40 @@
         sortMachines();
     });
 
-    // Earnings Chart
+    // Earnings Table - Simple and robust
     const chartDataEl = document.getElementById('vast-earnings-chart-data');
-    if (chartDataEl && window.Chart) {
+    const tableBody = document.getElementById('earnings-table-body');
+    if (chartDataEl && tableBody) {
         try {
             const chartData = JSON.parse(chartDataEl.textContent);
-            const ctx = document.getElementById('earnings-chart').getContext('2d');
-            new Chart(ctx, {
-                type: 'line',
-                data: chartData,
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    interaction: { mode: 'index', intersect: false },
-                    plugins: {
-                        legend: { position: 'top', labels: { color: '#d1d5db', usePointStyle: true } },
-                        tooltip: { backgroundColor: '#1f2937', titleColor: '#f9fafb', bodyColor: '#d1d5db' }
-                    },
-                    scales: {
-                        x: { grid: { color: '#374151' }, ticks: { color: '#9ca3af' } },
-                        y: { 
-                            grid: { color: '#374151' }, 
-                            ticks: { color: '#9ca3af', callback: v => '$' + v.toFixed(2) },
-                            beginAtZero: true 
-                        }
-                    }
-                }
+            if (!chartData.labels || !chartData.datasets || chartData.datasets.length === 0) {
+                console.warn('No chart data available');
+                return;
+            }
+            
+            // Populate table
+            tableBody.innerHTML = '';
+            chartData.labels.forEach((label, i) => {
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-gray-850';
+                const total = chartData.datasets.reduce((sum, ds) => sum + (ds.data[i] || 0), 0);
+                row.innerHTML = `
+                    <td class="p-3 font-mono text-xs">${label}</td>
+                    <td class="p-3">${chartData.datasets[0].data[i] || 0}</td>
+                    <td class="p-3">${chartData.datasets[1].data[i] || 0}</td>
+                    <td class="p-3">${chartData.datasets[2].data[i] || 0}</td>
+                    <td class="p-3">${chartData.datasets[3].data[i] || 0}</td>
+                    <td class="p-3 font-medium">$${total.toFixed(2)}</td>
+                `;
+                tableBody.appendChild(row);
             });
+            console.log('Earnings table populated successfully');
         } catch (e) {
-            console.error('Chart init error:', e);
+            console.error('Earnings table init error:', e);
         }
+    } else {
+        if (!chartDataEl) console.warn('Chart data element not found');
+        if (!tableBody) console.warn('Table body element not found');
     }
 </script>
 {{ earnings_chart|json_script:"vast-earnings-chart-data" }}

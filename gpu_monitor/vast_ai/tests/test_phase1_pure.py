@@ -141,7 +141,7 @@ def test_build_earnings_chart_data():
     }
     chart_data = build_earnings_chart_data(earnings_payload)
     assert len(chart_data["labels"]) == 2
-    assert len(chart_data["datasets"]) == 5
+    assert len(chart_data["datasets"]) == 4
     assert chart_data["labels"][0] == "20240101"
     assert chart_data["labels"][1] == "20240102"
 

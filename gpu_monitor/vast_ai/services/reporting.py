@@ -222,7 +222,7 @@ def sanitize_machine_payload(machine: dict) -> dict:
 
 
 def build_earnings_chart_data(earnings_payload):
-    """Extract per-day earnings data for Chart.js."""
+    """Extract per-day earnings data for Chart.js stacked bar chart."""
     per_day = earnings_payload.get("per_day", [])
     if not isinstance(per_day, list):
         return {"labels": [], "datasets": []}
@@ -241,7 +241,6 @@ def build_earnings_chart_data(earnings_payload):
     sto_earn = []
     bwu_earn = []
     bwd_earn = []
-    total_earn = []
 
     for day_data in per_day_sorted:
         day = day_data.get("day")
@@ -259,18 +258,37 @@ def build_earnings_chart_data(earnings_payload):
         bwu_earn.append(float(bwu) if bwu is not None else 0)
         bwd_earn.append(float(bwd) if bwd is not None else 0)
 
-        # Total for the day
-        day_total = sum(v for v in [gpu, sto, bwu, bwd] if v is not None)
-        total_earn.append(float(day_total) if day_total else 0)
-
     return {
         "labels": labels,
         "datasets": [
-            {"label": "GPU Earnings", "data": gpu_earn, "borderColor": "#3b82f6", "backgroundColor": "rgba(59, 130, 246, 0.1)", "fill": True},
-            {"label": "Storage Earnings", "data": sto_earn, "borderColor": "#22c55e", "backgroundColor": "rgba(34, 197, 94, 0.1)", "fill": True},
-            {"label": "Bandwidth Up Earnings", "data": bwu_earn, "borderColor": "#f59e0b", "backgroundColor": "rgba(245, 158, 11, 0.1)", "fill": True},
-            {"label": "Bandwidth Down Earnings", "data": bwd_earn, "borderColor": "#ef4444", "backgroundColor": "rgba(239, 68, 68, 0.1)", "fill": True},
-            {"label": "Total Earnings", "data": total_earn, "borderColor": "#8b5cf6", "backgroundColor": "rgba(139, 92, 246, 0.1)", "fill": True, "borderWidth": 2},
+            {
+                "label": "GPU Earnings",
+                "data": gpu_earn,
+                "backgroundColor": "rgba(59, 130, 246, 0.8)",
+                "borderColor": "#3b82f6",
+                "borderWidth": 1,
+            },
+            {
+                "label": "Storage Earnings",
+                "data": sto_earn,
+                "backgroundColor": "rgba(34, 197, 94, 0.8)",
+                "borderColor": "#22c55e",
+                "borderWidth": 1,
+            },
+            {
+                "label": "Bandwidth Up Earnings",
+                "data": bwu_earn,
+                "backgroundColor": "rgba(245, 158, 11, 0.8)",
+                "borderColor": "#f59e0b",
+                "borderWidth": 1,
+            },
+            {
+                "label": "Bandwidth Down Earnings",
+                "data": bwd_earn,
+                "backgroundColor": "rgba(239, 68, 68, 0.8)",
+                "borderColor": "#ef4444",
+                "borderWidth": 1,
+            },
         ],
     }
 

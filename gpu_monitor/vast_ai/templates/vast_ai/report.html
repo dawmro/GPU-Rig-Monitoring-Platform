@@ -376,14 +376,20 @@
                                             {% if machine.current_rentals_running is not None %}
                                                 {{ machine.current_rentals_running }}
                                                 {% if machine.current_rentals_running_on_demand is not None %} (OD: {{ machine.current_rentals_running_on_demand }}){% endif %}
+                                                {% if machine.current_rentals_running_reserved is not None %} (R: {{ machine.current_rentals_running_reserved }}){% endif %}
+                                            {% else %}
+                                                N/A
+                                            {% endif %}
+                                        </dd>
+                                        <dt class="text-gray-400">Stored</dt><dd>
+                                            {% if machine.current_rentals_resident is not None %}
+                                                {{ machine.current_rentals_resident }}
+                                                {% if machine.current_rentals_on_demand is not None %} (OD: {{ machine.current_rentals_on_demand }}){% endif %}
                                                 {% if machine.current_rentals_reserved is not None %} (R: {{ machine.current_rentals_reserved }}){% endif %}
                                             {% else %}
                                                 N/A
                                             {% endif %}
                                         </dd>
-                                        <dt class="text-gray-400">On Demand</dt><dd>{{ machine.current_rentals_on_demand|default:0 }}</dd>
-                                        <dt class="text-gray-400">Reserved</dt><dd>{{ machine.current_rentals_reserved|default:0 }}</dd>
-                                        <dt class="text-gray-400">Stored</dt><dd>{{ machine.current_rentals_resident|default:0 }}</dd>
                                     </dl>
                                 </div>
 

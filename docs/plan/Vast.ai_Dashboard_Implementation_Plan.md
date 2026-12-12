@@ -967,7 +967,7 @@ python -c "import base64,secrets; print(base64.urlsafe_b64encode(secrets.token_b
 ## 7. Testing Strategy
 
 - **No live API calls in tests** — All HTTP mocked with `requests_mock` or `responses`
-- **Fixture data** — Use provided sample payloads (sparse machine 80235, RTX 4090, RTX 5090)
+- **Fixture data** — Use provided sample payloads (sparse machine 158488, RTX 4090, RTX 5090)
 - **Edge cases from §14** — Each numbered case has a corresponding test
 - **Integration tests** — Verify Django auth, URL routing, CSRF, user isolation
 - **Regression tests** — Run full existing suite (`accounts`, `dashboard`, `metrics_app`)

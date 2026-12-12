@@ -54,7 +54,7 @@ class TestExtractMachineList:
     def test_from_machines_key(self):
         result = extract_machine_list(ALL_MACHINES)
         assert len(result) == 3
-        assert result[0]["id"] == 80235
+        assert result[0]["id"] == 158488
 
     def test_from_results_key_fallback(self):
         payload = {"results": [{"id": 1}, {"id": 2}]}
@@ -74,8 +74,8 @@ class TestBuildMachineEarningsIndex:
     def test_basic_index(self):
         index = build_machine_earnings_index(EARNINGS_RESPONSE, period_days=30)
         assert len(index) == 3
-        # Sparse machine (80235) has all zeros - should be skipped because no known values
-        assert "80235" not in index
+        # Sparse machine (158488) has all zeros - should be skipped because no known values
+        assert "158488" not in index
         # RTX 4090: 1000 + 50 + 10 + 5 = 1065
         assert index["123456"]["total"] == Decimal("1065")
         assert index["123456"]["daily_average"] == Decimal("1065") / Decimal("30")
@@ -244,9 +244,9 @@ class TestBuildReportContext:
             "machines": ALL_MACHINES["machines"],
         }
         context = build_report_context(payloads, period_days=30)
-        # Sparse machine 80235 has no earnings components, should be skipped
+        # Sparse machine 158488 has no earnings components, should be skipped
         machine_ids = [c["machine_id"] for c in context["machine_cards"]]
-        assert "80235" not in machine_ids
+        assert "158488" not in machine_ids
         assert "123456" in machine_ids
         assert "789012" in machine_ids
 

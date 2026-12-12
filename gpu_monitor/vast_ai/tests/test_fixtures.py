@@ -2,10 +2,10 @@
 import json
 
 
-# Sample sparse machine (from handoff §13.4 - machine 80235)
+# Sample sparse machine (from handoff §13.4 - machine 158488)
 SPARSE_MACHINE = {
-    "id": 80235,
-    "machine_id": 80235,
+    "id": 158488,
+    "machine_id": 158488,
     "hostname": None,
     "geolocation": None,
     "public_ipaddr": "46.228.83.78",
@@ -274,7 +274,7 @@ EARNINGS_RESPONSE = {
     },
     "per_machine": [
         {
-            "machine_id": 80235,
+            "machine_id": 158488,
             "gpu_earn": "0",
             "sto_earn": "0",
             "bwu_earn": "0",

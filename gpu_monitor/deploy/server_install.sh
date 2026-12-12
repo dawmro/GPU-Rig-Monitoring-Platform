@@ -267,7 +267,7 @@ pip install --upgrade pip
 # If you later maintain a requirements.txt, replace this with:
 #   pip install -r requirements.txt
 pip install django djangorestframework django-htmx psycopg2-binary argon2-cffi \
-    gunicorn requests pyyaml psutil
+    gunicorn requests pyyaml psutil cryptography
 APP
 
 # ── Environment file ──────────────────────────────────────────────────────

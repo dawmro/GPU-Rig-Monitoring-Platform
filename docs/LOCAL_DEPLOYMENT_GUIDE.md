@@ -892,8 +892,7 @@ du -sh /opt/monitoring-agent/var/log/
 │       └── _rig_table.html     # Fleet overview table
 ├── scripts/                    # Dev/test helper scripts
 │   ├── sync_to_opt.sh          # Full workspace → /opt deployment
-│   ├── sync_agent.sh           # Agent files only → /opt deployment
-│   └── sync_and_migrate.sh     # Granular file sync + migrate
+│   └── sync_agent.sh           # Agent files only → /opt deployment
 ├── logs/                       # Application logs
 │   ├── app.log                 # Django structured JSON log
 │   ├── gunicorn-access.log     # Gunicorn access log

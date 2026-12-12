@@ -430,22 +430,9 @@
             <div id="tab-earnings" class="tab-panel hidden">
                 <div class="bg-gray-800 border border-gray-700 rounded-lg p-6">
                     <h3 class="text-lg font-semibold mb-4">Daily Earnings ({{ selected_period_days }} days)</h3>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-sm">
-                            <thead class="bg-gray-900">
-                                <tr class="text-left text-gray-400">
-                                    <th class="p-3">Date</th>
-                                    <th class="p-3">GPU</th>
-                                    <th class="p-3">Storage</th>
-                                    <th class="p-3">BW Up</th>
-                                    <th class="p-3">BW Down</th>
-                                    <th class="p-3">Total</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-700" id="earnings-table-body">
-                            </tbody>
-                        </table>
-                    </div>
+                    
+                    <!-- Period Totals -->
+                    <div class="mb-6">
                         <h3 class="text-lg font-semibold mb-4">Period Totals</h3>
                         <dl class="space-y-3 text-sm">
                             <div class="flex justify-between">
@@ -472,7 +459,26 @@
                             </div>
                         </dl>
                     </div>
+
+                    <!-- Daily Earnings Table -->
+                    <h3 class="text-lg font-semibold mb-4 mt-6">Daily Earnings ({{ selected_period_days }} days)</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-gray-900">
+                                <tr class="text-left text-gray-400">
+                                    <th class="p-3">Date</th>
+                                    <th class="p-3">GPU</th>
+                                    <th class="p-3">Storage</th>
+                                    <th class="p-3">BW Up</th>
+                                    <th class="p-3">BW Down</th>
+                                    <th class="p-3">Total</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-700" id="earnings-table-body">
+                            </tbody>
+                        </table>
                     </div>
+                </div>
 
                     <!-- Invoices Tab -->
                     <div id="tab-invoices" class="tab-panel hidden">

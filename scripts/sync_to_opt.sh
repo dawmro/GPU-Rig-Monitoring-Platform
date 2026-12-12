@@ -44,6 +44,7 @@ APPS=(
     "gpu_monitor/metrics_app"
     "gpu_monitor/dashboard"
     "gpu_monitor/audit"
+    "gpu_monitor/vast_ai"
 )
 
 for app in "${APPS[@]}"; do

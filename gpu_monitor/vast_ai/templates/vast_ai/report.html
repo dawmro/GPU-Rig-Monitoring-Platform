@@ -129,7 +129,7 @@
                                             <p class="font-medium">{{ invoice.type|default:invoice.description|default:"Transaction" }}</p>
                                             <p class="text-xs text-gray-400">
                                                 {% if invoice.start %}
-                                                    {{ invoice.start|date:"Y-m-d H:i" }}
+                                                    Invoice Date: {{ invoice.start|date:"Y-m-d H:i" }}
                                                 {% elif invoice.when %}
                                                     {{ invoice.when|date:"Y-m-d H:i" }}
                                                 {% else %}
@@ -528,13 +528,18 @@
                                         <p class="font-medium">{{ invoice.type|default:invoice.description|default:"Transaction" }}</p>
                                         <p class="text-sm text-gray-400">
                                             {% if invoice.start %}
-                                                {{ invoice.start|date:"Y-m-d H:i" }}
+                                                Invoice Date: {{ invoice.start|date:"Y-m-d H:i" }}
                                             {% elif invoice.when %}
                                                 {{ invoice.when|date:"Y-m-d H:i" }}
                                             {% elif invoice.date %}
                                                 {{ invoice.date|date:"Y-m-d H:i" }}
                                             {% else %}
                                                 Date unknown
+                                            {% endif %}
+                                            {% if invoice.end %}
+                                                <br>Paid Date: {{ invoice.end|date:"Y-m-d H:i" }}
+                                            {% else %}
+                                                <br><span class="text-yellow-400">Status: Pending</span>
                                             {% endif %}
                                         </p>
                                     </div>

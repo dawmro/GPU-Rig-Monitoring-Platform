@@ -138,7 +138,7 @@
                                             </p>
                                         </div>
                                         <span class="text-lg font-bold {% if invoice.amount and invoice.amount < 0 %}text-red-400{% else %}text-green-400{% endif %}">
-                                            {{ invoice.amount|default:invoice.amount_cents|floatformat:2 }} {% if invoice.currency %}{{ invoice.currency }}{% else %}${% endif %}
+                                            {{ invoice.amount|floatformat:2 }} {% if invoice.currency %}{{ invoice.currency }}{% else %}${% endif %}
                                         </span>
                                     </div>
                                     {% if invoice.description and invoice.description != invoice.type %}
@@ -477,7 +477,7 @@
                                         </p>
                                     </div>
                                     <span class="text-xl font-bold {% if invoice.amount and invoice.amount < 0 %}text-red-400{% else %}text-green-400{% endif %}">
-                                        {{ invoice.amount|default:invoice.amount_cents|floatformat:2 }} {% if invoice.currency %}{{ invoice.currency }}{% else %}${% endif %}
+                                        {{ invoice.amount|floatformat:2 }} {% if invoice.currency %}{{ invoice.currency }}{% else %}${% endif %}
                                     </span>
                                 </div>
                                 {% if invoice.description and invoice.description != invoice.type %}

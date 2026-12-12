@@ -12,15 +12,20 @@ def to_decimal(value):
 
 
 def normalize_disk_bw_mbps_to_mbps(value_mbps):
-    """Return disk bandwidth in MB/s. Handles both MB/s and GB/s input."""
+    """Return disk bandwidth in MB/s. Handles KB/s, MB/s, and GB/s input."""
     d = to_decimal(value_mbps)
     if d is None:
         return None
-    # Heuristic: if value >= 1000, assume GB/s (e.g., 1.1 GB/s = 1100 MB/s)
-    # If value < 100, assume already MB/s (e.g., 1100 MB/s)
-    if d >= 1000:
-        return d * 1000
-    return d
+    # Heuristic based on magnitude:
+    # - If value >= 100,000: assume KB/s (e.g., 1,143,962 KB/s = 1,143.962 MB/s)
+    # - If value >= 10: assume MB/s (e.g., 1,144 MB/s = 1,144 MB/s)
+    # - If value < 10: assume GB/s (e.g., 1.1 GB/s = 1,100 MB/s)
+    if d >= 100000:
+        return d / 1000  # KB/s -> MB/s
+    elif d >= 10:
+        return d  # Already MB/s
+    else:
+        return d * 1000  # GB/s -> MB/s
 
 
 def normalize_timestamp(value):
@@ -96,15 +101,20 @@ def normalize_disk_mb_to_gb(value_mb):
 
 
 def normalize_disk_bw_mbps_to_mbps(value_mbps):
-    """Return disk bandwidth in MB/s. Handles both MB/s and GB/s input."""
+    """Return disk bandwidth in MB/s. Handles KB/s, MB/s, and GB/s input."""
     d = to_decimal(value_mbps)
     if d is None:
         return None
-    # Heuristic: if value >= 1000, assume GB/s (e.g., 1.1 GB/s = 1100 MB/s)
-    # If value < 100, assume already MB/s (e.g., 1100 MB/s)
-    if d >= 1000:
-        return d * 1000
-    return d
+    # Heuristic based on magnitude:
+    # - If value >= 100,000: assume KB/s (e.g., 1,143,962 KB/s = 1,143.962 MB/s)
+    # - If value >= 10: assume MB/s (e.g., 1,144 MB/s = 1,144 MB/s)
+    # - If value < 10: assume GB/s (e.g., 1.1 GB/s = 1,100 MB/s)
+    if d >= 100000:
+        return d / 1000  # KB/s -> MB/s
+    elif d >= 10:
+        return d  # Already MB/s
+    else:
+        return d * 1000  # GB/s -> MB/s
 
 
 def normalize_timestamp(value):

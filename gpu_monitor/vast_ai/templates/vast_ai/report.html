@@ -202,6 +202,9 @@
                                     {% if machine.raw.gpu_name %}{{ machine.raw.gpu_name }}{% else %}Unknown GPU{% endif %}
                                 </h4>
                                 <p class="text-xs text-gray-400">ID: {{ machine.machine_id }}</p>
+                                {% if machine.raw.hostname %}
+                                <p class="text-xs text-gray-400">Hostname: {{ machine.raw.hostname }}</p>
+                                {% endif %}
                             </div>
                             <div class="flex items-center gap-1">
                                 {% if machine.raw.listed %}

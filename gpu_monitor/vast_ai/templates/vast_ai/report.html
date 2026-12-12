@@ -472,59 +472,11 @@
                             </div>
                         </dl>
                     </div>
-                </div>
-
-                <!-- Per-Machine Earnings Table -->
-                <div class="bg-gray-800 border border-gray-700 rounded-lg overflow-hidden">
-                    <div class="p-4 border-b border-gray-700">
-                        <h3 class="text-lg font-semibold">Earnings by Machine</h3>
                     </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-sm">
-                            <thead class="bg-gray-900">
-                                <tr class="text-left text-gray-400">
-                                    <th class="p-3">Machine</th>
-                                    <th class="p-3">GPU</th>
-                                    <th class="p-3">Machine API ($/day)</th>
-                                    <th class="p-3">Historical Avg ($/{{ selected_period_days }}d)</th>
-                                    <th class="p-3">GPU Earn</th>
-                                    <th class="p-3">Storage</th>
-                                    <th class="p-3">BW Up</th>
-                                    <th class="p-3">BW Down</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-700">
-                                {% for machine in machine_cards %}
-                                <tr class="hover:bg-gray-850">
-                                    <td class="p-3 font-mono text-xs">{{ machine.machine_id }}</td>
-                                    <td class="p-3">{{ machine.raw.gpu_name|default:"N/A" }}</td>
-                                    <td class="p-3">${{ machine.earn_day|floatformat:2|default:"0.00" }}</td>
-                                    <td class="p-3">
-                                        {% if machine.historical_daily_average is not None %}
-                                            ${{ machine.historical_daily_average|floatformat:2 }}
-                                            {% if machine.partial_components %}<span class="text-xs text-yellow-400">*</span>{% endif %}
-                                        {% else %}
-                                            <span class="text-gray-500">No data</span>
-                                        {% endif %}
-                                    </td>
-                                    <td class="p-3">${{ machine.raw.gpu_earn|floatformat:2|default:"0.00" }}</td>
-                                    <td class="p-3">${{ machine.raw.sto_earn|floatformat:2|default:"0.00" }}</td>
-                                    <td class="p-3">${{ machine.raw.bwu_earn|floatformat:2|default:"0.00" }}</td>
-                                    <td class="p-3">${{ machine.raw.bwd_earn|floatformat:2|default:"0.00" }}</td>
-                                </tr>
-                                {% empty %}
-                                <tr><td class="p-3 text-center text-gray-400" colspan="8">No machine earnings data</td></tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                    <p class="text-xs text-gray-500 mt-2">* Partial components — not all earning types reported by API</p>
-                </div>
-            </div>
 
-            <!-- Invoices Tab -->
-            <div id="tab-invoices" class="tab-panel hidden">
-                <div class="bg-gray-800 border border-gray-700 rounded-lg p-6">
+                    <!-- Invoices Tab -->
+                    <div id="tab-invoices" class="tab-panel hidden">
+                        <div class="bg-gray-800 border border-gray-700 rounded-lg p-6">
                     <h3 class="text-lg font-semibold mb-4">Latest 3 Billing Transactions</h3>
                     {% if invoice_results %}
                         <div class="space-y-3">

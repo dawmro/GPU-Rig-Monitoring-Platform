@@ -188,6 +188,7 @@ def build_report_context(payloads: dict, period_days: int = 30) -> dict:
             "historical_daily_average": historical_daily_avg,
             "historical_total": historical_total,
             "partial_components": partial_components,
+            "reliability_pct": to_decimal(machine.get("reliability2")) * 100 if machine.get("reliability2") is not None else None,
         })
 
     # Global earnings summary

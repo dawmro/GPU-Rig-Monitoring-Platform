@@ -309,8 +309,25 @@ def build_report_context(payloads: dict, period_days: int = 30) -> dict:
         })
 
     # Global earnings summary
-    summary = earnings.get("summary", {})
-    current = earnings.get("current", {})
+    summary = earnings.get("summary") or {}
+    current = earnings.get("current") or {}
+
+    def decimal_or_zero(value):
+        result = to_decimal(value)
+        return result if result is not None else Decimal("0")
+
+    total_gpu = decimal_or_zero(summary.get("total_gpu"))
+    total_storage = decimal_or_zero(summary.get("total_stor"))
+    total_bandwidth_up = decimal_or_zero(summary.get("total_bwu"))
+    total_bandwidth_down = decimal_or_zero(summary.get("total_bwd"))
+
+    total_bandwidth = total_bandwidth_up + total_bandwidth_down
+
+    total_earnings = (
+        total_gpu
+        + total_storage
+        + total_bandwidth
+    )
     per_day = earnings.get("per_day", [])
 
     # Invoice results (latest 3)
@@ -354,10 +371,12 @@ def build_report_context(payloads: dict, period_days: int = 30) -> dict:
         "safe_user": safe_user,
         "machine_cards": machine_cards,
         "earnings_summary": {
-            "total_gpu": to_decimal(summary.get("total_gpu")),
-            "total_storage": to_decimal(summary.get("total_stor")),
-            "total_bandwidth_up": to_decimal(summary.get("total_bwu")),
-            "total_bandwidth_down": to_decimal(summary.get("total_bwd")),
+            "total_gpu": total_gpu,
+            "total_storage": total_storage,
+            "total_bandwidth_up": total_bandwidth_up,
+            "total_bandwidth_down": total_bandwidth_down,
+            "total_bandwidth": total_bandwidth,
+            "total": total_earnings,
         },
         "earnings_current": {
             "balance": to_decimal(current.get("balance")),

@@ -87,16 +87,16 @@
                     </div>
                     <div class="bg-gray-800 border border-gray-700 rounded-lg p-4">
                         <p class="text-sm text-gray-400">GPU Earnings</p>
-                        <p class="text-2xl font-bold text-blue-400">${{ earnings_summary.total_gpu|floatformat:2|default:"0.00" }}</p>
+                        <p class="text-2xl font-bold text-blue-400">${{ earnings_summary.total_gpu|floatformat:2 }}</p>
                     </div>
                     <div class="bg-gray-800 border border-gray-700 rounded-lg p-4">
                         <p class="text-sm text-gray-400">Storage Earnings</p>
-                        <p class="text-2xl font-bold text-green-400">${{ earnings_summary.total_storage|floatformat:2|default:"0.00" }}</p>
+                        <p class="text-2xl font-bold text-green-400">${{ earnings_summary.total_storage|floatformat:2 }}</p>
                     </div>
                     <div class="bg-gray-800 border border-gray-700 rounded-lg p-4">
                         <p class="text-sm text-gray-400">Bandwidth Earnings</p>
                         <p class="text-2xl font-bold text-yellow-400">
-                            ${{ earnings_summary.total_bandwidth_up|add:earnings_summary.total_bandwidth_down|floatformat:2|default:"0.00" }}
+                            ${{ earnings_summary.total_bandwidth|floatformat:2 }}
                         </p>
                     </div>
                 </div>
@@ -437,24 +437,24 @@
                         <dl class="space-y-3 text-sm">
                             <div class="flex justify-between">
                                 <dt class="text-gray-400">GPU Earnings</dt>
-                                <dd class="font-medium text-blue-400">${{ earnings_summary.total_gpu|floatformat:2|default:"0.00" }}</dd>
+                                <dd class="font-medium text-blue-400">${{ earnings_summary.total_gpu|floatformat:2 }}</dd>
                             </div>
                             <div class="flex justify-between">
                                 <dt class="text-gray-400">Storage Earnings</dt>
-                                <dd class="font-medium text-green-400">${{ earnings_summary.total_storage|floatformat:2|default:"0.00" }}</dd>
+                                <dd class="font-medium text-green-400">${{ earnings_summary.total_storage|floatformat:2 }}</dd>
                             </div>
                             <div class="flex justify-between">
                                 <dt class="text-gray-400">Bandwidth Up Earnings</dt>
-                                <dd class="font-medium text-yellow-400">${{ earnings_summary.total_bandwidth_up|floatformat:2|default:"0.00" }}</dd>
+                                <dd class="font-medium text-yellow-400">${{ earnings_summary.total_bandwidth_up|floatformat:2 }}</dd>
                             </div>
                             <div class="flex justify-between">
                                 <dt class="text-gray-400">Bandwidth Down Earnings</dt>
-                                <dd class="font-medium text-red-400">${{ earnings_summary.total_bandwidth_down|floatformat:2|default:"0.00" }}</dd>
+                                <dd class="font-medium text-red-400">${{ earnings_summary.total_bandwidth_down|floatformat:2 }}</dd>
                             </div>
                             <div class="flex justify-between border-t border-gray-700 pt-2">
                                 <dt class="text-gray-400 font-medium">Total</dt>
                                 <dd class="font-bold text-white">
-                                    ${{ earnings_summary.total_gpu|add:earnings_summary.total_storage|add:earnings_summary.total_bandwidth_up|add:earnings_summary.total_bandwidth_down|floatformat:2|default:"0.00" }}
+                                    ${{ earnings_summary.total|floatformat:2 }}
                                 </dd>
                             </div>
                         </dl>

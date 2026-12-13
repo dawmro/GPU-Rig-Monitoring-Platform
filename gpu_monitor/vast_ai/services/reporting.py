@@ -232,6 +232,21 @@ def is_machine_verified(value):
         "yes",
         "1",
     }
+    
+    
+def is_machine_listed(value):
+    if isinstance(value, bool):
+        return value
+
+    if isinstance(value, (int, Decimal)):
+        return value != 0
+
+    return str(value or "").strip().lower() in {
+        "true",
+        "yes",
+        "1",
+        "listed",
+    }
 
 
 def build_report_context(payloads: dict, period_days: int = 30) -> dict:
@@ -276,7 +291,7 @@ def build_report_context(payloads: dict, period_days: int = 30) -> dict:
             "disk_bw_mbps": to_decimal(machine.get("disk_bw")),
             "pcie_bw_gbps": to_decimal(machine.get("pcie_bw")),
             "total_flops_tflops": normalize_flops_to_tflops(machine.get("total_flops")),
-            "listed_bool": bool(machine.get("listed")),
+            "listed_bool": is_machine_listed(machine.get("listed")),
             "verified_bool": is_machine_verified(machine.get("verification")),
             "end_date_str": normalize_timestamp(machine.get("end_date")),
             "client_end_date_str": normalize_timestamp(machine.get("client_end_date")),

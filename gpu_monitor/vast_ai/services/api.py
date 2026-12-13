@@ -127,30 +127,68 @@ class VastAIClient:
         return payload
 
     def get_latest_invoices(self, limit: int = 3) -> dict:
-        if int(limit) < 1:
-            raise ValueError("Invoice limit must be at least one.")
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+            raise ValueError("limit must be a positive integer.")
+
         now_epoch = int(datetime.now(timezone.utc).timestamp())
         filters = {"when": {"gte": 0, "lte": now_epoch}}
+
         payload = self.get_json(
             "v1/invoices",
             params={
                 "select_filters": json.dumps(filters, separators=(",", ":")),
                 "latest_first": "true",
-                "limit": int(limit),
+                "limit": limit,
             },
         )
-        if not isinstance(payload, dict) or not isinstance(payload.get("results", []), list):
+
+        if not isinstance(payload, dict):
             raise VastAIResponseError("Unexpected invoices response format.")
+
+        results = payload.get("results")
+
+        if not isinstance(results, list):
+            raise VastAIResponseError(
+                "Invoices response did not contain a results list."
+            )
+
+        if not all(isinstance(item, dict) for item in results):
+            raise VastAIResponseError(
+                "Invoices response contained an invalid transaction."
+            )
+
         return payload
 
     def get_machines(self, user_id: int | str) -> list[dict]:
-        payload = self.get_json("v0/machines", params={"user_id": int(user_id)})
+        try:
+            normalized_user_id = int(user_id)
+        except (TypeError, ValueError):
+            raise ValueError("user_id must be a valid integer.") from None
+
+        if normalized_user_id <= 0:
+            raise ValueError("user_id must be positive.")
+
+        payload = self.get_json(
+            "v0/machines",
+            params={"user_id": normalized_user_id},
+        )
+
         if not isinstance(payload, dict):
             raise VastAIResponseError("Unexpected machines response format.")
-        machines = payload.get("machines", [])
-        if not isinstance(machines, list):
-            raise VastAIResponseError("Machines response did not contain a list.")
-        return [item for item in machines if isinstance(item, dict)]
+
+        if "machines" not in payload or not isinstance(payload["machines"], list):
+            raise VastAIResponseError(
+                "Machines response did not contain a machines list."
+            )
+
+        machines = payload["machines"]
+
+        if not all(isinstance(item, dict) for item in machines):
+            raise VastAIResponseError(
+                "Machines response contained an invalid machine record."
+            )
+
+        return machines
 
 
 def validate_vast_ai_token(token: str) -> dict:

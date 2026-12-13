@@ -256,15 +256,20 @@
                                 </span>
                             </div>
                             {% if machine.historical_daily_average is not None %}
-                            <div class="flex justify-between text-sm mt-1">
-                                <span class="text-gray-400">Historical Avg ({{ selected_period_days }}d):</span>
-                                <span class="font-medium text-blue-400">${{ machine.historical_daily_average|floatformat:2 }}/day</span>
-                            </div>
-                            {% elif machine.historical_total is not None %}
-                            <div class="flex justify-between text-sm mt-1 text-yellow-400">
-                                <span class="text-gray-400">Historical:</span>
-                                <span>Total ${{ machine.historical_total|floatformat:2 }} over {{ selected_period_days }}d (partial data)</span>
-                            {% endif %}
+                              <div class="flex justify-between text-sm mt-1">
+                                  <span class="text-gray-400">
+                                      {% if machine.partial_components %}
+                                          Historical Avg (partial data):
+                                      {% else %}
+                                          Historical Avg ({{ selected_period_days }}d):
+                                      {% endif %}
+                                  </span>
+
+                                  <span class="font-medium text-blue-400">
+                                      ${{ machine.historical_daily_average|floatformat:2 }}/day
+                                  </span>
+                              </div>
+                          {% endif %}
                         </div>
 
                         <!-- Expandable Details -->

@@ -46,18 +46,6 @@ def normalize_flops_to_tflops(value_flops):
     return d
 
 
-def normalize_timestamp(value):
-    """Convert Unix timestamp to ISO format string."""
-    d = to_decimal(value)
-    if d is None:
-        return None
-    try:
-        from datetime import datetime, timezone
-        return datetime.fromtimestamp(int(d), tz=timezone.utc).strftime("%H:%M %d/%m/%Y")
-    except (ValueError, OSError, OverflowError):
-        return None
-
-
 def extract_machine_list(payload):
     if not isinstance(payload, dict):
         raise ValueError("Machines payload must be an object.")

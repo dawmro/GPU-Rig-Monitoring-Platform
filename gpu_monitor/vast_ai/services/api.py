@@ -18,7 +18,11 @@ class VastAIAPIError(Exception):
 
 
 class VastAIAuthenticationError(VastAIAPIError):
-    """Vast.ai rejected the supplied token (401/403)."""
+    """Vast.ai rejected the supplied token (401)."""
+    
+
+class VastAIAccessDeniedError(VastAIAPIError):
+    """The token is authenticated but lacks permission for this operation (403)."""
 
 
 class VastAIRateLimitError(VastAIAPIError):
@@ -83,8 +87,14 @@ class VastAIClient:
         except requests.RequestException as exc:
             raise VastAIUnavailableError("Could not connect to Vast.ai.") from exc
 
-        if response.status_code in (401, 403):
-            raise VastAIAuthenticationError("Vast.ai rejected the saved token.")
+        if response.status_code == 401:
+            raise VastAIAuthenticationError(
+                "Vast.ai rejected the supplied token."
+            )
+        if response.status_code == 403:
+            raise VastAIAccessDeniedError(
+                "Vast.ai denied access. Check the token's read permissions."
+            )
         if response.status_code == 429:
             raise VastAIRateLimitError("Vast.ai rate limit reached. Try again shortly.")
         if response.status_code >= 500:

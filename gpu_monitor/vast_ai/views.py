@@ -74,6 +74,16 @@ def report(request):
             "report_error": "Vast.ai rejected the saved token. Re-enter it in your profile.",
             "period_options": PERIOD_OPTIONS,
         }, status=401)
+    except VastAIAccessDeniedError:
+        return render(request, "vast_ai/report.html", {
+            "report_state": "insufficient_permissions",
+            "report_error": (
+                "Your Vast.ai token does not have permission to read all "
+                "required account data. Check Users, Machines and "
+                "Billing/Earnings permissions."
+            ),
+            "period_options": PERIOD_OPTIONS,
+        }, status=403)
     except VastAIRateLimitError:
         return render(request, "vast_ai/report.html", {
             "report_state": "rate_limited",

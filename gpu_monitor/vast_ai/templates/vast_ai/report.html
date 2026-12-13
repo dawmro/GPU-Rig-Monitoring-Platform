@@ -968,7 +968,7 @@
             return;
         }
 
-        // The table is built from scratch.
+        // Clear existing table content.
         tableBody.replaceChildren();
 
         let chartData;
@@ -980,10 +980,12 @@
             return;
         }
 
-        // The current table layout expects:
-        // date + four data columns + total.
+        // The table expects:
+        // Date + GPU + Storage + BW Up + BW Down + Total.
         const EXPECTED_DATASET_COUNT = 4;
+        const EXPECTED_COLUMN_COUNT = 6;
 
+        // 1. Validate the main data structure.
         if (
             !chartData ||
             !Array.isArray(chartData.labels) ||
@@ -996,21 +998,43 @@
             return;
         }
 
-        // Make sure every expected dataset contains a data array.
+        // 2. Validate every dataset.
         const datasets = chartData.datasets;
 
         const datasetsAreValid = datasets.every(dataset => {
-            return dataset && Array.isArray(dataset.data);
+            return (
+                dataset &&
+                Array.isArray(dataset.data) &&
+                dataset.data.length === chartData.labels.length
+            );
         });
 
         if (!datasetsAreValid) {
             console.warn(
-                'Earnings table: one or more datasets are invalid.'
+                'Earnings table: invalid dataset structure or data length.'
             );
             return;
         }
 
-        // Convert values to finite numbers before performing arithmetic.
+        // 3. Handle valid but empty earnings data.
+        // The backend must still provide all four datasets,
+        // each containing an empty data array.
+        if (chartData.labels.length === 0) {
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+
+            cell.colSpan = EXPECTED_COLUMN_COUNT;
+            cell.className = 'p-4 text-center text-gray-400';
+            cell.textContent =
+                'No earnings data available for this period.';
+
+            row.appendChild(cell);
+            tableBody.appendChild(row);
+
+            return;
+        }
+
+        // 4. Convert values to finite numbers before arithmetic.
         function toFiniteNumber(value) {
             if (value === null || value === undefined || value === '') {
                 return 0;
@@ -1021,6 +1045,7 @@
             return Number.isFinite(number) ? number : 0;
         }
 
+        // 5. Create a table cell using textContent.
         function appendCell(row, value, className) {
             const cell = document.createElement('td');
 
@@ -1030,7 +1055,7 @@
             row.appendChild(cell);
         }
 
-        // Build rows in a detached fragment, then insert them together.
+        // 6. Build rows in a detached fragment.
         const fragment = document.createDocumentFragment();
 
         chartData.labels.forEach((label, index) => {
@@ -1065,11 +1090,11 @@
             fragment.appendChild(row);
         });
 
+        // Insert all rows at once.
         tableBody.replaceChildren(fragment);
 
         console.log('Earnings table populated successfully.');
     }
-
 
     // ---------------------------------------------------------
     // D. Dashboard initialization

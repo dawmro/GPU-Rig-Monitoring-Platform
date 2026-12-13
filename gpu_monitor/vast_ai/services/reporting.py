@@ -151,20 +151,23 @@ def sanitize_machine_payload(machine: dict) -> dict:
 
 
 def build_earnings_chart_data(earnings_payload):
-    """Extract per-day earnings data for Chart.js stacked bar chart."""
+    """Build per-day earnings data for the Chart.js stacked bar chart."""
+
     per_day = earnings_payload.get("per_day", [])
+
     if not isinstance(per_day, list):
-        return {"labels": [], "datasets": []}
+        per_day = []
 
-    # Sort by day descending (newest first)
+    # Ignore invalid records and records without a date.
     per_day_sorted = sorted(
-        [d for d in per_day if isinstance(d, dict)],
-        key=lambda x: x.get("day", 0),
-        reverse=True
+        [
+            record
+            for record in per_day
+            if isinstance(record, dict) and record.get("day") is not None
+        ],
+        key=lambda record: record.get("day"),
+        reverse=True,
     )
-
-    if not per_day_sorted:
-        return {"labels": [], "datasets": []}
 
     labels = []
     gpu_earn = []
@@ -173,10 +176,7 @@ def build_earnings_chart_data(earnings_payload):
     bwd_earn = []
 
     for day_data in per_day_sorted:
-        day = day_data.get("day")
-        if day is None:
-            continue
-        labels.append(str(day))
+        labels.append(str(day_data["day"]))
 
         gpu = to_decimal(day_data.get("gpu_earn"))
         sto = to_decimal(day_data.get("sto_earn"))
@@ -188,6 +188,8 @@ def build_earnings_chart_data(earnings_payload):
         bwu_earn.append(float(bwu) if bwu is not None else 0)
         bwd_earn.append(float(bwd) if bwd is not None else 0)
 
+    # Always return exactly four datasets.
+    # When there are no records, their data arrays are empty.
     return {
         "labels": labels,
         "datasets": [
@@ -221,7 +223,7 @@ def build_earnings_chart_data(earnings_payload):
             },
         ],
     }
-
+    
 
 def is_machine_verified(value):
     if isinstance(value, bool):

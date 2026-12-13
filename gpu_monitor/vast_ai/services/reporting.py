@@ -265,7 +265,7 @@ def build_report_context(payloads: dict, period_days: int = 30) -> dict:
             "historical_daily_average": historical_daily_avg,
             "historical_total": historical_total,
             "partial_components": partial_components,
-            "reliability_pct": to_decimal(machine.get("reliability2")) * 100 if machine.get("reliability2") is not None else None,
+            "reliability_pct": to_decimal(machine.get("reliability2")) * Decimal("100") if to_decimal(machine.get("reliability2")) is not None else None,
             "gpu_ram_gb": normalize_mb_to_gb(machine.get("gpu_ram")),
             "cpu_ram_gb": normalize_mb_to_gb(machine.get("cpu_ram")),
             "gpu_mem_bw_gbps": to_decimal(machine.get("gpu_mem_bw")),

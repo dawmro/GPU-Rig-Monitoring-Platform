@@ -187,12 +187,14 @@
                     <div class="machine-card bg-gray-800 border border-gray-700 rounded-lg p-4" 
                          data-gpu-name="{{ machine.raw.gpu_name|default:'' }}"
                          data-machine-id="{{ machine.machine_id }}"
+                         data-hostname="{{ machine.raw.hostname|default:'' }}"
+                         data-location="{{ machine.raw.geolocation|default:'' }}"
                          data-listed="{{ machine.listed_bool|yesno:'true,false' }}"
                          data-verified="{{ machine.verified_bool|yesno:'true,false' }}"
-                         data-earn-day="{{ machine.earn_day|floatformat:2|default:0 }}"
-                         data-historical-avg="{{ machine.historical_daily_average|floatformat:2|default:0 }}"
-                         data-reliability="{{ machine.raw.reliability2|default:0 }}"
-                         data-temperature="{{ machine.raw.gpu_max_cur_temp|default:0 }}">
+                         data-earn-day="{{ machine.earn_day|default_if_none:'' }}"
+                         data-historical-avg="{{ machine.historical_daily_average|default_if_none:'' }}"
+                         data-reliability="{{ machine.reliability_pct|default_if_none:'' }}"
+                         data-temperature="{{ machine.raw.gpu_max_cur_temp|default_if_none:'' }}">
                         <!-- Header -->
                         <div class="flex items-start justify-between mb-3">
                             <div>

@@ -6,6 +6,101 @@ from django.utils.html import format_html
 from .models import ApiKey, User
 from rigs.models import Rig
 from django.db import models
+from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
+from .forms import AdminUserCreationForm, AdminUserChangeForm
+
+
+
+@admin.register(User)
+class PlatformUserAdmin(DjangoUserAdmin):
+
+    def has_delete_permission(self, request, obj=None):
+        return request.user.is_superuser
+
+    form = AdminUserChangeForm
+    add_form = AdminUserCreationForm
+
+    # ---------------------------------------------------------
+    # List view
+    # ---------------------------------------------------------
+
+    list_display = (
+        "email",
+        "username",
+        "first_name",
+        "last_name",
+        "is_active",
+        "is_staff",
+        "is_superuser",
+        "is_admin",
+        "date_joined",
+    )
+
+    list_display_links = ("email",)
+
+    list_filter = (
+        "is_active",
+        "is_staff",
+        "is_superuser",
+        "is_admin",
+        "date_joined",
+    )
+
+    search_fields = (
+        "email",
+        "username",
+        "first_name",
+        "last_name",
+    )
+
+    ordering = ("email",)
+
+    list_per_page = 50
+
+    # ---------------------------------------------------------
+    # Change user form
+    # ---------------------------------------------------------
+
+    fieldsets = DjangoUserAdmin.fieldsets + (
+        (
+            "Platform Settings",
+            {
+                "fields": (
+                    "is_admin",
+                    "electricity_rate_kwh",
+                ),
+            },
+        ),
+    )
+
+    readonly_fields = (
+        "last_login",
+        "date_joined",
+    )
+
+    filter_horizontal = (
+        "groups",
+        "user_permissions",
+    )
+
+    # ---------------------------------------------------------
+    # Add user form
+    # ---------------------------------------------------------
+
+    add_fieldsets = (
+        (
+            None,
+            {
+                "classes": ("wide",),
+                "fields": (
+                    "email",
+                    "username",
+                    "password1",
+                    "password2",
+                ),
+            },
+        ),
+    )
 
 
 @admin.register(ApiKey)

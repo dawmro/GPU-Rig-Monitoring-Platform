@@ -9,11 +9,13 @@ class VastAIConnectionAdmin(admin.ModelAdmin):
     search_fields = ("user__email",)
     readonly_fields = ("api_token_ciphertext", "created_at", "updated_at", "last_validated_at", "user")
     ordering = ("-created_at",)
+    # Show connection metadata, not encrypted credential material.
+    fields = ("user", "has_stored_token", "created_at", "updated_at", "last_validated_at")
+    readonly_fields = fields
 
+    @admin.display(boolean=True, description="Has token")
     def has_stored_token(self, obj):
         return obj.has_stored_token
-    has_stored_token.boolean = True
-    has_stored_token.short_description = "Has Token"
 
     def has_add_permission(self, request):
         # Prevent creating connections via admin (user creates via profile)
@@ -24,5 +26,5 @@ class VastAIConnectionAdmin(admin.ModelAdmin):
         return False
 
     def has_delete_permission(self, request, obj=None):
-        # Allow deletion via admin if needed
-        return True
+        # Do not allow deletion via admin
+        return False

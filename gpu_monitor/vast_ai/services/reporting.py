@@ -11,23 +11,6 @@ def to_decimal(value):
     return result if result.is_finite() else None
 
 
-def normalize_disk_bw_mbps_to_mbps(value_mbps):
-    """Return disk bandwidth in MB/s. Handles KB/s, MB/s, and GB/s input."""
-    d = to_decimal(value_mbps)
-    if d is None:
-        return None
-    # Heuristic based on magnitude:
-    # - If value >= 100,000: assume KB/s (e.g., 1,143,962 KB/s = 1,143.962 MB/s)
-    # - If value >= 10: assume MB/s (e.g., 1,144 MB/s = 1,144 MB/s)
-    # - If value < 10: assume GB/s (e.g., 1.1 GB/s = 1,100 MB/s)
-    if d >= 100000:
-        return d / 1000  # KB/s -> MB/s
-    elif d >= 10:
-        return d  # Already MB/s
-    else:
-        return d * 1000  # GB/s -> MB/s
-
-
 def normalize_timestamp(value):
     """Convert Unix timestamp to ISO format string."""
     d = to_decimal(value)
@@ -40,28 +23,15 @@ def normalize_timestamp(value):
         return None
 
 
-def normalize_memory_mb_to_gb(value_mb):
-    """Convert memory from MB to GB. Handles both MB (large values) and GB (small values)."""
+def normalize_mb_to_gb(value_mb):
+    """Convert memory from MB to GB."""
     d = to_decimal(value_mb)
+
     if d is None:
         return None
-    # Heuristic: if value >= 10000, assume MB (e.g., 24576 MB = 24.6 GB)
-    # If value < 1000, assume already GB (e.g., 32.6 GB)
-    if d >= 10000:
-        return d / 1000
-    return d
 
-
-def normalize_bandwidth_mbps_to_gbps(value_mbps):
-    """Convert memory bandwidth from MB/s to GB/s. Handles both MB/s and GB/s."""
-    d = to_decimal(value_mbps)
-    if d is None:
-        return None
-    # Heuristic: if value >= 100000, assume MB/s (e.g., 1008000 MB/s = 1008 GB/s)
-    # If value < 1000, assume already GB/s (e.g., 1.5 GB/s)
-    if d >= 100000:
-        return d / 1000
-    return d
+    # Decimal MB-to-GB conversion, consistent with Vast.ai's CLI display.
+    return d / Decimal("1000")
 
 
 def normalize_flops_to_tflops(value_flops):
@@ -74,47 +44,6 @@ def normalize_flops_to_tflops(value_flops):
     if d >= 1000000000000:
         return d / 1000000000000
     return d
-
-
-def normalize_pcie_bw_mbps_to_gbps(value_mbps):
-    """Convert PCIe bandwidth from MB/s to GB/s. Handles both MB/s and GB/s."""
-    d = to_decimal(value_mbps)
-    if d is None:
-        return None
-    # Heuristic: if value >= 1000, assume MB/s (e.g., 31508 MB/s = 31.5 GB/s)
-    # If value < 100, assume already GB/s (e.g., 27 GB/s)
-    if d >= 1000:
-        return d / 1000
-    return d
-
-
-def normalize_disk_mb_to_gb(value_mb):
-    """Convert disk space from MB to GB. Handles both MB and GB."""
-    d = to_decimal(value_mb)
-    if d is None:
-        return None
-    # Heuristic: if value >= 10000, assume MB (e.g., 2000000 MB = 2000 GB)
-    # If value < 1000, assume already GB (e.g., 902 GB)
-    if d >= 10000:
-        return d / 1000
-    return d
-
-
-def normalize_disk_bw_mbps_to_mbps(value_mbps):
-    """Return disk bandwidth in MB/s. Handles KB/s, MB/s, and GB/s input."""
-    d = to_decimal(value_mbps)
-    if d is None:
-        return None
-    # Heuristic based on magnitude:
-    # - If value >= 100,000: assume KB/s (e.g., 1,143,962 KB/s = 1,143.962 MB/s)
-    # - If value >= 10: assume MB/s (e.g., 1,144 MB/s = 1,144 MB/s)
-    # - If value < 10: assume GB/s (e.g., 1.1 GB/s = 1,100 MB/s)
-    if d >= 100000:
-        return d / 1000  # KB/s -> MB/s
-    elif d >= 10:
-        return d  # Already MB/s
-    else:
-        return d * 1000  # GB/s -> MB/s
 
 
 def normalize_timestamp(value):
@@ -337,16 +266,16 @@ def build_report_context(payloads: dict, period_days: int = 30) -> dict:
             "historical_total": historical_total,
             "partial_components": partial_components,
             "reliability_pct": to_decimal(machine.get("reliability2")) * 100 if machine.get("reliability2") is not None else None,
-            "gpu_ram_gb": normalize_memory_mb_to_gb(machine.get("gpu_ram")),
+            "gpu_ram_gb": normalize_mb_to_gb(machine.get("gpu_ram")),
+            "cpu_ram_gb": normalize_mb_to_gb(machine.get("cpu_ram")),
+            "gpu_mem_bw_gbps": to_decimal(machine.get("gpu_mem_bw")),
+            "disk_space_gb": to_decimal(machine.get("disk_space")),
+            "max_disk_space_gb": to_decimal(machine.get("max_disk_space")),
+            "avail_disk_space_gb": to_decimal(machine.get("avail_disk_space")),
+            "alloc_disk_space_gb": to_decimal(machine.get("alloc_disk_space")),
+            "disk_bw_mbps": to_decimal(machine.get("disk_bw")),
+            "pcie_bw_gbps": to_decimal(machine.get("pcie_bw")),
             "total_flops_tflops": normalize_flops_to_tflops(machine.get("total_flops")),
-            "gpu_mem_bw_gbps": normalize_bandwidth_mbps_to_gbps(machine.get("gpu_mem_bw")),
-            "pcie_bw_gbps": normalize_pcie_bw_mbps_to_gbps(machine.get("pcie_bw")),
-            "cpu_ram_gb": normalize_memory_mb_to_gb(machine.get("cpu_ram")),
-            "disk_space_gb": normalize_disk_mb_to_gb(machine.get("disk_space")),
-            "max_disk_space_gb": normalize_disk_mb_to_gb(machine.get("max_disk_space")),
-            "avail_disk_space_gb": normalize_disk_mb_to_gb(machine.get("avail_disk_space")),
-            "disk_bw_mbps": normalize_disk_bw_mbps_to_mbps(machine.get("disk_bw")),
-            "alloc_disk_space_gb": normalize_disk_mb_to_gb(machine.get("alloc_disk_space")),
             "listed_bool": bool(machine.get("listed")),
             "verified_bool": is_machine_verified(machine.get("verification")),
             "end_date_str": normalize_timestamp(machine.get("end_date")),

@@ -46,17 +46,6 @@ def normalize_flops_to_tflops(value_flops):
     return d
 
 
-def extract_machine_list(payload):
-    if not isinstance(payload, dict):
-        raise ValueError("Machines payload must be an object.")
-    records = payload.get("machines")
-    if records is None:
-        records = payload.get("results", [])
-    if not isinstance(records, list):
-        raise ValueError("Machines payload did not contain a list.")
-    return [record for record in records if isinstance(record, dict)]
-
-
 EARNING_COMPONENT_FIELDS = (
     "gpu_earn",
     "sto_earn",

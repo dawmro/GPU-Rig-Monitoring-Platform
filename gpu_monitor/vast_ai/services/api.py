@@ -202,10 +202,21 @@ class VastAIClient:
 
 
 def validate_vast_ai_token(token: str) -> dict:
-    """Validate token via the current-user endpoint and return safe user fields."""
+    """
+    Validate the token against every read endpoint required by the dashboard.
+
+    No API response is persisted.
+    """
     with VastAIClient(token) as client:
         user = client.get_current_user()
-    # Return only fields needed by profile/audit context. Never return ssh_key/sid.
+        user_id = user["id"]
+
+        # Confirm access to the three other dashboard resources.
+        client.get_earnings(user_id, last_days=1)
+        client.get_latest_invoices(limit=1)
+        client.get_machines(user_id)
+
+    # Return only fields needed by the profile.
     return {
         "id": user.get("id"),
         "email": user.get("email"),

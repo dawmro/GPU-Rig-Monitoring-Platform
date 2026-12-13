@@ -1,4 +1,26 @@
 from decimal import Decimal, InvalidOperation
+from datetime import date, timedelta
+
+
+EPOCH_DATE = date(1970, 1, 1)
+
+
+def normalize_epoch_day(value):
+    """
+    Convert a number of days since 1970-01-01 into a date.
+
+    Returns:
+        datetime.date or None if the input is invalid.
+    """
+    day_index = to_decimal(value)
+
+    if day_index is None or day_index != day_index.to_integral_value():
+        return None
+
+    try:
+        return EPOCH_DATE + timedelta(days=int(day_index))
+    except (ValueError, OverflowError):
+        return None
 
 
 def to_decimal(value):
@@ -135,14 +157,24 @@ def build_earnings_chart_data(earnings_payload):
     if not isinstance(per_day, list):
         per_day = []
 
-    # Ignore invalid records and records without a date.
-    per_day_sorted = sorted(
-        [
-            record
-            for record in per_day
-            if isinstance(record, dict) and record.get("day") is not None
-        ],
-        key=lambda record: record.get("day"),
+    # Convert day indexes into date objects.
+    # Invalid records and invalid dates are ignored.
+    dated_records = []
+
+    for record in per_day:
+        if not isinstance(record, dict):
+            continue
+
+        day_date = normalize_epoch_day(record.get("day"))
+
+        if day_date is None:
+            continue
+
+        dated_records.append((day_date, record))
+
+    # Sort newest first.
+    dated_records.sort(
+        key=lambda item: item[0],
         reverse=True,
     )
 
@@ -152,8 +184,10 @@ def build_earnings_chart_data(earnings_payload):
     bwu_earn = []
     bwd_earn = []
 
-    for day_data in per_day_sorted:
-        labels.append(str(day_data["day"]))
+    for day_date, day_data in dated_records:
+
+        # Format date as DD-MM-YYYY.
+        labels.append(day_date.strftime("%d-%m-%Y"))
 
         gpu = to_decimal(day_data.get("gpu_earn"))
         sto = to_decimal(day_data.get("sto_earn"))
@@ -165,8 +199,7 @@ def build_earnings_chart_data(earnings_payload):
         bwu_earn.append(float(bwu) if bwu is not None else 0)
         bwd_earn.append(float(bwd) if bwd is not None else 0)
 
-    # Always return exactly four datasets.
-    # When there are no records, their data arrays are empty.
+    # Always return exactly four datasets, including when there is no data.
     return {
         "labels": labels,
         "datasets": [

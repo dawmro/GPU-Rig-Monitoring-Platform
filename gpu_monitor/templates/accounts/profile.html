@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Profile{% endblock %}
 {% block content %}
 <div class="max-w-3xl mx-auto">
@@ -55,10 +56,25 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
                 <h2 class="text-lg font-semibold text-white">Vast.ai Integration</h2>
+
                 <p class="text-sm text-gray-400 mt-1">
-                    Connect your Vast.ai account to view your machines, earnings and invoices. 
-                    On Vast.ai site, API Keys page create token with Read permissions and no 2FA for Users, Machines and Billing/Earnings.
+                    Connect your Vast.ai account to view your machines, earnings and invoices.
+                    On the Vast.ai site, open the API Keys page and create a token with
+                    Read permissions and no 2FA for Users, Machines and Billing/Earnings.
                 </p>
+
+                <figure class="mt-4">
+                    <img
+                        src="{% static 'images/vast-ai-api-key-permissions.png' %}"
+                        alt="Vast.ai API key permission settings"
+                        class="block w-full max-w-xl h-auto rounded-lg border border-gray-700"
+                        loading="lazy"
+                        decoding="async"
+                    >
+                    <figcaption class="text-xs text-gray-500 mt-2">
+                        Example of the required Vast.ai API key permissions.
+                    </figcaption>
+                </figure>
             </div>
 
             {% if vast_ai_state == "credential_stored" %}

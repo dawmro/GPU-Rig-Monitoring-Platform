@@ -343,7 +343,7 @@ def build_report_context(payloads: dict, period_days: int = 30) -> dict:
         "email": user.get("email"),
         "balance": to_decimal(user.get("balance")),
         "key_id": user.get("key_id"),
-        "username": user.get("username"),
+        "username": user.get("username") or earnings.get("username"),
     }
 
     return {

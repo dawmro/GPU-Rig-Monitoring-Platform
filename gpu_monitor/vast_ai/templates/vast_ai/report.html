@@ -67,19 +67,90 @@
 
         <!-- Tab Navigation -->
         <div class="border-b border-gray-700 mb-6">
-            <nav class="flex gap-1 overflow-x-auto" aria-label="Dashboard tabs">
-                <button class="tab-btn px-4 py-2 text-sm font-medium rounded-t-lg transition-colors bg-blue-600 text-white whitespace-nowrap" data-tab="overview">Overview</button>
-                <button class="tab-btn px-4 py-2 text-sm font-medium rounded-t-lg transition-colors bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-white whitespace-nowrap" data-tab="machines">Machines</button>
-                <button class="tab-btn px-4 py-2 text-sm font-medium rounded-t-lg transition-colors bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-white whitespace-nowrap" data-tab="earnings">Earnings</button>
-                <button class="tab-btn px-4 py-2 text-sm font-medium rounded-t-lg transition-colors bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-white whitespace-nowrap" data-tab="invoices">Invoices</button>
-                <button class="tab-btn px-4 py-2 text-sm font-medium rounded-t-lg transition-colors bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-white whitespace-nowrap" data-tab="account">Account</button>
+            <nav aria-label="Dashboard navigation">
+                <div
+                    role="tablist"
+                    aria-label="Dashboard tabs"
+                    class="flex gap-1 overflow-x-auto"
+                >
+                    <button
+                        type="button"
+                        id="tab-button-overview"
+                        role="tab"
+                        aria-controls="tab-overview"
+                        aria-selected="true"
+                        tabindex="0"
+                        class="tab-btn px-4 py-2 text-sm font-medium rounded-t-lg transition-colors bg-blue-600 text-white whitespace-nowrap"
+                        data-tab="overview"
+                    >
+                        Overview
+                    </button>
+
+                    <button
+                        type="button"
+                        id="tab-button-machines"
+                        role="tab"
+                        aria-controls="tab-machines"
+                        aria-selected="false"
+                        tabindex="-1"
+                        class="tab-btn px-4 py-2 text-sm font-medium rounded-t-lg transition-colors bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-white whitespace-nowrap"
+                        data-tab="machines"
+                    >
+                        Machines
+                    </button>
+
+                    <button
+                        type="button"
+                        id="tab-button-earnings"
+                        role="tab"
+                        aria-controls="tab-earnings"
+                        aria-selected="false"
+                        tabindex="-1"
+                        class="tab-btn px-4 py-2 text-sm font-medium rounded-t-lg transition-colors bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-white whitespace-nowrap"
+                        data-tab="earnings"
+                    >
+                        Earnings
+                    </button>
+
+                    <button
+                        type="button"
+                        id="tab-button-invoices"
+                        role="tab"
+                        aria-controls="tab-invoices"
+                        aria-selected="false"
+                        tabindex="-1"
+                        class="tab-btn px-4 py-2 text-sm font-medium rounded-t-lg transition-colors bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-white whitespace-nowrap"
+                        data-tab="invoices"
+                    >
+                        Invoices
+                    </button>
+
+                    <button
+                        type="button"
+                        id="tab-button-account"
+                        role="tab"
+                        aria-controls="tab-account"
+                        aria-selected="false"
+                        tabindex="-1"
+                        class="tab-btn px-4 py-2 text-sm font-medium rounded-t-lg transition-colors bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-white whitespace-nowrap"
+                        data-tab="account"
+                    >
+                        Account
+                    </button>
+                </div>
             </nav>
         </div>
 
         <!-- Tab Panels -->
         <div class="tab-content">
             <!-- Overview Tab -->
-            <div id="tab-overview" class="tab-panel">
+            <div
+                id="tab-overview"
+                class="tab-panel"
+                role="tabpanel"
+                aria-labelledby="tab-button-overview"
+                tabindex="0"
+            >
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
                     <div class="bg-gray-800 border border-gray-700 rounded-lg p-4">
                         <p class="text-sm text-gray-400">Total Machines</p>
@@ -153,7 +224,13 @@
             </div>
 
             <!-- Machines Tab -->
-            <div id="tab-machines" class="tab-panel hidden">
+            <div
+                id="tab-machines"
+                class="tab-panel hidden"
+                role="tabpanel"
+                aria-labelledby="tab-button-machines"
+                tabindex="0"
+            >
                 <div class="mb-4 flex flex-wrap gap-2">
                     <input type="text" id="machine-search" placeholder="Search machines..." 
                            class="bg-gray-800 border border-gray-600 rounded px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500 flex-1 min-w-[200px]">
@@ -434,7 +511,13 @@
             </div>
 
             <!-- Earnings Tab -->
-            <div id="tab-earnings" class="tab-panel hidden">
+            <div
+                id="tab-earnings"
+                class="tab-panel hidden"
+                role="tabpanel"
+                aria-labelledby="tab-button-earnings"
+                tabindex="0"
+            >
                 <div class="bg-gray-800 border border-gray-700 rounded-lg p-6">
                     <h3 class="text-lg font-semibold mb-4">Daily Earnings ({{ selected_period_days }} days)</h3>
                     
@@ -488,7 +571,13 @@
                 </div>
               </div>
               <!-- Invoices Tab -->
-              <div id="tab-invoices" class="tab-panel hidden">
+              <div
+                  id="tab-invoices"
+                  class="tab-panel hidden"
+                  role="tabpanel"
+                  aria-labelledby="tab-button-invoices"
+                  tabindex="0"
+              >              
                   <div class="bg-gray-800 border border-gray-700 rounded-lg p-6">
                     <h3 class="text-lg font-semibold mb-4">Latest 3 Billing Transactions</h3>
                     {% if invoice_results %}
@@ -540,7 +629,13 @@
             </div>
 
             <!-- Account Tab -->
-            <div id="tab-account" class="tab-panel hidden">
+            <div
+                  id="tab-account"
+                  class="tab-panel hidden"
+                  role="tabpanel"
+                  aria-labelledby="tab-button-account"
+                  tabindex="0"
+            >   
                 <div class="bg-gray-800 border border-gray-700 rounded-lg p-6">
                     <h3 class="text-lg font-semibold mb-4">Vast.ai Account</h3>
                     <dl class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
@@ -650,6 +745,10 @@
 
                 button.classList.toggle('bg-gray-800', !isActive);
                 button.classList.toggle('text-gray-300', !isActive);
+
+                // Apply hover styling only to inactive buttons.
+                button.classList.toggle('hover:bg-gray-700', !isActive);
+                button.classList.toggle('hover:text-white', !isActive);
 
                 if (useTabRoles) {
                     button.setAttribute(

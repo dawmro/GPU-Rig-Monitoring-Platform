@@ -521,6 +521,39 @@
                 <div class="bg-gray-800 border border-gray-700 rounded-lg p-6">
                     <h3 class="text-lg font-semibold mb-4">Daily Earnings ({{ selected_period_days }} days)</h3>
                     
+                    <!-- Daily Earnings Chart -->
+                    <div class="bg-gray-900 border border-gray-700 rounded-lg p-4 mb-6">
+
+                        <div class="mb-4">
+                            <h4 class="text-base font-semibold text-white">
+                                Daily Earnings Breakdown
+                            </h4>
+                            <p class="text-sm text-gray-400 mt-1">
+                                Daily revenue by GPU, storage and bandwidth.
+                            </p>
+                        </div>
+
+                        <!-- Chart container -->
+                        <div class="relative h-72 md:h-80 w-full min-w-0">
+                            <canvas
+                                id="vast-earnings-chart"
+                                role="img"
+                                aria-label="Stacked bar chart showing daily earnings by category"
+                            >
+                                Daily earnings breakdown chart.
+                            </canvas>
+                        </div>
+
+                        <!-- Displayed when there is no earnings data -->
+                        <p
+                            id="vast-earnings-chart-empty"
+                            class="hidden text-center text-gray-400 py-8"
+                        >
+                            No earnings data available for this period.
+                        </p>
+
+                    </div>
+                    
                     <!-- Period Totals -->
                     <div class="mb-6">
                         <h3 class="text-lg font-semibold mb-4">Period Totals</h3>
@@ -680,6 +713,9 @@
 {% endblock %}
 
 {% block extra_js %}
+
+{{ earnings_chart|json_script:"vast-earnings-chart-data" }}
+
 <script>
 (() => {
     'use strict';
@@ -764,6 +800,19 @@
             tabPanels.forEach(panel => {
                 panel.classList.toggle('hidden', panel !== activePanel);
             });
+            
+            // Initialize or resize the earnings chart when its tab becomes visible.
+            if (tabName === 'earnings') {
+                requestAnimationFrame(() => {
+                    if (earningsChartInstance) {
+                        // Chart already exists. Recalculate its dimensions.
+                        earningsChartInstance.resize();
+                    } else {
+                        // First visit to Earnings: create the chart.
+                        initEarningsChart();
+                    }
+                });
+            }
 
             if (moveFocus && activeButton) {
                 activeButton.focus();
@@ -1051,7 +1100,217 @@
 
 
     // ---------------------------------------------------------
-    // C. Earnings table
+    // C. Earnings Chart
+    // ---------------------------------------------------------
+
+    let earningsChartInstance = null;
+
+    function initEarningsChart() {
+        const chartDataEl = document.getElementById(
+            'vast-earnings-chart-data'
+        );
+
+        const canvas = document.getElementById(
+            'vast-earnings-chart'
+        );
+
+        const emptyState = document.getElementById(
+            'vast-earnings-chart-empty'
+        );
+
+        if (!chartDataEl || !canvas) {
+            return;
+        }
+
+        // Chart.js must be loaded by base.html.
+        if (typeof Chart === 'undefined') {
+            console.error(
+                'Earnings chart: Chart.js is not available.'
+            );
+            return;
+        }
+
+        // Parse the existing earnings JSON.
+        let chartData;
+
+        try {
+            chartData = JSON.parse(chartDataEl.textContent);
+        } catch (error) {
+            console.error(
+                'Earnings chart: invalid JSON data.',
+                error
+            );
+            return;
+        }
+
+        // The chart expects four earnings categories.
+        const EXPECTED_DATASET_COUNT = 4;
+
+        // Validate the main data structure.
+        if (
+            !chartData ||
+            !Array.isArray(chartData.labels) ||
+            !Array.isArray(chartData.datasets) ||
+            chartData.datasets.length !== EXPECTED_DATASET_COUNT
+        ) {
+            console.warn(
+                'Earnings chart: unexpected data structure.'
+            );
+            return;
+        }
+
+        // Validate every dataset and its data length.
+        const datasetsAreValid = chartData.datasets.every(dataset => {
+            return (
+                dataset &&
+                Array.isArray(dataset.data) &&
+                dataset.data.length === chartData.labels.length
+            );
+        });
+
+        if (!datasetsAreValid) {
+            console.warn(
+                'Earnings chart: invalid dataset structure or data length.'
+            );
+            return;
+        }
+
+        // Handle valid but empty earnings data.
+        if (chartData.labels.length === 0) {
+            canvas.classList.add('hidden');
+
+            if (emptyState) {
+                emptyState.textContent =
+                    'No earnings data available for this period.';
+                emptyState.classList.remove('hidden');
+            }
+
+            return;
+        }
+
+        // Make sure the canvas is visible.
+        canvas.classList.remove('hidden');
+
+        if (emptyState) {
+            emptyState.classList.add('hidden');
+        }
+
+        // Convert backend data into Chart.js datasets.
+        //
+        // The backend currently sorts dates newest first.
+        // Reverse the arrays for chronological chart display:
+        // oldest day on the left, newest day on the right.
+        const labels = [...chartData.labels].reverse();
+
+        const datasets = chartData.datasets.map(dataset => ({
+            label: dataset.label,
+
+            data: [...dataset.data]
+                .reverse()
+                .map(value => {
+                    const number = Number(value);
+
+                    return Number.isFinite(number) ? number : 0;
+                }),
+
+            backgroundColor: dataset.backgroundColor,
+            borderColor: dataset.borderColor,
+            borderWidth: dataset.borderWidth ?? 1,
+        }));
+
+        // Destroy the previous instance if the chart is recreated.
+        if (earningsChartInstance) {
+            earningsChartInstance.destroy();
+            earningsChartInstance = null;
+        }
+
+        // Create the stacked bar chart.
+        earningsChartInstance = new Chart(canvas, {
+            type: 'bar',
+
+            data: {
+                labels: labels,
+                datasets: datasets,
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                interaction: {
+                    mode: 'index',
+                    intersect: false,
+                },
+
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+
+                        labels: {
+                            color: '#d1d5db',
+                            usePointStyle: true,
+                            boxWidth: 10,
+                            padding: 20,
+                        },
+                    },
+
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const value = Number(
+                                    context.parsed.y ?? 0
+                                );
+
+                                return (
+                                    `${context.dataset.label}: ` +
+                                    `$${value.toFixed(2)}`
+                                );
+                            },
+                        },
+                    },
+                },
+
+                scales: {
+                    x: {
+                        stacked: true,
+
+                        ticks: {
+                            color: '#9ca3af',
+                            maxRotation: 0,
+                            autoSkip: true,
+                            maxTicksLimit: 12,
+                        },
+
+                        grid: {
+                            display: false,
+                        },
+                    },
+
+                    y: {
+                        stacked: true,
+                        beginAtZero: true,
+
+                        ticks: {
+                            color: '#9ca3af',
+
+                            callback: function(value) {
+                                return `$${Number(value).toFixed(2)}`;
+                            },
+                        },
+
+                        grid: {
+                            color: 'rgba(156, 163, 175, 0.15)',
+                        },
+                    },
+                },
+            },
+        });
+
+        console.log('Earnings chart initialized successfully.');
+    }
+
+    // ---------------------------------------------------------
+    // D. Earnings table
     // ---------------------------------------------------------
 
     function initEarningsTable() {
@@ -1196,7 +1455,7 @@
     }
 
     // ---------------------------------------------------------
-    // D. Dashboard initialization
+    // E. Dashboard initialization
     // ---------------------------------------------------------
 
     function initializeSafely(name, initializer) {
@@ -1227,5 +1486,4 @@
 
 })();
 </script>
-{{ earnings_chart|json_script:"vast-earnings-chart-data" }}
 {% endblock %}

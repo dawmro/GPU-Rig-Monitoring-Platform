@@ -2,6 +2,7 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect
 from django.contrib import messages
 from django.views.decorators.http import require_GET
+from django.views.decorators.cache import never_cache
 
 from .models import VastAIConnection
 from .services.security import (
@@ -22,6 +23,7 @@ ALLOWED_PERIODS = {7, 30, 90, 365}
 PERIOD_OPTIONS = [7, 30, 90, 365]
 
 
+@never_cache
 @login_required
 @require_GET
 def report(request):

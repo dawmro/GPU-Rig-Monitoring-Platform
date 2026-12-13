@@ -210,7 +210,7 @@
                                 {% else %}
                                     <span class="px-2 py-0.5 text-xs bg-gray-700 text-gray-300 rounded">Unlisted</span>
                                 {% endif %}
-                                {% if machine.raw.verification %}
+                                {% if machine.verified_bool %}
                                     <span class="px-2 py-0.5 text-xs bg-blue-900/50 text-blue-300 rounded">Verified</span>
                                 {% else %}
                                     <span class="px-2 py-0.5 text-xs bg-yellow-900/50 text-yellow-300 rounded">Unverified</span>
@@ -579,181 +579,522 @@
 
 {% block extra_js %}
 <script>
-    // Tab switching
+(() => {
+    'use strict';
+
+    // ---------------------------------------------------------
+    // A. Tab switching
+    // ---------------------------------------------------------
+
     function initTabSwitching() {
-        const tabButtons = document.querySelectorAll('.tab-btn');
-        const tabPanels = document.querySelectorAll('.tab-panel');
-        
-        tabButtons.forEach(btn => {
-            btn.addEventListener('click', () => {
-                const tab = btn.dataset.tab;
-                
-                // Update buttons
-                tabButtons.forEach(b => {
-                    b.classList.remove('bg-blue-600', 'text-white');
-                    b.classList.add('bg-gray-800', 'text-gray-300');
-                });
-                btn.classList.remove('bg-gray-800', 'text-gray-300');
-                btn.classList.add('bg-blue-600', 'text-white');
-                
-                // Show panel
-                tabPanels.forEach(panel => {
-                    panel.classList.add('hidden');
-                });
-                document.getElementById('tab-' + tab).classList.remove('hidden');
+        const tabButtons = Array.from(
+            document.querySelectorAll('.tab-btn')
+        );
+
+        const tabPanels = Array.from(
+            document.querySelectorAll('.tab-panel')
+        );
+
+        if (tabButtons.length === 0 || tabPanels.length === 0) {
+            return;
+        }
+
+        // Build a lookup of existing panels.
+        const panelsById = new Map(
+            tabPanels.map(panel => [panel.id, panel])
+        );
+
+        // Ignore buttons whose data-tab does not match an existing panel.
+        const validButtons = tabButtons.filter(button => {
+            const tabName = button.dataset.tab;
+
+            return tabName && panelsById.has(`tab-${tabName}`);
+        });
+
+        if (validButtons.length === 0) {
+            console.warn('Tab switching: no valid tab buttons found.');
+            return;
+        }
+
+        const useTabRoles = validButtons.every(
+            button => button.getAttribute('role') === 'tab'
+        );
+
+        function activateTab(tabName, moveFocus = false) {
+            const activePanel = panelsById.get(`tab-${tabName}`);
+
+            if (!activePanel) {
+                console.warn(`Tab switching: panel not found for "${tabName}".`);
+                return;
+            }
+
+            let activeButton = null;
+
+            // Update button appearance and accessibility state.
+            validButtons.forEach(button => {
+                const isActive = button.dataset.tab === tabName;
+
+                if (isActive) {
+                    activeButton = button;
+                }
+
+                button.classList.toggle('bg-blue-600', isActive);
+                button.classList.toggle('text-white', isActive);
+
+                button.classList.toggle('bg-gray-800', !isActive);
+                button.classList.toggle('text-gray-300', !isActive);
+
+                if (useTabRoles) {
+                    button.setAttribute(
+                        'aria-selected',
+                        String(isActive)
+                    );
+
+                    button.tabIndex = isActive ? 0 : -1;
+                }
+            });
+
+            // Show only the selected panel.
+            tabPanels.forEach(panel => {
+                panel.classList.toggle('hidden', panel !== activePanel);
+            });
+
+            if (moveFocus && activeButton) {
+                activeButton.focus();
+            }
+        }
+
+        // Register click handlers.
+        validButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                activateTab(button.dataset.tab);
             });
         });
-    }
-    
-    // Initialize tab switching when DOM is ready
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initTabSwitching);
-    } else {
-        initTabSwitching();
-    }
-    
-    // Machine filtering/sorting
-    const machineCards = document.querySelectorAll('.machine-card');
-    const searchInput = document.getElementById('machine-search');
-    const listedFilter = document.getElementById('machine-listed-filter');
-    const verifiedFilter = document.getElementById('machine-verified-filter');
-    const sortSelect = document.getElementById('machine-sort');
-    const clearBtn = document.getElementById('clear-filters');
-    const visibleCount = document.getElementById('visible-count');
-    const noMachinesMsg = document.getElementById('no-machines');
-    
-    function filterMachines() {
-        const search = searchInput.value.toLowerCase();
-        const listed = listedFilter.value;
-        const verified = verifiedFilter.value;
-        let visible = 0;
-        
-        machineCards.forEach(card => {
-            const gpuName = (card.dataset.gpuName || '').toLowerCase();
-            const machineId = (card.dataset.machineId || '').toLowerCase();
-            const hostname = (card.dataset.hostname || '').toLowerCase();
-            const isListed = card.dataset.listed === 'true';
-            const isVerified = card.dataset.verified === 'true';
-            const location = (card.dataset.location || '').toLowerCase();
-            
-            const matchesSearch = !search || 
-                gpuName.includes(search) || 
-                machineId.includes(search) || 
-                hostname.includes(search) || 
-                location.includes(search);
-            
-            const matchesListed = !listed || (listed === 'true' && isListed) || (listed === 'false' && !isListed);
-            const matchesVerified = !verified || (verified === 'true' && isVerified) || (verified === 'false' && !isVerified);
-            
-            const show = matchesSearch && matchesListed && matchesVerified;
-            card.style.display = show ? '' : 'none';
-            if (show) visible++;
-        });
-        
-        visibleCount.textContent = visible;
-        noMachinesMsg.classList.toggle('hidden', visible > 0);
-    }
-    
-    function sortMachines() {
-        const sortBy = sortSelect.value;
-        const container = document.getElementById('machine-grid');
-        const cards = Array.from(machineCards);
-        
-        cards.sort((a, b) => {
-            let valA, valB;
-            switch (sortBy) {
-                case 'gpu_name':
-                    valA = (a.dataset.gpuName || '').toLowerCase();
-                    valB = (b.dataset.gpuName || '').toLowerCase();
-                    return valA.localeCompare(valB);
-                case 'machine_id':
-                    valA = a.dataset.machineId || '';
-                    valB = b.dataset.machineId || '';
-                    return valA.localeCompare(valB, undefined, {numeric: true});
-                case 'earn_day':
-                    valA = parseFloat(a.dataset.earnDay) || 0;
-                    valB = parseFloat(b.dataset.earnDay) || 0;
-                    return valB - valA;
-                case 'historical_daily_average':
-                    valA = parseFloat(a.dataset.historicalAvg) || 0;
-                    valB = parseFloat(b.dataset.historicalAvg) || 0;
-                    return valB - valA;
-                case 'reliability':
-                    valA = parseFloat(a.dataset.reliability) || 0;
-                    valB = parseFloat(b.dataset.reliability) || 0;
-                    return valB - valA;
-                case 'temperature':
-                    valA = parseFloat(a.dataset.temperature) || 0;
-                    valB = parseFloat(b.dataset.temperature) || 0;
-                    return valB - valA;
-                default:
-                    return 0;
-            }
-        });
-        
-        cards.forEach(card => container.appendChild(card));
-    }
-    
-    searchInput.addEventListener('input', filterMachines);
-    listedFilter.addEventListener('change', filterMachines);
-    verifiedFilter.addEventListener('change', filterMachines);
-    sortSelect.addEventListener('change', () => {
-        sortMachines();
-        filterMachines(); // Re-filter after sort to update count
-    });
-    clearBtn.addEventListener('click', () => {
-        searchInput.value = '';
-        listedFilter.value = '';
-        verifiedFilter.value = '';
-        sortSelect.value = 'gpu_name';
-        filterMachines();
-        sortMachines();
-    });
-    
-    // Earnings Table - Simple and robust
-    function initEarningsTable() {
-        const chartDataEl = document.getElementById('vast-earnings-chart-data');
-        const tableBody = document.getElementById('earnings-table-body');
-        if (chartDataEl && tableBody) {
-            try {
-                const chartData = JSON.parse(chartDataEl.textContent);
-                if (!chartData.labels || !chartData.datasets || chartData.datasets.length === 0) {
-                    console.warn('No chart data available');
-                    return;
-                }
-                
-                // Populate table
-                tableBody.innerHTML = '';
-                chartData.labels.forEach((label, i) => {
-                    const row = document.createElement('tr');
-                    row.className = 'hover:bg-gray-850';
-                    const total = chartData.datasets.reduce((sum, ds) => sum + (ds.data[i] || 0), 0);
-                    row.innerHTML = `
-                        <td class="p-3 font-mono text-xs">${label}</td>
-                        <td class="p-3">${chartData.datasets[0].data[i] || 0}</td>
-                        <td class="p-3">${chartData.datasets[1].data[i] || 0}</td>
-                        <td class="p-3">${chartData.datasets[2].data[i] || 0}</td>
-                        <td class="p-3">${chartData.datasets[3].data[i] || 0}</td>
-                        <td class="p-3 font-medium">$${total.toFixed(2)}</td>
-                    `;
-                    tableBody.appendChild(row);
+
+        // Support standard keyboard navigation when the markup uses
+        // role="tab" on every tab button.
+        if (useTabRoles) {
+            validButtons.forEach((button, index) => {
+                button.addEventListener('keydown', event => {
+                    let nextIndex = null;
+
+                    switch (event.key) {
+                        case 'ArrowRight':
+                            nextIndex = (index + 1) % validButtons.length;
+                            break;
+
+                        case 'ArrowLeft':
+                            nextIndex =
+                                (index - 1 + validButtons.length) %
+                                validButtons.length;
+                            break;
+
+                        case 'Home':
+                            nextIndex = 0;
+                            break;
+
+                        case 'End':
+                            nextIndex = validButtons.length - 1;
+                            break;
+
+                        default:
+                            return;
+                    }
+
+                    event.preventDefault();
+
+                    const nextButton = validButtons[nextIndex];
+
+                    activateTab(nextButton.dataset.tab, true);
                 });
-                console.log('Earnings table populated successfully');
-            } catch (e) {
-                console.error('Earnings table init error:', e);
+            });
+        }
+
+        // Preserve the initially selected tab from the HTML.
+        // Fall back to the first valid tab if none is marked active.
+        const initialButton =
+            validButtons.find(
+                button => button.getAttribute('aria-selected') === 'true'
+            ) ||
+            validButtons.find(
+                button => button.classList.contains('bg-blue-600')
+            ) ||
+            validButtons[0];
+
+        activateTab(initialButton.dataset.tab);
+    }
+
+
+    // ---------------------------------------------------------
+    // B. Machine filtering and sorting
+    // ---------------------------------------------------------
+
+    function initMachineControls() {
+        const machineGrid = document.getElementById('machine-grid');
+
+        const searchInput = document.getElementById('machine-search');
+        const listedFilter = document.getElementById('machine-listed-filter');
+        const verifiedFilter = document.getElementById('machine-verified-filter');
+        const sortSelect = document.getElementById('machine-sort');
+        const clearBtn = document.getElementById('clear-filters');
+
+        const visibleCount = document.getElementById('visible-count');
+        const noMachinesMsg = document.getElementById('no-machines');
+
+        // Machine controls may not exist in error or configuration states.
+        // Return without breaking other dashboard features.
+        if (
+            !machineGrid ||
+            !searchInput ||
+            !listedFilter ||
+            !verifiedFilter ||
+            !sortSelect ||
+            !clearBtn
+        ) {
+            return;
+        }
+
+        // Query the grid each time instead of keeping a static NodeList.
+        // This also supports cards added to the grid after initialization.
+        function getMachineCards() {
+            return Array.from(
+                machineGrid.querySelectorAll('.machine-card')
+            );
+        }
+
+        function normalizeText(value) {
+            return String(value || '').trim().toLowerCase();
+        }
+
+        // Return null for missing or invalid numbers.
+        // This allows missing values to be sorted after valid values.
+        function getNumericValue(card, dataKey) {
+            const rawValue = card.dataset[dataKey];
+
+            if (
+                rawValue === undefined ||
+                rawValue === null ||
+                rawValue.trim() === ''
+            ) {
+                return null;
             }
-        } else {
-            if (!chartDataEl) console.warn('Chart data element not found');
-            if (!tableBody) console.warn('Table body element not found');
+
+            const value = Number(rawValue);
+
+            return Number.isFinite(value) ? value : null;
+        }
+
+        // Text sorting. Missing values are placed last.
+        function compareText(dataKey, numeric = false) {
+            return (a, b) => {
+                const valueA = normalizeText(a.dataset[dataKey]);
+                const valueB = normalizeText(b.dataset[dataKey]);
+
+                if (!valueA && !valueB) {
+                    return 0;
+                }
+
+                if (!valueA) {
+                    return 1;
+                }
+
+                if (!valueB) {
+                    return -1;
+                }
+
+                return valueA.localeCompare(
+                    valueB,
+                    undefined,
+                    {
+                        numeric,
+                        sensitivity: 'base'
+                    }
+                );
+            };
+        }
+
+        // Numeric sorting in descending order.
+        // Missing values are placed last instead of being treated as zero.
+        function compareNumberDescending(dataKey) {
+            return (a, b) => {
+                const valueA = getNumericValue(a, dataKey);
+                const valueB = getNumericValue(b, dataKey);
+
+                if (valueA === null && valueB === null) {
+                    return 0;
+                }
+
+                if (valueA === null) {
+                    return 1;
+                }
+
+                if (valueB === null) {
+                    return -1;
+                }
+
+                return valueB - valueA;
+            };
+        }
+
+        function filterMachines() {
+            const search = normalizeText(searchInput.value);
+            const listed = listedFilter.value;
+            const verified = verifiedFilter.value;
+
+            const cards = getMachineCards();
+            let visible = 0;
+
+            cards.forEach(card => {
+                const gpuName = normalizeText(card.dataset.gpuName);
+                const machineId = normalizeText(card.dataset.machineId);
+                const hostname = normalizeText(card.dataset.hostname);
+                const location = normalizeText(card.dataset.location);
+
+                const isListed = card.dataset.listed === 'true';
+                const isVerified = card.dataset.verified === 'true';
+
+                const matchesSearch =
+                    !search ||
+                    gpuName.includes(search) ||
+                    machineId.includes(search) ||
+                    hostname.includes(search) ||
+                    location.includes(search);
+
+                const matchesListed =
+                    !listed ||
+                    (listed === 'true' && isListed) ||
+                    (listed === 'false' && !isListed);
+
+                const matchesVerified =
+                    !verified ||
+                    (verified === 'true' && isVerified) ||
+                    (verified === 'false' && !isVerified);
+
+                const shouldShow =
+                    matchesSearch &&
+                    matchesListed &&
+                    matchesVerified;
+
+                card.style.display = shouldShow ? '' : 'none';
+
+                if (shouldShow) {
+                    visible++;
+                }
+            });
+
+            if (visibleCount) {
+                visibleCount.textContent = String(visible);
+            }
+
+            if (noMachinesMsg) {
+                noMachinesMsg.classList.toggle('hidden', visible > 0);
+            }
+        }
+
+        function sortMachines() {
+            const sortComparators = {
+                gpu_name: compareText('gpuName'),
+
+                machine_id: compareText('machineId', true),
+
+                earn_day: compareNumberDescending('earnDay'),
+
+                historical_daily_average:
+                    compareNumberDescending('historicalAvg'),
+
+                reliability:
+                    compareNumberDescending('reliability'),
+
+                temperature:
+                    compareNumberDescending('temperature')
+            };
+
+            const comparator =
+                sortComparators[sortSelect.value] ||
+                sortComparators.gpu_name;
+
+            const sortedCards = getMachineCards().sort(comparator);
+
+            sortedCards.forEach(card => {
+                machineGrid.appendChild(card);
+            });
+        }
+
+        // Search and filter events.
+        searchInput.addEventListener('input', filterMachines);
+        listedFilter.addEventListener('change', filterMachines);
+        verifiedFilter.addEventListener('change', filterMachines);
+
+        // Sorting does not change which cards match the filters.
+        sortSelect.addEventListener('change', sortMachines);
+
+        clearBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            listedFilter.value = '';
+            verifiedFilter.value = '';
+            sortSelect.value = 'gpu_name';
+
+            sortMachines();
+            filterMachines();
+        });
+
+        // Apply the selected default sort and initial filter state.
+        sortMachines();
+        filterMachines();
+    }
+
+
+    // ---------------------------------------------------------
+    // C. Earnings table
+    // ---------------------------------------------------------
+
+    function initEarningsTable() {
+        const chartDataEl = document.getElementById(
+            'vast-earnings-chart-data'
+        );
+
+        const tableBody = document.getElementById(
+            'earnings-table-body'
+        );
+
+        if (!chartDataEl || !tableBody) {
+            return;
+        }
+
+        // The table is built from scratch.
+        tableBody.replaceChildren();
+
+        let chartData;
+
+        try {
+            chartData = JSON.parse(chartDataEl.textContent);
+        } catch (error) {
+            console.error('Earnings table: invalid JSON data.', error);
+            return;
+        }
+
+        // The current table layout expects:
+        // date + four data columns + total.
+        const EXPECTED_DATASET_COUNT = 4;
+
+        if (
+            !chartData ||
+            !Array.isArray(chartData.labels) ||
+            !Array.isArray(chartData.datasets) ||
+            chartData.datasets.length !== EXPECTED_DATASET_COUNT
+        ) {
+            console.warn(
+                'Earnings table: unexpected chart data structure.'
+            );
+            return;
+        }
+
+        // Make sure every expected dataset contains a data array.
+        const datasets = chartData.datasets;
+
+        const datasetsAreValid = datasets.every(dataset => {
+            return dataset && Array.isArray(dataset.data);
+        });
+
+        if (!datasetsAreValid) {
+            console.warn(
+                'Earnings table: one or more datasets are invalid.'
+            );
+            return;
+        }
+
+        // Convert values to finite numbers before performing arithmetic.
+        function toFiniteNumber(value) {
+            if (value === null || value === undefined || value === '') {
+                return 0;
+            }
+
+            const number = Number(value);
+
+            return Number.isFinite(number) ? number : 0;
+        }
+
+        function appendCell(row, value, className) {
+            const cell = document.createElement('td');
+
+            cell.className = className;
+            cell.textContent = String(value);
+
+            row.appendChild(cell);
+        }
+
+        // Build rows in a detached fragment, then insert them together.
+        const fragment = document.createDocumentFragment();
+
+        chartData.labels.forEach((label, index) => {
+            const row = document.createElement('tr');
+
+            row.className = 'hover:bg-gray-850';
+
+            const values = datasets.map(dataset => {
+                return toFiniteNumber(dataset.data[index]);
+            });
+
+            const total = values.reduce((sum, value) => {
+                return sum + value;
+            }, 0);
+
+            appendCell(
+                row,
+                label ?? '',
+                'p-3 font-mono text-xs'
+            );
+
+            values.forEach(value => {
+                appendCell(row, value, 'p-3');
+            });
+
+            appendCell(
+                row,
+                `$${total.toFixed(2)}`,
+                'p-3 font-medium'
+            );
+
+            fragment.appendChild(row);
+        });
+
+        tableBody.replaceChildren(fragment);
+
+        console.log('Earnings table populated successfully.');
+    }
+
+
+    // ---------------------------------------------------------
+    // D. Dashboard initialization
+    // ---------------------------------------------------------
+
+    function initializeSafely(name, initializer) {
+        try {
+            initializer();
+        } catch (error) {
+            // One feature should not prevent the others from working.
+            console.error(`${name} initialization failed:`, error);
         }
     }
-    
-    // Initialize earnings table when DOM is ready
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initEarningsTable);
-    } else {
-        initEarningsTable();
+
+    function initDashboard() {
+        initializeSafely('Tab switching', initTabSwitching);
+        initializeSafely('Machine controls', initMachineControls);
+        initializeSafely('Earnings table', initEarningsTable);
     }
+
+    // Works whether this script is loaded before or after DOM parsing.
+    if (document.readyState === 'loading') {
+        document.addEventListener(
+            'DOMContentLoaded',
+            initDashboard,
+            { once: true }
+        );
+    } else {
+        initDashboard();
+    }
+
+})();
 </script>
 {{ earnings_chart|json_script:"vast-earnings-chart-data" }}
 {% endblock %}

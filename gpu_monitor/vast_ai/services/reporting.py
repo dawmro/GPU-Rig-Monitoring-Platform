@@ -294,6 +294,17 @@ def build_earnings_chart_data(earnings_payload):
     }
 
 
+def is_machine_verified(value):
+    if isinstance(value, bool):
+        return value
+    return str(value or "").strip().lower() in {
+        "verified",
+        "true",
+        "yes",
+        "1",
+    }
+
+
 def build_report_context(payloads: dict, period_days: int = 30) -> dict:
     """Build complete template context for the Vast.ai report page."""
     user = payloads.get("user", {})
@@ -337,7 +348,7 @@ def build_report_context(payloads: dict, period_days: int = 30) -> dict:
             "disk_bw_mbps": normalize_disk_bw_mbps_to_mbps(machine.get("disk_bw")),
             "alloc_disk_space_gb": normalize_disk_mb_to_gb(machine.get("alloc_disk_space")),
             "listed_bool": bool(machine.get("listed")),
-            "verified_bool": bool(machine.get("verification")),
+            "verified_bool": is_machine_verified(machine.get("verification")),
             "end_date_str": normalize_timestamp(machine.get("end_date")),
             "client_end_date_str": normalize_timestamp(machine.get("client_end_date")),
             "current_rentals_running_on_demand": to_decimal(machine.get("current_rentals_running_on_demand")),

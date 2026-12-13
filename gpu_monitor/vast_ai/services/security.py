@@ -38,13 +38,16 @@ def encrypt_api_token(plaintext: str) -> str:
 
 
 def decrypt_api_token(ciphertext: str) -> str:
-    if not ciphertext:
-        raise ValueError("No Vast.ai API token is stored.")
+    if not isinstance(ciphertext, str) or not ciphertext:
+        raise ValueError("No valid Vast.ai API token is stored.")
 
     cipher = _get_fernet()
+
     try:
-        return cipher.decrypt(ciphertext.encode("ascii")).decode("utf-8")
-    except (InvalidToken, UnicodeDecodeError, ValueError) as exc:
+        encrypted = ciphertext.encode("ascii")
+        return cipher.decrypt(encrypted).decode("utf-8")
+
+    except (InvalidToken, UnicodeError, ValueError) as exc:
         raise VastAICredentialNeedsReconnect(
             "The stored Vast.ai token cannot be decrypted. Reconnect your account."
         ) from exc

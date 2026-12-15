@@ -53,6 +53,20 @@
             btn.classList.remove('border-transparent', 'grm-text-gray');
             btn.classList.add('border-blue-400', 'grm-text-blue');
         }
+        
+        if (tabName === 'charts') {
+            requestAnimationFrame(function () {
+                var runtime = window.GRM.ChartRuntime;
+
+                if (!runtime.chartsLoaded) {
+                    runtime.loadCharts(
+                        window.GRM.RigState.rigUuid
+                    );
+                } else {
+                    runtime.resizeAll();
+                }
+            });
+        }
 
         // Lazy-load charts when Charts tab is first opened
         if (tabName === 'charts' && !Runtime.chartsLoaded) {

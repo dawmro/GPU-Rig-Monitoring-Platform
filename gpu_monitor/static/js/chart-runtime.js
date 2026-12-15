@@ -26,6 +26,7 @@
         rangeHours: 24,
 
         chartsLoaded: false,
+        isLoading: false,
 
         generation: 0,
 
@@ -122,10 +123,13 @@
     // ----------------------------------------------------------
 
     function cancelLoading() {
+
         if (state.controller) {
             state.controller.abort();
             state.controller = null;
         }
+
+        state.isLoading = false;
     }
 
     // ----------------------------------------------------------
@@ -157,6 +161,7 @@
         state.controller = controller;
 
         state.chartsLoaded = false;
+        state.isLoading = true;
 
         state.lastSummary = null;
 
@@ -288,6 +293,7 @@
             }
 
             state.chartsLoaded = true;
+            state.isLoading = false;
 
             state.controller = null;
 
@@ -362,6 +368,10 @@
 
         get chartsLoaded() {
             return state.chartsLoaded;
+        },
+        
+        get isLoading() {
+            return state.isLoading;
         },
 
         get lastSummary() {

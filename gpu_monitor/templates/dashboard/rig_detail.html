@@ -90,8 +90,10 @@
                 <span class="md:hidden text-base">📋</span>
                 <span class="hidden md:inline">Report</span>
             </button>
-            <div id="chart-timeframe"
-               class="hidden items-center gap-1 ml-2">
+            <div
+                id="chart-timeframe"
+                class="hidden flex items-center gap-1 ml-2"
+            >
 
               <button
                   type="button"
@@ -390,10 +392,6 @@ window.GRM.RigState = {
 
 {# Compatibility bridges between chart-runtime.js and rig-detail.js #}
 <script>
-window.setChartRange = function (hours) {
-    return window.GRM.ChartRuntime.setChartRange(hours);
-};
-
 window.loadCharts = function () {
     return window.GRM.ChartRuntime.loadCharts(
         window.GRM.RigState.rigUuid

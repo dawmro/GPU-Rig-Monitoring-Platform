@@ -149,12 +149,11 @@
         {
             id: 'chartCpuUtilPerCore',
             loader: function (uuid, range, options) {
+                // CPU utilization per core
                 return Loaders.loadChartMultiCore(
-                    'chartCpuUtilPerCore', 'cpu_utilization_per_core_pct',
-                    uuid, range, '%',
-                    'rgba(16, 185, 129, 0.8)',
-                    'rgba(16, 185, 129, 0.15)',
-                    options
+                    'chartCpuUtilPerCore',
+                    'cpu_utilization_per_core_pct',
+                    uuid, range, '%', options
                 );
             }
         },
@@ -175,12 +174,11 @@
         {
             id: 'chartCpuTempPerCore',
             loader: function (uuid, range, options) {
+                // CPU temperature per core
                 return Loaders.loadChartMultiCore(
-                    'chartCpuTempPerCore', 'cpu_temp_per_core_c',
-                    uuid, range, '°C',
-                    'rgba(245, 158, 11, 0.8)',
-                    'rgba(245, 158, 11, 0.15)',
-                    options
+                    'chartCpuTempPerCore',
+                    'cpu_temp_per_core_c',
+                    uuid, range, '°C', options
                 );
             }
         },
@@ -201,12 +199,11 @@
         {
             id: 'chartCpuFreqPerCore',
             loader: function (uuid, range, options) {
+                // CPU frequency per core
                 return Loaders.loadChartMultiCore(
-                    'chartCpuFreqPerCore', 'cpu_freq_per_core_current_mhz',
-                    uuid, range, ' MHz',
-                    'rgba(59, 130, 246, 0.8)',
-                    'rgba(59, 130, 246, 0.15)',
-                    options
+                    'chartCpuFreqPerCore',
+                    'cpu_freq_per_core_current_mhz',
+                    uuid, range, ' MHz', options
                 );
             }
         },

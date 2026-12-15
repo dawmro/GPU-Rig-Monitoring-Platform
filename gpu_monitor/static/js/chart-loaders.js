@@ -812,9 +812,14 @@
                             },
 
                             label: function (ctx) {
+                                var value = ctx.parsed.y;
+
                                 return ctx.dataset.label + ': ' +
-                                    Base.formatNumber(ctx.parsed.y, 2) +
-                                    unit;
+                                    (
+                                        Number.isFinite(value)
+                                            ? Base.formatNumber(value, 2) + unit
+                                            : '—'
+                                    );
                             }
                         }
                     }
@@ -833,8 +838,6 @@
         uuid,
         range,
         unit,
-        borderColor,
-        bgColor,
         options
     ) {
         var url = Base.buildChartUrl(uuid, range, {

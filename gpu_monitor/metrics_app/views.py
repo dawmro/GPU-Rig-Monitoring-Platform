@@ -178,10 +178,13 @@ class RigMetricsView(APIView):
 
 
 class ChartRateThrottle(SimpleRateThrottle):
-    """Rate limit for chart data endpoint — 120 requests per minute per user.
+    """Rate limit for historical chart requests.
 
-    A page load fires ~18 chart requests. We allow burst to avoid throttling
-    legitimate page loads while still preventing abuse.
+    A complete dashboard refresh currently performs up to 34
+    GET requests across 30 chart definitions.
+
+    The frontend limits chart-loader concurrency to reduce
+    simultaneous backend queries.
     """
     scope = 'chart_data'
 
@@ -220,6 +223,12 @@ class ChartDataView(APIView):
     """
     authentication_classes = [SessionAuthentication]
     throttle_classes = [ChartRateThrottle]
+    
+    ALLOWED_RANGES = frozenset({
+        24,
+        168,
+        720,
+    })
 
     # Metrics that live in MetricSnapshot (CPU/Memory/Power) — require
     # on-the-fly aggregation since this table is not compacted.
@@ -338,9 +347,59 @@ class ChartDataView(APIView):
         if rig.owner_id != user.id and not request.user.is_staff:
             return Response({'status': 'error', 'message': 'Forbidden'}, status=403)
 
-        metric = request.query_params.get('metric', 'cpu_utilization_pct')
-        range_hours = int(request.query_params.get('range', 24))
-        bucket_minutes = self._bucket_minutes_for_range(range_hours)
+        metric = request.query_params.get(
+            'metric',
+            'cpu_utilization_pct',
+        )
+
+        try:
+            range_hours = int(
+                request.query_params.get('range', 24)
+            )
+        except (TypeError, ValueError):
+            return Response(
+                {
+                    'status': 'error',
+                    'message': 'Invalid chart range.',
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if range_hours not in self.ALLOWED_RANGES:
+            return Response(
+                {
+                    'status': 'error',
+                    'message': 'Unsupported chart range.',
+                    'allowed_ranges': sorted(self.ALLOWED_RANGES),
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            gpu_index = int(
+                request.query_params.get('gpu_index', 0)
+            )
+        except (TypeError, ValueError):
+            return Response(
+                {
+                    'status': 'error',
+                    'message': 'Invalid GPU index.',
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if gpu_index < 0:
+            return Response(
+                {
+                    'status': 'error',
+                    'message': 'GPU index cannot be negative.',
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        bucket_minutes = self._bucket_minutes_for_range(
+            range_hours
+        )
 
         gpu_index = int(request.query_params.get('gpu_index', 0))
         multi_gpu = request.query_params.get('multi_gpu', 'false').lower() == 'true'
@@ -573,19 +632,44 @@ class ChartDataView(APIView):
             ]}
 
         if metric == 'error_frequency':
-            rows = base_qs.annotate(bucket=trunc('timestamp')).values(
-                'bucket'
-            ).annotate(errors=Sum('error_count')).order_by('bucket')
+
+            rows = (
+                base_qs
+                .annotate(bucket=trunc('timestamp'))
+                .values('bucket')
+                .annotate(errors=Sum('error_count'))
+                .order_by('bucket')
+            )
+
             values = [0] * total_buckets
+
             for row in rows:
-                idx = self._bucket_index(row['bucket'], start_bucket, bucket_seconds)
+                idx = self._bucket_index(
+                    row['bucket'],
+                    start_bucket,
+                    bucket_seconds,
+                )
+
                 if idx is None or idx >= total_buckets:
                     continue
-                values[idx] = row['errors'] or 0
-            label = 'Errors/min' if bucket_minutes == 1 else 'Errors/hour'
-            return {'labels': labels, 'datasets': [
-                {'label': label, 'data': values}
-            ]}
+
+                # Average errors per minute across the bucket.
+                errors = row['errors'] or 0
+
+                values[idx] = round(
+                    errors / bucket_minutes,
+                    2,
+                )
+
+            return {
+                'labels': labels,
+                'datasets': [
+                    {
+                        'label': 'Errors/min',
+                        'data': values,
+                    }
+                ]
+            }
 
         if multi_mem:
             mem_fields = (

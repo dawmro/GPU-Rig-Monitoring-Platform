@@ -99,22 +99,25 @@
     function legendOptions(options) {
         options = options || {};
 
+        var labels = {
+            color: STYLE.tickColor,
+            boxWidth: 12,
+            boxHeight: 8,
+            padding: options.padding || 10,
+            usePointStyle: true,
+
+            font: {
+                size: options.fontSize || 11
+            }
+        };
+
+        if (options.generateLabels) {
+            labels.generateLabels = options.generateLabels;
+        }
+
         return {
             display: true,
-
-            labels: {
-                color: STYLE.tickColor,
-                boxWidth: 12,
-                boxHeight: 8,
-                padding: options.padding || 10,
-                usePointStyle: true,
-
-                font: {
-                    size: options.fontSize || 11
-                },
-
-                generateLabels: options.generateLabels
-            }
+            labels: labels
         };
     }
 

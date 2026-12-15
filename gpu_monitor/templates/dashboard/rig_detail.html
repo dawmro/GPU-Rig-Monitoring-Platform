@@ -388,9 +388,7 @@ window.GRM.RigState = {
 
 <script src="{% static 'js/chart-runtime.js' %}?v=3"></script>
 
-<script src="{% static 'js/rig-detail.js' %}?v=3"></script>
-
-{# Compatibility bridges for existing inline HTML handlers. #}
+{# Compatibility bridges between chart-runtime.js and rig-detail.js #}
 <script>
 window.setChartRange = function (hours) {
     return window.GRM.ChartRuntime.setChartRange(hours);
@@ -402,6 +400,9 @@ window.loadCharts = function () {
     );
 };
 </script>
+
+<script src="{% static 'js/rig-detail.js' %}?v=3"></script>
+
 
 {% endblock %}
 

@@ -16,7 +16,7 @@
         );
     }
 
-    var MAX_CONCURRENT_LOADERS = 4;
+    var MAX_CONCURRENT_LOADERS = 2;
 
     var ALLOWED_RANGES = [24, 168, 720];
 

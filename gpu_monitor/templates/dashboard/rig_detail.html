@@ -90,14 +90,38 @@
                 <span class="md:hidden text-base">📋</span>
                 <span class="hidden md:inline">Report</span>
             </button>
-            <div id="chart-timeframe" class="hidden flex items-center gap-1 ml-2">
-                <button onclick="setChartRange(24, 1)" id="btn-range-24h"
-                        class="chart-range-btn px-2 py-0.5 rounded text-xs bg-blue-600 text-white">24h</button>
-                <button onclick="setChartRange(168, 60)" id="btn-range-7d"
-                        class="chart-range-btn px-2 py-0.5 rounded text-xs bg-gray-700 text-gray-300 hover:bg-gray-600">7d</button>
-                <button onclick="setChartRange(720, 60)" id="btn-range-30d"
-                        class="chart-range-btn px-2 py-0.5 rounded text-xs bg-gray-700 text-gray-300 hover:bg-gray-600">30d</button>
-            </div>
+            <div
+                id="chart-timeframe"
+                class="hidden flex items-center gap-1 ml-2"
+            >
+
+              <button
+                  type="button"
+                  onclick="setChartRange(24)"
+                  id="btn-range-24h"
+                  class="chart-range-btn px-2 py-0.5 rounded text-xs
+                         bg-blue-600 text-white">
+                  24h
+              </button>
+
+              <button
+                  type="button"
+                  onclick="setChartRange(168)"
+                  id="btn-range-7d"
+                  class="chart-range-btn px-2 py-0.5 rounded text-xs
+                         bg-gray-700 text-gray-300 hover:bg-gray-600">
+                  7d
+              </button>
+
+              <button
+                  type="button"
+                  onclick="setChartRange(720)"
+                  id="btn-range-30d"
+                  class="chart-range-btn px-2 py-0.5 rounded text-xs
+                         bg-gray-700 text-gray-300 hover:bg-gray-600">
+                  30d
+              </button>
+          </div>
         </nav>
     </div>
 
@@ -115,6 +139,22 @@
 
     <!-- Tab: Historical Charts -->
     <div id="tab-content-charts" class="tab-content hidden">
+    
+        <div class="flex items-center justify-between mb-4">
+            <p class="text-xs text-gray-400">
+                Historical telemetry
+            </p>
+
+            <p
+                id="chart-load-status"
+                class="text-xs text-gray-500"
+                role="status"
+                aria-live="polite"
+            >
+                Charts not loaded
+            </p>
+        </div>
+    
         <div class="flex items-center justify-between mb-2">
             <span class="text-gray-500 text-xs">24-hour historical trends</span>
         </div>
@@ -325,26 +365,43 @@
 </div>
 
 {% block extra_js %}
-{# Phase 0.4: Extracted JS files. The chart-* files are loaded on every #}
-{# page (cheap when not used), and rig-detail.js is loaded only here. #}
-{# app-base.js is loaded in base.html for everyone. #}
-<script src="{% static 'js/chart-base.js' %}?v=2"></script>
-<script src="{% static 'js/chart-colors.js' %}?v=2"></script>
-<script src="{% static 'js/chart-loaders.js' %}?v=2"></script>
-<script src="{% static 'js/chart-registry.js' %}?v=2"></script>
-<script src="{% static 'js/chart-runtime.js' %}?v=2"></script>
-<script src="{% static 'js/rig-detail.js' %}?v=2"></script>
+
+{# Page-specific state must exist before dependent scripts run. #}
 <script>
-// Per-page state used by the chart runtime and rig-detail.js.
-// RigState holds the rig's UUID and the URL of the report endpoint,
-// so the chart loaders don't need any per-call globals.
 window.GRM = window.GRM || {};
+
 window.GRM.RigState = {
-    rigUuid: '{{ rig.uuid }}',
+    rigUuid: '{{ rig.uuid|escapejs }}',
+
     reportUrl: '{% url "dashboard:htmx-report" rig.uuid %}?range_hours=24',
-    reportLoaded: false,
+
+    reportLoaded: false
 };
 </script>
+
+{# Chart.js is already loaded in base.html. #}
+<script src="{% static 'js/chart-base.js' %}?v=4"></script>
+
+<script src="{% static 'js/chart-colors.js' %}?v=4"></script>
+
+<script src="{% static 'js/chart-loaders.js' %}?v=4"></script>
+
+<script src="{% static 'js/chart-registry.js' %}?v=4"></script>
+
+<script src="{% static 'js/chart-runtime.js' %}?v=4"></script>
+
+{# Compatibility bridges between chart-runtime.js and rig-detail.js #}
+<script>
+window.loadCharts = function () {
+    return window.GRM.ChartRuntime.loadCharts(
+        window.GRM.RigState.rigUuid
+    );
+};
+</script>
+
+<script src="{% static 'js/rig-detail.js' %}?v=3"></script>
+
+
 {% endblock %}
 
 <!-- Delete Confirmation Modal -->

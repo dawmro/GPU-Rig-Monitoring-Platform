@@ -35,49 +35,102 @@
     // ---------------------------------------------------------------
     // Tab switching
     // ---------------------------------------------------------------
+
     function switchTab(tabName) {
-        // Hide all tab contents
+
+        // Hide all tab contents.
         document.querySelectorAll('.tab-content').forEach(function (el) {
             el.classList.add('hidden');
         });
-        // Reset all tab buttons
+
+        // Reset navigation buttons.
         document.querySelectorAll('.tab-btn').forEach(function (el) {
-            el.classList.remove('border-blue-400', 'grm-text-blue');
-            el.classList.add('border-transparent', 'grm-text-gray');
+            el.classList.remove(
+                'border-blue-400',
+                'grm-text-blue'
+            );
+
+            el.classList.add(
+                'border-transparent',
+                'grm-text-gray'
+            );
         });
-        // Show the selected tab
-        var content = document.getElementById('tab-content-' + tabName);
-        if (content) content.classList.remove('hidden');
-        var btn = document.getElementById('tab-' + tabName);
-        if (btn) {
-            btn.classList.remove('border-transparent', 'grm-text-gray');
-            btn.classList.add('border-blue-400', 'grm-text-blue');
+
+        // Display selected tab.
+        var content = document.getElementById(
+            'tab-content-' + tabName
+        );
+
+        if (content) {
+            content.classList.remove('hidden');
         }
 
-        // Lazy-load charts when Charts tab is first opened
-        if (tabName === 'charts' && !Runtime.chartsLoaded) {
-            Runtime.chartsLoaded = true;
-            Runtime.loadCharts(window.GRM.RigState.rigUuid);
+        // Highlight selected navigation button.
+        var btn = document.getElementById(
+            'tab-' + tabName
+        );
+
+        if (btn) {
+            btn.classList.remove(
+                'border-transparent',
+                'grm-text-gray'
+            );
+
+            btn.classList.add(
+                'border-blue-400',
+                'grm-text-blue'
+            );
         }
-        // Load report data when Report tab is first opened
+
+        // Show or hide chart range controls.
+        var timeframe = document.getElementById(
+            'chart-timeframe'
+        );
+
+        if (timeframe) {
+            timeframe.classList.toggle(
+                'hidden',
+                tabName !== 'charts'
+            );
+        }
+
+        // Initialize charts only once, after their container becomes visible.
+        if (tabName === 'charts') {
+
+            requestAnimationFrame(function () {
+
+                var runtime = window.GRM.ChartRuntime;
+
+                if (!runtime.chartsLoaded && !runtime.isLoading) {
+
+                    runtime.loadCharts(
+                        window.GRM.RigState.rigUuid
+                    );
+
+                } else if (runtime.chartsLoaded) {
+
+                    // Recalculate chart dimensions after tab visibility changes.
+                    runtime.resizeAll();
+
+                }
+
+            });
+        }
+
+        // Lazy-load report data.
         if (tabName === 'report') {
+
             selectReportRange(24);
+
             if (!window.GRM.RigState.reportLoaded) {
+
                 window.GRM.RigState.reportLoaded = true;
+
                 htmx.ajax(
                     'GET',
                     window.GRM.RigState.reportUrl,
                     '#report-table-container'
                 );
-            }
-        }
-        // Show/hide the chart timeframe button row
-        var tf = document.getElementById('chart-timeframe');
-        if (tf) {
-            if (tabName === 'charts') {
-                tf.classList.remove('hidden');
-            } else {
-                tf.classList.add('hidden');
             }
         }
     }
@@ -171,12 +224,19 @@
     // Chart range button wrapper. Calls the runtime with the new range.
     // Kept as a thin wrapper so the inline onclick="setChartRange(...)"
     // attributes in the template don't need to change.
-    function setChartRange(rangeHours, bucketMinutes) {
+    function setChartRange(rangeHours) {
+
         if (Runtime && Runtime.setChartRange) {
-            Runtime.setChartRange(rangeHours, bucketMinutes);
-        } else {
-            console.error('ChartRuntime not loaded — setChartRange not available');
+            return Runtime.setChartRange(rangeHours);
         }
+
+        console.error(
+            'ChartRuntime not loaded — setChartRange not available.'
+        );
+
+        return Promise.resolve({
+            status: 'error'
+        });
     }
 
     // Public API. Names are kept short to match the existing inline

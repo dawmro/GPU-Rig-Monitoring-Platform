@@ -1,6 +1,7 @@
 import logging
 from django.utils import timezone
-from datetime import timedelta
+from django.utils.dateparse import parse_datetime
+from datetime import timedelta, timezone as datetime_timezone
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
@@ -178,10 +179,13 @@ class RigMetricsView(APIView):
 
 
 class ChartRateThrottle(SimpleRateThrottle):
-    """Rate limit for chart data endpoint — 120 requests per minute per user.
+    """Rate limit for historical chart requests.
 
-    A page load fires ~18 chart requests. We allow burst to avoid throttling
-    legitimate page loads while still preventing abuse.
+    A complete dashboard refresh currently performs up to 34
+    GET requests across 30 chart definitions.
+
+    The frontend limits chart-loader concurrency to reduce
+    simultaneous backend queries.
     """
     scope = 'chart_data'
 
@@ -220,6 +224,12 @@ class ChartDataView(APIView):
     """
     authentication_classes = [SessionAuthentication]
     throttle_classes = [ChartRateThrottle]
+    
+    ALLOWED_RANGES = frozenset({
+        24,
+        168,
+        720,
+    })
 
     # Metrics that live in MetricSnapshot (CPU/Memory/Power) — require
     # on-the-fly aggregation since this table is not compacted.
@@ -300,34 +310,67 @@ class ChartDataView(APIView):
             return 15
         return 60
 
-    def _build_buckets(self, range_hours, bucket_minutes=1):
-        """Build bucket boundaries aligned to the same boundaries as compaction script.
-
-        For 15-minute buckets: align to hour boundaries (0, 15, 30, 45)
-        For 1-hour buckets: align to hour boundaries
-        For 1-minute buckets: align to minute boundaries
+    def _build_buckets(
+        self,
+        range_hours,
+        bucket_minutes=1,
+        end_at=None,
+    ):
         """
-        now = timezone.now()
-        # Align end_bucket to the same boundary as compaction script
-        end_bucket = now.replace(second=0, microsecond=0)
+        Build bucket boundaries aligned to the same boundaries as
+        the compaction script.
+
+        end_at provides a shared time-window anchor for multiple
+        chart-data requests. All requests belonging to one combined
+        chart must use the same anchor.
+        """
+        now = end_at or timezone.now()
+
+        if timezone.is_naive(now):
+            now = timezone.make_aware(
+                now,
+                timezone.get_current_timezone(),
+            )
+
+        # Use UTC consistently for bucket alignment.
+        now = now.astimezone(datetime_timezone.utc)
+
+        # Align end_bucket to the same boundary as compaction script.
+        end_bucket = now.replace(
+            second=0,
+            microsecond=0,
+        )
+
         if bucket_minutes == 60:
             end_bucket = end_bucket.replace(minute=0)
+
         elif bucket_minutes == 15:
-            # Align to 15-minute boundary (0, 15, 30, 45)
             minute = (now.minute // 15) * 15
             end_bucket = end_bucket.replace(minute=minute)
-        elif bucket_minutes == 1:
-            pass  # Already aligned to minute
 
-        total_buckets = (range_hours * 60) // bucket_minutes
-        start_bucket = end_bucket - timedelta(minutes=total_buckets * bucket_minutes)
+        elif bucket_minutes == 1:
+            pass
+
+        total_buckets = (
+            range_hours * 60
+        ) // bucket_minutes
+
+        start_bucket = end_bucket - timedelta(
+            minutes=total_buckets * bucket_minutes
+        )
+
         labels = []
+
         for i in range(total_buckets):
-            t = start_bucket + timedelta(minutes=i * bucket_minutes)
+            t = start_bucket + timedelta(
+                minutes=i * bucket_minutes
+            )
+
             if range_hours > 24 or bucket_minutes >= 60:
                 labels.append(t.strftime('%m-%d %H:%M'))
             else:
                 labels.append(t.strftime('%H:%M'))
+
         return labels, start_bucket, end_bucket
 
     def get(self, request, uuid):
@@ -338,9 +381,82 @@ class ChartDataView(APIView):
         if rig.owner_id != user.id and not request.user.is_staff:
             return Response({'status': 'error', 'message': 'Forbidden'}, status=403)
 
-        metric = request.query_params.get('metric', 'cpu_utilization_pct')
-        range_hours = int(request.query_params.get('range', 24))
-        bucket_minutes = self._bucket_minutes_for_range(range_hours)
+        metric = request.query_params.get(
+            'metric',
+            'cpu_utilization_pct',
+        )
+
+        try:
+            range_hours = int(
+                request.query_params.get('range', 24)
+            )
+        except (TypeError, ValueError):
+            return Response(
+                {
+                    'status': 'error',
+                    'message': 'Invalid chart range.',
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if range_hours not in self.ALLOWED_RANGES:
+            return Response(
+                {
+                    'status': 'error',
+                    'message': 'Unsupported chart range.',
+                    'allowed_ranges': sorted(self.ALLOWED_RANGES),
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+            
+        # Optional shared chart-window anchor supplied by the frontend.
+        end_param = request.query_params.get('end')
+        requested_end = None
+
+        if end_param:
+            requested_end = parse_datetime(end_param)
+
+            if (
+                requested_end is None
+                or timezone.is_naive(requested_end)
+            ):
+                return Response(
+                    {
+                        'status': 'error',
+                        'message': 'Invalid chart window end timestamp.',
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            requested_end = requested_end.astimezone(
+                datetime_timezone.utc
+            )
+
+        try:
+            gpu_index = int(
+                request.query_params.get('gpu_index', 0)
+            )
+        except (TypeError, ValueError):
+            return Response(
+                {
+                    'status': 'error',
+                    'message': 'Invalid GPU index.',
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if gpu_index < 0:
+            return Response(
+                {
+                    'status': 'error',
+                    'message': 'GPU index cannot be negative.',
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        bucket_minutes = self._bucket_minutes_for_range(
+            range_hours
+        )
 
         gpu_index = int(request.query_params.get('gpu_index', 0))
         multi_gpu = request.query_params.get('multi_gpu', 'false').lower() == 'true'
@@ -348,22 +464,40 @@ class ChartDataView(APIView):
         multi_iface = request.query_params.get('multi_iface', 'false').lower() == 'true'
         multi_mem = request.query_params.get('multi_mem', 'false').lower() == 'true'
 
-        # Cache key includes a per-rig version counter that the serializer
-        # bumps on every heartbeat. Bumping makes all old keys unreachable
-        # (they naturally expire via cache TTL). This is O(1) invalidation.
-        # Key format: chart_{uuid}_{ver}_{metric}_{range}_{bucket}_g{gpu_idx}_{m_*}
+        # Calculate the exact time window BEFORE checking the cache.
+        # Multiple requests using the same "end" parameter will produce
+        # identical bucket boundaries.
+        labels, start_bucket, end_bucket = self._build_buckets(
+            range_hours,
+            bucket_minutes,
+            end_at=requested_end,
+        )
+
+        total_buckets = len(labels)
+
+        # Cache key includes:
+        # - Rig cache version
+        # - Metric and selected range
+        # - Bucket size
+        # - Exact aligned end bucket
+        #
+        # Including end_bucket prevents a cached response from an earlier
+        # time window from being returned after a bucket boundary changes.
         chart_version = cache.get(f'chart_v_{uuid}') or 0
+
+        window_key = end_bucket.strftime('%Y%m%d%H%M')
+
         cache_key = (
             f'chart_{uuid}_{chart_version}_{metric}_{range_hours}_{bucket_minutes}'
+            f'_{window_key}'
             f'_g{gpu_index}_{int(multi_gpu)}{int(multi_disk)}'
             f'{int(multi_iface)}{int(multi_mem)}'
         )
+
         cached = cache.get(cache_key)
+
         if cached is not None:
             return Response(cached)
-
-        labels, start_bucket, end_bucket = self._build_buckets(range_hours, bucket_minutes)
-        total_buckets = len(labels)
 
         # ---- Dispatch ----
         if metric in self.SNAPSHOT_METRICS or metric in {'cpu_load_avg', 'uptime_s', 'error_frequency'}:
@@ -573,19 +707,44 @@ class ChartDataView(APIView):
             ]}
 
         if metric == 'error_frequency':
-            rows = base_qs.annotate(bucket=trunc('timestamp')).values(
-                'bucket'
-            ).annotate(errors=Sum('error_count')).order_by('bucket')
+
+            rows = (
+                base_qs
+                .annotate(bucket=trunc('timestamp'))
+                .values('bucket')
+                .annotate(errors=Sum('error_count'))
+                .order_by('bucket')
+            )
+
             values = [0] * total_buckets
+
             for row in rows:
-                idx = self._bucket_index(row['bucket'], start_bucket, bucket_seconds)
+                idx = self._bucket_index(
+                    row['bucket'],
+                    start_bucket,
+                    bucket_seconds,
+                )
+
                 if idx is None or idx >= total_buckets:
                     continue
-                values[idx] = row['errors'] or 0
-            label = 'Errors/min' if bucket_minutes == 1 else 'Errors/hour'
-            return {'labels': labels, 'datasets': [
-                {'label': label, 'data': values}
-            ]}
+
+                # Average errors per minute across the bucket.
+                errors = row['errors'] or 0
+
+                values[idx] = round(
+                    errors / bucket_minutes,
+                    2,
+                )
+
+            return {
+                'labels': labels,
+                'datasets': [
+                    {
+                        'label': 'Errors/min',
+                        'data': values,
+                    }
+                ]
+            }
 
         if multi_mem:
             mem_fields = (

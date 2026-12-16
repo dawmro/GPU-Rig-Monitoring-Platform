@@ -183,8 +183,17 @@
             );
         };
 
+        // All requests belonging to this chart must use exactly the same
+        // time-window anchor, even if the server processes them across
+        // a minute, 15-minute or hourly bucket boundary.
+        var windowEnd = new Date().toISOString();
+
         var requests = urls.map(function (url) {
-            return fetchChartData(url, {
+            var requestUrl = new URL(url, window.location.origin);
+
+            requestUrl.searchParams.set('end', windowEnd);
+
+            return fetchChartData(requestUrl.toString(), {
                 signal: options.signal
             });
         });

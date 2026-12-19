@@ -43,7 +43,7 @@ from pathlib import Path
 import yaml
 import requests
 
-__version__ = '1.17.8'
+__version__ = '1.17.9'
 __schema_version__ = '1.22'
 
 # Module-level logger (configured by setup_logging)

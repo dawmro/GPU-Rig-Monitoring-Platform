@@ -261,7 +261,7 @@
 
                 <div id="machine-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                     {% for machine in machine_cards %}
-                    <div class="machine-card bg-gray-800 border border-gray-700 rounded-lg p-4" 
+                    <div class="machine-card bg-gray-800 border border-gray-700 rounded-lg p-4"
                          data-gpu-name="{{ machine.raw.gpu_name|default:'' }}"
                          data-machine-id="{{ machine.machine_id }}"
                          data-hostname="{{ machine.raw.hostname|default:'' }}"
@@ -276,6 +276,7 @@
                         <div class="flex items-start justify-between mb-3">
                             <div>
                                 <h4 class="font-semibold text-white">
+                                    {% if machine.raw.num_gpus %}{{ machine.raw.num_gpus }}x {% endif %}
                                     {% if machine.raw.gpu_name %}{{ machine.raw.gpu_name }}{% else %}Unknown GPU{% endif %}
                                 </h4>
                                 <p class="text-xs text-gray-400">ID: {{ machine.machine_id }}</p>

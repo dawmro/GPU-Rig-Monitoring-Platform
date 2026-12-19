@@ -794,12 +794,19 @@ def collect_gpus():
                 fan = pynvml.nvmlDeviceGetFanSpeed(handle)
             except Exception:
                 fan = None
+                
+            power = None
+            power_limit = None
             try:
                 power = pynvml.nvmlDeviceGetPowerUsage(handle) / 1000.0
-                power_limit = pynvml.nvmlDeviceGetEnforcedPowerLimit(handle) / 1000.0
             except Exception:
-                power = None
-                power_limit = None
+                pass
+            try:
+                power_limit = (
+                    pynvml.nvmlDeviceGetEnforcedPowerLimit(handle) / 1000.0
+                )
+            except Exception:
+                pass
 
             # Collect PCIe link info
             pcie_current_gen = None

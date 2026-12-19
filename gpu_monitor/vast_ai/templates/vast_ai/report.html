@@ -245,8 +245,8 @@
                         <option value="false">Unverified</option>
                     </select>
                     <select id="machine-sort" class="bg-gray-800 border border-gray-600 rounded px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                        <option value="gpu_name">Sort: GPU Name</option>
                         <option value="machine_id">Sort: Machine ID</option>
+                        <option value="gpu_name">Sort: GPU Name</option>
                         <option value="earn_day">Sort: Machine API Earn/Day</option>
                         <option value="historical_daily_average">Sort: Historical Daily Avg</option>
                         <option value="reliability">Sort: Reliability</option>
@@ -1049,9 +1049,9 @@
 
         function sortMachines() {
             const sortComparators = {
-                gpu_name: compareText('gpuName'),
-
                 machine_id: compareText('machineId', true),
+                
+                gpu_name: compareText('gpuName'),
 
                 earn_day: compareNumberDescending('earnDay'),
 
@@ -1067,7 +1067,7 @@
 
             const comparator =
                 sortComparators[sortSelect.value] ||
-                sortComparators.gpu_name;
+                sortComparators.machine_id;
 
             const sortedCards = getMachineCards().sort(comparator);
 
@@ -1088,7 +1088,7 @@
             searchInput.value = '';
             listedFilter.value = '';
             verifiedFilter.value = '';
-            sortSelect.value = 'gpu_name';
+            sortSelect.value = 'machine_id';
 
             sortMachines();
             filterMachines();

@@ -46,7 +46,7 @@ from pathlib import Path
 import yaml
 import requests
 
-__version__ = '1.17.12'
+__version__ = '1.17.13'
 __schema_version__ = '1.22'
 
 # Module-level logger (configured by setup_logging)
@@ -2174,8 +2174,10 @@ def collect_top_processes(limit=20):
     started_at = time.monotonic()
     try:
         import psutil
-        import time
 
+        # `time` is imported at module level. Do not import it locally here:
+        # a local import would make `time` a local variable throughout this
+        # function and break the earlier `time.monotonic()` call.
         procs = []
         proc_objects = {}
 

@@ -36,6 +36,7 @@ import logging
 import logging.handlers
 import math
 import multiprocessing as mp
+from multiprocessing.connection import wait as wait_for_connections
 import platform
 import subprocess
 import uuid
@@ -45,7 +46,7 @@ from pathlib import Path
 import yaml
 import requests
 
-__version__ = '1.17.11'
+__version__ = '1.17.12'
 __schema_version__ = '1.22'
 
 # Module-level logger (configured by setup_logging)
@@ -117,21 +118,76 @@ def setup_logging(debug=False):
     root.addHandler(console)
 
 
+
+def _duration_ms(started_at):
+    """Return elapsed monotonic time in milliseconds."""
+    return max(0, int((time.monotonic() - started_at) * 1000))
+
+
+def _log_value(value):
+    """Format a value for concise key=value operational log messages."""
+    if value is None:
+        return 'N/A'
+    if isinstance(value, bool):
+        return str(value).lower()
+    if isinstance(value, float):
+        return f'{value:.1f}'
+    if isinstance(value, (list, tuple, set)):
+        return ','.join(str(item) for item in value) or 'none'
+    return str(value).replace('\n', ' ').replace('\r', ' ').strip().replace(' ', '_')
+
+
+def _log_collection_complete(logger_name, stage, started_at, **fields):
+    """Emit a standardized INFO message for a completed collection stage."""
+    details = ' '.join(
+        f'{key}={_log_value(value)}'
+        for key, value in fields.items()
+    )
+    if details:
+        logging.getLogger(logger_name).info(
+            '%s completed: %s duration_ms=%d',
+            stage, details, _duration_ms(started_at),
+        )
+    else:
+        logging.getLogger(logger_name).info(
+            '%s completed: duration_ms=%d', stage, _duration_ms(started_at)
+        )
+
+
 def log_payload(payload):
-    """Save the latest full JSON payload to payload.json for local analysis."""
+    """Save the latest full JSON payload for local diagnostics.
+
+    Failure to save the local diagnostic copy must never prevent server upload.
+    Returns True when the file is written successfully, otherwise False.
+    """
     log_dir = Path('/opt/monitoring-agent/var/log')
+    payload_path = log_dir / 'payload.json'
+    started_at = time.monotonic()
+
     try:
         log_dir.mkdir(parents=True, exist_ok=True)
-        payload_path = log_dir / 'payload.json'
-        payload_path.write_text(json.dumps(payload, indent=2, default=str) + '\n')
-    except PermissionError:
-        pass  # Silently skip if we can't write (e.g., testing as non-root)
+        serialized = json.dumps(payload, indent=2, default=str) + '\n'
+        payload_path.write_text(serialized, encoding='utf-8')
+        logging.getLogger('payload').info(
+            'Payload saved locally: path=%s size_bytes=%d duration_ms=%d',
+            payload_path,
+            len(serialized.encode('utf-8')),
+            _duration_ms(started_at),
+        )
+        return True
+    except Exception as e:
+        logging.getLogger('payload').warning(
+            'Could not save local payload copy: path=%s error=%s duration_ms=%d',
+            payload_path, e, _duration_ms(started_at),
+        )
+        return False
 
 
 # ── Metric Collectors (all-in-one, no duplication) ─────────────────────────
 
 def collect_cpu():
     """Collect all CPU metrics: static info + time-series data."""
+    started_at = time.monotonic()
     try:
         import psutil
         # Single call with percpu=True — blocks 1s, returns per-logical-core utilization
@@ -277,7 +333,7 @@ def collect_cpu():
         except Exception:
             pass
 
-        return {
+        result = {
             'model': model,
             'physical_cores': cpu_count_phys,
             'logical_cores': cpu_count_log,
@@ -289,8 +345,17 @@ def collect_cpu():
             'freq': cpu_freq,                                   # ← Existing aggregate freq (backward compatible)
             'freq_per_core': cpu_freq_per_core,                 # ← NEW: list of ints (current MHz) per logical core
         }
+        _log_collection_complete(
+            'cpu', 'CPU collection', started_at,
+            model=model,
+            physical_cores=cpu_count_phys,
+            logical_cores=cpu_count_log,
+            utilization_pct=round(cpu_percent, 1),
+            temperature_c=round(temp_c, 1) if temp_c is not None else None,
+        )
+        return result
     except Exception as e:
-        logging.getLogger('cpu').warning('CPU collection failed: %s', e)
+        logging.getLogger('cpu').warning('CPU collection failed: %s duration_ms=%d', e, _duration_ms(started_at))
         return {}
 
 
@@ -400,6 +465,7 @@ def collect_power(cpu_metrics, gpu_metrics):
         dict with cpu_power_w, gpu_power_w, other_power_w, total_power_w (all AC),
         and metadata about measurement source.
     """
+    started_at = time.monotonic()
     try:
         import psutil
 
@@ -446,7 +512,7 @@ def collect_power(cpu_metrics, gpu_metrics):
         total_dc = gpu_power_w + cpu_power_w + other_power_w
         total_power_w = round(total_dc / PSU_EFFICIENCY, 1)
 
-        return {
+        result = {
             'cpu_power_w': round(cpu_power_w, 1),
             'cpu_power_source': cpu_power_source,
             'gpu_power_w': round(gpu_power_w, 1),
@@ -457,18 +523,29 @@ def collect_power(cpu_metrics, gpu_metrics):
                 if gpu_power_w > 0 else None
             ),
         }
+        _log_collection_complete(
+            'power', 'Power calculation', started_at,
+            cpu_source=cpu_power_source,
+            cpu_power_w=result['cpu_power_w'],
+            gpu_power_w=result['gpu_power_w'],
+            gpu_power_readings=f'{len(gpu_power_values)}/{len(gpu_metrics or [])}',
+            other_power_w=other_power_w,
+            total_ac_power_w=total_power_w,
+        )
+        return result
     except Exception as e:
-        logging.getLogger('power').warning('Power collection failed: %s', e)
+        logging.getLogger('power').warning('Power collection failed: %s duration_ms=%d', e, _duration_ms(started_at))
         return {}
 
 
 def collect_memory():
     """Collect all memory metrics: total, used, free, cached, swap."""
+    started_at = time.monotonic()
     try:
         import psutil
         vm = psutil.virtual_memory()
         swap = psutil.swap_memory()
-        return {
+        result = {
             'total_bytes': vm.total,
             'used_bytes': vm.used,
             'free_bytes': vm.available,
@@ -476,27 +553,54 @@ def collect_memory():
             'swap_used_bytes': swap.used,
             'swap_total_bytes': swap.total,
         }
+        mb = 1024 * 1024
+        _log_collection_complete(
+            'memory', 'Memory collection', started_at,
+            total_mb=round(vm.total / mb),
+            used_mb=round(vm.used / mb),
+            available_mb=round(vm.available / mb),
+            swap_used_mb=round(swap.used / mb),
+        )
+        return result
     except Exception as e:
-        logging.getLogger('memory').warning('Memory collection failed: %s', e)
+        logging.getLogger('memory').warning('Memory collection failed: %s duration_ms=%d', e, _duration_ms(started_at))
         return {}
 
 
 def collect_motherboard():
-    """Collect motherboard info."""
+    """Collect motherboard manufacturer, model and BIOS version."""
+    started_at = time.monotonic()
     result = {}
-    try:
-        for field, path in [
-            ('manufacturer', '/sys/class/dmi/id/board_vendor'),
-            ('model', '/sys/class/dmi/id/board_name'),
-            ('bios_version', '/sys/class/dmi/id/bios_version'),
-        ]:
-            try:
-                result[field] = Path(path).read_text().strip()
-            except Exception:
-                result[field] = 'unknown'
-    except Exception:
-        pass
+
+    for field, path in (
+        ('manufacturer', '/sys/class/dmi/id/board_vendor'),
+        ('model', '/sys/class/dmi/id/board_name'),
+        ('bios_version', '/sys/class/dmi/id/bios_version'),
+    ):
+        try:
+            value = Path(path).read_text(encoding='utf-8').strip()
+            result[field] = value or 'unknown'
+        except Exception as e:
+            result[field] = 'unknown'
+            logging.getLogger('motherboard').debug(
+                'Motherboard field unavailable: field=%s error=%s', field, e
+            )
+
+    missing = [key for key, value in result.items() if value == 'unknown']
+    if missing:
+        logging.getLogger('motherboard').warning(
+            'Motherboard information partially available: missing_fields=%s',
+            ','.join(missing),
+        )
+
+    _log_collection_complete(
+        'motherboard', 'Motherboard collection', started_at,
+        manufacturer=result.get('manufacturer'),
+        model=result.get('model'),
+        bios_version=result.get('bios_version'),
+    )
     return result
+
 
 
 def _get_disk_io_counters():
@@ -606,6 +710,7 @@ def collect_storage():
     All partitions on the same physical disk share the same I/O counters.
     Counters are cumulative; deltas are computed server-side during ingest.
     """
+    started_at = time.monotonic()
     try:
         import psutil
         disks = []
@@ -691,16 +796,59 @@ def collect_storage():
                     except Exception:
                         pass
                 disks.append(disk)
-            except PermissionError:
+            except PermissionError as e:
+                logging.getLogger('storage').debug(
+                    'Storage partition skipped due to permission error: device=%s mountpoint=%s error=%s',
+                    part.device, part.mountpoint, e,
+                )
                 continue
+
+        # A mounted partition is a payload row, but hardware logging is grouped
+        # by its parent physical device to avoid duplicate disk-success messages.
+        physical_disks = {}
+        for disk in disks:
+            whole_disk = _disk_to_whole_disk(disk.get('device', ''))
+            summary = physical_disks.setdefault(whole_disk, {
+                'model': disk.get('model'),
+                'vendor': disk.get('vendor'),
+                'temp_c': disk.get('temp_c'),
+                'partitions': 0,
+            })
+            summary['partitions'] += 1
+            if summary.get('temp_c') is None and disk.get('temp_c') is not None:
+                summary['temp_c'] = disk['temp_c']
+            if summary.get('model') in (None, '') and disk.get('model'):
+                summary['model'] = disk['model']
+            if summary.get('vendor') in (None, '') and disk.get('vendor'):
+                summary['vendor'] = disk['vendor']
+
+        for device, summary in sorted(physical_disks.items()):
+            logging.getLogger('storage').info(
+                'Physical disk collected: device=%s model=%s vendor=%s partitions=%d temperature_c=%s',
+                device,
+                _log_value(summary.get('model')),
+                _log_value(summary.get('vendor')),
+                summary['partitions'],
+                _log_value(summary.get('temp_c')),
+            )
+
+        _log_collection_complete(
+            'storage', 'Storage collection', started_at,
+            physical_disks=len(physical_disks),
+            partitions=len(disks),
+            io_devices=len(disk_io),
+        )
         return disks
     except Exception as e:
-        logging.getLogger('storage').warning('Storage collection failed: %s', e)
+        logging.getLogger('storage').warning(
+            'Storage collection failed: %s duration_ms=%d', e, _duration_ms(started_at)
+        )
         return []
 
 
 def collect_network():
     """Collect all network metrics per interface."""
+    started_at = time.monotonic()
     try:
         import psutil
         interfaces = []
@@ -735,9 +883,23 @@ def collect_network():
             except Exception:
                 pass
             interfaces.append(entry)
+            logging.getLogger('network').info(
+                'Network interface collected: name=%s ipv4=%s link_speed_mbps=%s rx_errors=%s tx_errors=%s',
+                iface,
+                entry.get('ipv4', 'N/A'),
+                entry.get('link_speed_mbps', 'N/A'),
+                entry.get('rx_errors', 0),
+                entry.get('tx_errors', 0),
+            )
+        _log_collection_complete(
+            'network', 'Network collection', started_at,
+            interfaces=len(interfaces),
+        )
         return interfaces
     except Exception as e:
-        logging.getLogger('network').warning('Network collection failed: %s', e)
+        logging.getLogger('network').warning(
+            'Network collection failed: %s duration_ms=%d', e, _duration_ms(started_at)
+        )
         return []
 
 
@@ -1192,7 +1354,13 @@ def _gpu_count_worker(conn):
 
 
 def _gpu_metrics_worker(index, conn):
-    """Collect one GPU and return a serializable dictionary to the parent."""
+    """Collect one GPU and return a serializable dictionary to the parent.
+
+    GPU workers inherit the parent's logging handlers when using fork. Disable
+    child-side logging so parallel workers never write concurrently to the same
+    rotating log file. The parent records each returned success or failure.
+    """
+    logging.disable(logging.CRITICAL)
     success = False
     result = None
     try:
@@ -1310,8 +1478,9 @@ def _run_isolated_gpu_worker(target, args, timeout_s, description):
 def _collect_gpu_metrics_parallel(device_indices, timeout_s):
     """Collect GPUs concurrently, each in its own killable process.
 
-    All workers share one wall-clock timeout. A blocked GPU therefore cannot
-    consume a separate timeout period for every other GPU.
+    All workers share one wall-clock deadline. Ready connections are consumed
+    as soon as they complete, so one slow GPU does not delay reporting another
+    GPU's actual completion time.
     """
     worker_logger = logging.getLogger('gpu')
     ctx = _get_gpu_multiprocessing_context()
@@ -1337,6 +1506,7 @@ def _collect_gpu_metrics_parallel(device_indices, timeout_s):
                     'index': index,
                     'process': process,
                     'parent_conn': parent_conn,
+                    'started_at': time.monotonic(),
                 })
                 parent_conn = None
                 process = None
@@ -1352,20 +1522,19 @@ def _collect_gpu_metrics_parallel(device_indices, timeout_s):
                     _stop_worker(process, f'GPU {index}')
 
         deadline = time.monotonic() + timeout_s
+        pending = {item['parent_conn']: item for item in workers}
 
-        for item in workers:
-            index = item['index']
-            conn = item['parent_conn']
+        while pending:
             remaining = max(0.0, deadline - time.monotonic())
+            ready_connections = wait_for_connections(
+                list(pending.keys()), timeout=remaining
+            )
+            if not ready_connections:
+                break
 
-            try:
-                if not conn.poll(remaining):
-                    worker_logger.error(
-                        'GPU %d collection timed out after %.1fs',
-                        index, timeout_s,
-                    )
-                    continue
-
+            for conn in ready_connections:
+                item = pending.pop(conn)
+                index = item['index']
                 try:
                     success, result = conn.recv()
                 except EOFError:
@@ -1373,18 +1542,39 @@ def _collect_gpu_metrics_parallel(device_indices, timeout_s):
                         'GPU %d worker exited without returning a result', index
                     )
                     continue
+                except (OSError, EOFError) as e:
+                    worker_logger.warning(
+                        'GPU %d worker communication failed: %s', index, e
+                    )
+                    continue
 
                 if success and isinstance(result, dict):
                     results[index] = result
+                    worker_logger.info(
+                        'GPU %d collection completed: model=%s uuid=%s pci_bus_id=%s '
+                        'temperature_c=%s fan_pct=%s power_w=%s power_limit_w=%s '
+                        'gpu_util_pct=%s memory_util_pct=%s duration_ms=%d',
+                        index,
+                        _log_value(result.get('model')),
+                        _log_value(result.get('uuid')),
+                        _log_value(result.get('pci_bus_id')),
+                        _log_value(result.get('temp_c')),
+                        _log_value(result.get('fan_speed_pct')),
+                        _log_value(result.get('power_draw_w')),
+                        _log_value(result.get('power_limit_w')),
+                        _log_value(result.get('gpu_util_pct')),
+                        _log_value(result.get('mem_controller_util_pct')),
+                        _duration_ms(item['started_at']),
+                    )
                 else:
                     worker_logger.warning(
                         'GPU %d collection failed: %s', index, result
                     )
 
-            except (OSError, EOFError) as e:
-                worker_logger.warning(
-                    'GPU %d worker communication failed: %s', index, e
-                )
+        for conn, item in pending.items():
+            worker_logger.error(
+                'GPU %d collection timed out after %.1fs; worker will be terminated', item['index'], timeout_s
+            )
 
         return [results[index] for index in sorted(results)]
 
@@ -1405,6 +1595,7 @@ def collect_gpus(config=None):
     after the shared GPU-worker deadline. The parent agent remains available
     to collect and upload CPU, memory, storage, network and Docker telemetry.
     """
+    started_at = time.monotonic()
     config = config or {}
     logger = logging.getLogger('gpu')
 
@@ -1422,6 +1613,7 @@ def collect_gpus(config=None):
         discovery_timeout_s = 3.0
         collection_timeout_s = 6.0
 
+    discovery_started_at = time.monotonic()
     success, device_count = _run_isolated_gpu_worker(
         _gpu_count_worker,
         (),
@@ -1431,16 +1623,29 @@ def collect_gpus(config=None):
 
     if not success:
         logger.warning('GPU enumeration unavailable; skipping GPU telemetry')
+        _log_collection_complete(
+            'gpu', 'GPU collection', started_at,
+            detected=0, collected=0, failed='enumeration_unavailable',
+        )
         return []
 
     try:
         device_count = int(device_count)
     except (TypeError, ValueError):
         logger.warning('GPU enumeration returned an invalid device count')
+        _log_collection_complete(
+            'gpu', 'GPU collection', started_at,
+            detected='unknown', collected=0, failed='invalid_device_count',
+        )
         return []
 
+    logger.info(
+        'GPU enumeration completed: detected=%d duration_ms=%d',
+        device_count, _duration_ms(discovery_started_at),
+    )
+
     if device_count <= 0:
-        logger.info('NVML reported no GPUs')
+        logger.info('GPU collection completed: detected=0 collected=0 failed=0 duration_ms=%d', _duration_ms(started_at))
         return []
 
     device_indices = range(device_count)
@@ -1449,12 +1654,19 @@ def collect_gpus(config=None):
         collection_timeout_s,
     )
 
-    if len(gpus) != device_count:
+    failed_count = device_count - len(gpus)
+    if failed_count:
         logger.warning(
-            'Collected metrics from %d of %d detected GPUs',
-            len(gpus), device_count,
+            'Collected metrics from %d of %d detected GPUs: failed=%d',
+            len(gpus), device_count, failed_count,
         )
 
+    _log_collection_complete(
+        'gpu', 'GPU collection', started_at,
+        detected=device_count,
+        collected=len(gpus),
+        failed=failed_count,
+    )
     return gpus
 
 def collect_gpu_processes():
@@ -1466,12 +1678,17 @@ def collect_gpu_processes():
     Returns list of dicts:
         [{gpu_index, pid, type, name, gpu_mem_mb}]
     """
+    started_at = time.monotonic()
     processes = []
     try:
         out = subprocess.run(
             ['nvidia-smi'], capture_output=True, text=True, timeout=10
         )
         if out.returncode != 0:
+            logging.getLogger('gpu_processes').warning(
+                'nvidia-smi process query failed: exit_code=%d stderr=%s duration_ms=%d',
+                out.returncode, out.stderr.strip()[:200], _duration_ms(started_at),
+            )
             return processes
 
         in_processes = False
@@ -1526,7 +1743,17 @@ def collect_gpu_processes():
             except (ValueError, IndexError):
                 continue
     except Exception as e:
-        logging.getLogger('gpu_processes').warning('GPU process collection failed: %s', e)
+        logging.getLogger('gpu_processes').warning(
+            'GPU process collection failed: %s duration_ms=%d', e, _duration_ms(started_at)
+        )
+        return processes
+
+    gpu_indices = {process['gpu_index'] for process in processes}
+    _log_collection_complete(
+        'gpu_processes', 'GPU process collection', started_at,
+        processes=len(processes),
+        gpus_with_processes=len(gpu_indices),
+    )
     return processes
 
 
@@ -1539,11 +1766,15 @@ def collect_docker_inspect(containers, docker_prefix):
     import json
     import os
 
+    started_at = time.monotonic()
+    docker_logger = logging.getLogger('docker')
     running = [c for c in containers if c.get('status') == 'running']
     if not running:
+        docker_logger.info('Docker inspection skipped: running_containers=0')
         return containers
 
     for container in running:
+        container_started_at = time.monotonic()
         cid = container['container_id']
         try:
             # docker inspect <id>
@@ -1711,6 +1942,7 @@ def collect_docker_inspect(containers, docker_prefix):
             # --- LOG COLLECTION ---
             log_config = data.get('HostConfig', {}).get('LogConfig', {})
             log_collected = False
+            logs_source = None
             
             # Primary: read LogPath directly (fast, no subprocess)
             if log_config.get('Type') == 'json-file':
@@ -1731,6 +1963,7 @@ def collect_docker_inspect(containers, docker_prefix):
                         if lines:
                             container['logs'] = lines
                             log_collected = True
+                            logs_source = 'json-file'
                         else:
                             logging.getLogger('docker').debug('Log file exists but empty: %s', log_path)
                     except (OSError, PermissionError) as e:
@@ -1752,6 +1985,7 @@ def collect_docker_inspect(containers, docker_prefix):
                         if lines:
                             container['logs'] = lines
                             log_collected = True
+                            logs_source = 'docker-cli'
                         else:
                             logging.getLogger('docker').debug('docker logs returned empty output for %s', cid)
                     else:
@@ -1761,11 +1995,38 @@ def collect_docker_inspect(containers, docker_prefix):
                 except Exception as e:
                     logging.getLogger('docker').warning('docker logs fallback failed for %s: %s', cid, e)
 
+            docker_logger.debug(
+                'Docker container inspection completed: container=%s manifest_fields=%d',
+                cid, len(manifest),
+            )
+            docker_logger.debug(
+                'Docker container enrichment duration: container=%s duration_ms=%d',
+                cid, _duration_ms(container_started_at),
+            )
+            if log_collected:
+                docker_logger.debug(
+                    'Docker container logs collected: container=%s lines=%d source=%s',
+                    cid, len(container.get('logs', [])), logs_source or 'unknown',
+                )
+
         except subprocess.TimeoutExpired:
             logging.getLogger('docker').warning('inspect %s timed out', cid)
         except Exception as e:
             logging.getLogger('docker').debug('inspect %s error: %s', cid, e)
 
+    inspected = sum(1 for container in running if 'manifest' in container)
+    logs_collected = sum(1 for container in running if container.get('logs'))
+    inspection_failed = len(running) - inspected
+    if inspection_failed:
+        docker_logger.warning(
+            'Docker inspection partially completed: inspected=%d failed=%d running=%d',
+            inspected, inspection_failed, len(running),
+        )
+    _log_collection_complete(
+        'docker', 'Docker inspection', started_at,
+        running=len(running), inspected=inspected,
+        failed=inspection_failed, logs_collected=logs_collected,
+    )
     return containers
 
 
@@ -1780,6 +2041,8 @@ def collect_docker():
     For each container, collects: container_id, name, image, status, created, status_text.
     Running containers additionally get: manifest (inspect data) and logs (tail).
     """
+    started_at = time.monotonic()
+    docker_logger = logging.getLogger('docker')
     containers = []
 
     # Try docker access methods: direct first, then sudo
@@ -1797,6 +2060,10 @@ def collect_docker():
             )
             if test.returncode == 0:
                 docker_prefix = prefix
+                access_method = 'sudo' if prefix[0] == 'sudo' else 'direct'
+                docker_logger.info(
+                    'Docker connection established: access_method=%s', access_method
+                )
                 break
         except (FileNotFoundError, OSError):
             # Docker binary not found or not accessible — try next method
@@ -1805,7 +2072,8 @@ def collect_docker():
     if docker_prefix is None:
         logging.getLogger('docker').warning(
             'Docker collection failed: cannot access docker CLI '
-            '(tried direct and sudo). Check docker group membership or sudoers config.'
+            '(tried direct and sudo). Check docker group membership or sudoers config. duration_ms=%d',
+            _duration_ms(started_at),
         )
         return []
 
@@ -1822,10 +2090,20 @@ def collect_docker():
                 'docker ps failed (exit %d): %s',
                 result.returncode, result.stderr.strip()[:200]
             )
+            docker_logger.warning(
+                'Docker container discovery failed: duration_ms=%d', _duration_ms(started_at)
+            )
             return []
 
-        lines = [l for l in result.stdout.strip().split('\n') if l]
+        lines = [line for line in result.stdout.strip().split('\n') if line]
         if not lines:
+            docker_logger.info(
+                'Docker container discovery completed: total=0 running=0 exited=0 restarting=0'
+            )
+            _log_collection_complete(
+                'docker', 'Docker collection', started_at,
+                total=0, running=0, inspected=0, logs_collected=0,
+            )
             return []
 
         for line in lines:
@@ -1849,19 +2127,38 @@ def collect_docker():
                 'status_text': status_str.strip(),
             })
 
-        # Enrich running containers with inspect data and logs
-        containers = collect_docker_inspect(containers, docker_prefix)
+        running_count = sum(1 for container in containers if container['status'] == 'running')
+        exited_count = sum(1 for container in containers if container['status'] == 'exited')
+        restarting_count = sum(1 for container in containers if container['status'] == 'restarting')
+        docker_logger.info(
+            'Docker container discovery completed: total=%d running=%d exited=%d restarting=%d',
+            len(containers), running_count, exited_count, restarting_count,
+        )
 
+        # Enrich running containers with inspect data and logs.
+        containers = collect_docker_inspect(containers, docker_prefix)
+        inspected_count = sum(1 for container in containers if 'manifest' in container)
+        logs_count = sum(1 for container in containers if container.get('logs'))
+        _log_collection_complete(
+            'docker', 'Docker collection', started_at,
+            total=len(containers),
+            running=running_count,
+            exited=exited_count,
+            restarting=restarting_count,
+            inspected=inspected_count,
+            inspect_failed=running_count - inspected_count,
+            logs_collected=logs_count,
+        )
         return containers
 
     except subprocess.TimeoutExpired:
-        logging.getLogger('docker').warning('Docker collection timed out')
+        logging.getLogger('docker').warning('Docker collection timed out: duration_ms=%d', _duration_ms(started_at))
         return []
     except FileNotFoundError:
-        logging.getLogger('docker').warning('docker CLI not found')
+        logging.getLogger('docker').warning('docker CLI not found: duration_ms=%d', _duration_ms(started_at))
         return []
     except Exception as e:
-        logging.getLogger('docker').warning('Docker collection failed: %s', e)
+        logging.getLogger('docker').warning('Docker collection failed: %s duration_ms=%d', e, _duration_ms(started_at))
         return []
 
 
@@ -1874,6 +2171,7 @@ def collect_top_processes(limit=20):
 
     Works on both Linux and Windows.
     """
+    started_at = time.monotonic()
     try:
         import psutil
         import time
@@ -1931,44 +2229,82 @@ def collect_top_processes(limit=20):
 
         by_cpu = sorted(procs, key=lambda x: x['cpu_pct'], reverse=True)[:limit]
         by_mem = sorted(procs, key=lambda x: x['mem_pct'], reverse=True)[:limit]
-        return {'by_cpu': by_cpu, 'by_mem': by_mem, 'total_count': len(procs)}
+        result = {'by_cpu': by_cpu, 'by_mem': by_mem, 'total_count': len(procs)}
+        _log_collection_complete(
+            'processes', 'Process collection', started_at,
+            total_processes=len(procs),
+            top_cpu=len(by_cpu),
+            top_memory=len(by_mem),
+        )
+        return result
     except Exception as e:
-        logging.getLogger('processes').warning('Process collection failed: %s', e)
+        logging.getLogger('processes').warning(
+            'Process collection failed: %s duration_ms=%d', e, _duration_ms(started_at)
+        )
         return None
 
 
 def collect_software():
-    """Collect software/OS info."""
+    """Collect OS, kernel, uptime, NVIDIA driver and Docker version."""
+    started_at = time.monotonic()
     result = {
         'hostname': platform.node(),
         'os_distro': ' '.join(platform.dist()) if hasattr(platform, 'dist') else platform.platform(),
         'kernel': platform.release(),
     }
+
     try:
         import psutil
         result['uptime_s'] = int(time.time() - psutil.boot_time())
-    except Exception:
-        pass
-    # NVIDIA driver
+    except Exception as e:
+        logging.getLogger('software').debug('System uptime unavailable: %s', e)
+
+    # NVIDIA driver version is optional: some hosts may have no working nvidia-smi.
     try:
-        out = subprocess.run(['nvidia-smi', '--query-gpu=driver_version', '--format=csv,noheader'],
-                           capture_output=True, text=True, timeout=5)
-        if out.returncode == 0:
+        out = subprocess.run(
+            ['nvidia-smi', '--query-gpu=driver_version', '--format=csv,noheader'],
+            capture_output=True, text=True, timeout=5,
+        )
+        if out.returncode == 0 and out.stdout.strip():
             result['nvidia_driver'] = out.stdout.strip().split('\n')[0]
-    except Exception:
-        pass
-    # Docker version
+        else:
+            logging.getLogger('software').debug(
+                'NVIDIA driver version query unavailable: exit_code=%d stderr=%s',
+                out.returncode, out.stderr.strip()[:200],
+            )
+    except Exception as e:
+        logging.getLogger('software').debug('NVIDIA driver version query failed: %s', e)
+
+    # Docker version is optional and must not affect core telemetry.
     try:
-        out = subprocess.run(['docker', 'version', '--format', '{{.Server.Version}}'],
-                           capture_output=True, text=True, timeout=5)
-        if out.returncode == 0:
+        out = subprocess.run(
+            ['docker', 'version', '--format', '{{.Server.Version}}'],
+            capture_output=True, text=True, timeout=5,
+        )
+        if out.returncode == 0 and out.stdout.strip():
             result['docker_version'] = out.stdout.strip()
-    except Exception:
-        pass
+        else:
+            logging.getLogger('software').debug(
+                'Docker version query unavailable: exit_code=%d stderr=%s',
+                out.returncode, out.stderr.strip()[:200],
+            )
+    except Exception as e:
+        logging.getLogger('software').debug('Docker version query failed: %s', e)
+
+    _log_collection_complete(
+        'software', 'Software collection', started_at,
+        hostname=result.get('hostname'),
+        kernel=result.get('kernel'),
+        nvidia_driver=result.get('nvidia_driver'),
+        docker_version=result.get('docker_version'),
+        uptime_s=result.get('uptime_s'),
+    )
     return result
+
     
 def collect_errors():
     """Collect recent system errors from journalctl."""
+    started_at = time.monotonic()
     errors = []
     
     # Explicit list of journalctl UI artifacts to ignore. It must be tuple(), not list[]. 
@@ -1998,44 +2334,56 @@ def collect_errors():
                     'timestamp': line[:24] if len(line) > 24 else '',
                 })
     except Exception as e:
-        logging.getLogger('errors').warning('Error collection failed: %s', e)
+        logging.getLogger('errors').warning(
+            'Error collection failed: %s duration_ms=%d', e, _duration_ms(started_at)
+        )
+        return errors
+
+    _log_collection_complete(
+        'errors', 'System error collection', started_at,
+        journal_entries=len(errors),
+    )
     return errors
 
 
 # ── Payload & Transport ─────────────────────────────────────────────────────
 
 def build_payload(config):
-    """Build the telemetry payload.
-
-    Payload structure (no duplication):
-    - metrics: all time-series data (cpu, memory, storage, network, gpu, docker).
-              Each collector returns both static identifiers (model, uuid, capacity)
-              and dynamic values (utilization, temp, usage). This ensures complete
-              data for per-minute historical tracking.
-    - motherboard: static hardware info
-    - software: OS-level info (hostname, kernel, driver versions)
-    - errors: recent system errors
-    """
+    """Collect all telemetry and assemble the unchanged ingest payload schema."""
+    started_at = time.monotonic()
     now = datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')
-    
-    # Collect metrics first so we can compute has_active_job
+    collection_logger = logging.getLogger('collection')
+    collection_logger.info('Starting telemetry collection stages')
+
+    # Collect these first because they determine has_active_job.
     gpu_processes = collect_gpu_processes()
     docker_containers = collect_docker()
-    
-    # Compute has_active_job: True if any GPU process OR any running Docker container
     has_active_job = bool(gpu_processes) or any(
-        c.get('status') == 'running' for c in docker_containers
+        container.get('status') == 'running' for container in docker_containers
     )
-    
+
+    # Hardware and operating-system metrics.
+    cpu = collect_cpu()
+    memory = collect_memory()
+    storage = collect_storage()
+    network = collect_network()
+    gpus = collect_gpus(config)
+    top_processes = collect_top_processes()
+
+    motherboard = collect_motherboard()
+    software = collect_software()
+    errors = collect_errors()
+    power = collect_power(cpu, gpus)
+
     metrics = {
-        'cpu': collect_cpu(),
-        'memory': collect_memory(),
-        'storage': collect_storage(),
-        'network': collect_network(),
-        'gpus': collect_gpus(config),
+        'cpu': cpu,
+        'memory': memory,
+        'storage': storage,
+        'network': network,
+        'gpus': gpus,
         'gpu_processes': gpu_processes,
         'docker_containers': docker_containers,
-        'top_processes': collect_top_processes(),
+        'top_processes': top_processes,
     }
 
     payload = {
@@ -2045,21 +2393,39 @@ def build_payload(config):
         'agent_version': __version__,
         'timestamp': now,
         'metrics': metrics,
-        'motherboard': collect_motherboard(),
-        'software': collect_software(),
-        'errors': collect_errors(),
-        'power': collect_power(metrics['cpu'], metrics['gpus']),
+        'motherboard': motherboard,
+        'software': software,
+        'errors': errors,
+        'power': power,
         'has_active_job': has_active_job,
     }
 
+    storage_physical_devices = {
+        _disk_to_whole_disk(disk.get('device', '')) for disk in storage
+        if disk.get('device')
+    }
+    collection_logger.info(
+        'Payload construction completed: cpu=%s memory=%s physical_disks=%d '
+        'disk_partitions=%d network_interfaces=%d gpus=%d gpu_processes=%d '
+        'docker_containers=%d top_processes=%s journal_entries=%d has_active_job=%s duration_ms=%d',
+        'ok' if cpu else 'unavailable',
+        'ok' if memory else 'unavailable',
+        len(storage_physical_devices),
+        len(storage),
+        len(network),
+        len(gpus),
+        len(gpu_processes),
+        len(docker_containers),
+        top_processes.get('total_count', 'unavailable') if isinstance(top_processes, dict) else 'unavailable',
+        len(errors),
+        str(has_active_job).lower(),
+        _duration_ms(started_at),
+    )
     return payload
 
 
 def send_payload(config, payload):
-    """Send payload to server with retry logic."""
-    import time
-    import random
-
+    """Send telemetry to the server with bounded HTTP timeouts and retries."""
     data = json.dumps(payload, default=str).encode('utf-8')
     headers = {
         'Content-Type': 'application/json',
@@ -2068,28 +2434,46 @@ def send_payload(config, payload):
         'User-Agent': f'rig-monitor-agent/{__version__}',
     }
 
-    max_retries = config.get('retry_attempts', 3)
+    transport_logger = logging.getLogger('transport')
+    max_retries = max(1, int(config.get('retry_attempts', 3)))
     timeout = (3.0, 10.0)
+    endpoint = f"{config['server_endpoint'].rstrip('/')}/api/v1/ingest/"
 
     for attempt in range(max_retries):
+        attempt_started_at = time.monotonic()
+        transport_logger.info(
+            'Telemetry upload started: attempt=%d/%d payload_size_bytes=%d',
+            attempt + 1, max_retries, len(data),
+        )
         try:
             resp = requests.post(
-                f"{config['server_endpoint']}/api/v1/ingest/",
+                endpoint,
                 data=data,
                 headers=headers,
                 timeout=timeout,
             )
-            logging.getLogger('transport').info(
-                'Ingest response: %d %s', resp.status_code, resp.text[:100]
+            response_data = resp.json() if resp.content else {}
+            transport_logger.info(
+                'Ingest response received: status_code=%d response_status=%s duration_ms=%d',
+                resp.status_code,
+                response_data.get('status', 'N/A') if isinstance(response_data, dict) else 'non_json',
+                _duration_ms(attempt_started_at),
             )
-            return resp.status_code, resp.json() if resp.content else {}
+            return resp.status_code, response_data
         except requests.exceptions.RequestException as e:
-            logging.getLogger('transport').warning('Attempt %d failed: %s', attempt + 1, e)
+            transport_logger.warning(
+                'Telemetry upload attempt failed: attempt=%d/%d error=%s duration_ms=%d',
+                attempt + 1, max_retries, e, _duration_ms(attempt_started_at),
+            )
             if attempt < max_retries - 1:
                 delay = (2 ** attempt) + random.uniform(0, 0.4)
+                transport_logger.info(
+                    'Telemetry upload retry scheduled: next_attempt=%d delay_seconds=%.2f',
+                    attempt + 2, delay,
+                )
                 time.sleep(delay)
 
-    logging.getLogger('transport').error('All %d attempts failed', max_retries)
+    transport_logger.error('Telemetry upload failed: all_attempts=%d', max_retries)
     return None, {}
 
 
@@ -2147,45 +2531,76 @@ def timeout_handler(signum, frame):
 
 
 def main():
-    # Load config first (needed for bootstrap and logging)
+    """Run one monitoring cycle and upload the collected telemetry."""
     config = load_config()
-    
-    # Setup logging early so bootstrap can log
     setup_logging(debug=config.get('debug_mode', False))
-    # Module-level logger is now configured
-    
-    # Bootstrap check_update.py migration (runs before jitter/collection)
+
+    logger.info(
+        'Agent initialized: version=%s schema_version=%s rig_uuid=%s hostname=%s',
+        __version__, __schema_version__, config['rig_uuid'], platform.node(),
+    )
+
+    # Bootstrap migration is deliberately non-fatal.
     bootstrap_check_update(config)
-    
-    # Random jitter to spread load across the reporting interval
-    # Without this, all rigs send at the same second (cron :00)
-    # causing thundering herd problem with hundreds of rigs
+
+    # Spread requests across rigs to reduce synchronized ingest bursts.
     jitter_s = random.uniform(0, 25)
+    logger.debug('Applying reporting jitter: delay_seconds=%.2f', jitter_s)
     time.sleep(jitter_s)
 
-    # Hard timeout — 30s allows collection + retries while leaving
-    # margin for jitter (25s max) within the 60s cron interval
-    timeout_s = config.get('collection_timeout_s', 30)
+    timeout_s = int(config.get('collection_timeout_s', 30))
+    logger.info(
+        'Collection configuration: gpu_discovery_timeout_s=%s gpu_collection_timeout_s=%s '
+        'collection_timeout_s=%d retry_attempts=%s',
+        config.get('gpu_discovery_timeout_s', 3.0),
+        config.get('gpu_collection_timeout_s', 6.0),
+        timeout_s,
+        config.get('retry_attempts', 3),
+    )
+
     signal.signal(signal.SIGALRM, timeout_handler)
     signal.alarm(timeout_s)
+    cycle_started_at = time.monotonic()
+    collection_completed = False
+    upload_accepted = False
+    payload_saved = False
 
     try:
-        logger.info('Starting collection for rig %s', config['rig_uuid'])
+        logger.info('Starting telemetry cycle: rig_uuid=%s', config['rig_uuid'])
         payload = build_payload(config)
-        log_payload(payload)
+        collection_completed = True
+
+        payload_saved = log_payload(payload)
         status_code, response = send_payload(config, payload)
+
         if status_code in (200, 202):
-            logger.info('Payload accepted: %s', response.get('status', 'unknown'))
+            upload_accepted = True
+            logger.info(
+                'Payload accepted: status_code=%d server_status=%s',
+                status_code,
+                response.get('status', 'unknown') if isinstance(response, dict) else 'unknown',
+            )
         else:
-            logger.error('Payload rejected: %s %s', status_code, response)
+            logger.error(
+                'Payload rejected or not delivered: status_code=%s response=%s',
+                status_code, response,
+            )
+
     except TimeoutError:
-        logger.error('Collection timed out after %ds', timeout_s)
+        logger.error('Agent cycle timed out: timeout_s=%d', timeout_s)
         sys.exit(1)
     except Exception as e:
-        logger.exception('Unexpected error: %s', e)
+        logger.exception('Unexpected agent cycle error: %s', e)
         sys.exit(1)
     finally:
         signal.alarm(0)
+        logger.info(
+            'Agent cycle completed: collection=%s payload_saved=%s upload=%s total_duration_ms=%d',
+            'assembled' if collection_completed else 'failed',
+            str(payload_saved).lower(),
+            'accepted' if upload_accepted else 'not_accepted',
+            _duration_ms(cycle_started_at),
+        )
 
 
 if __name__ == '__main__':

@@ -46,7 +46,7 @@ from pathlib import Path
 import yaml
 import requests
 
-__version__ = '1.17.14'
+__version__ = '1.17.15'
 __schema_version__ = '1.22'
 
 _GPU_COUNT_UNSET = object()
@@ -1365,8 +1365,16 @@ def _signal_worker(process, sig):
             )
 
     try:
-        process.send_signal(sig)
-    except (OSError, ValueError, AssertionError):
+        # multiprocessing.Process does not expose send_signal(). Use its
+        # supported direct-PID methods when the private process group is not
+        # available yet (for example, if the timeout happens before setsid()).
+        if sig == signal.SIGTERM:
+            process.terminate()
+        elif sig == signal.SIGKILL:
+            process.kill()
+        else:
+            os.kill(process.pid, sig)
+    except (OSError, ValueError, AssertionError, AttributeError):
         pass
 
 
@@ -1516,6 +1524,30 @@ def _stop_worker(process, description, force=False):
                 'parent will not wait further',
                 description,
             )
+
+            # multiprocessing registers every started Process in its private
+            # child set. Its interpreter-exit handler unconditionally joins
+            # every registered child, including daemon processes. A worker
+            # stuck in an uninterruptible kernel sleep can therefore make
+            # Python hang at shutdown even though this watchdog correctly
+            # stopped waiting for it above. SIGKILL has already been sent by
+            # the cleanup paths; detach an unreaped worker so multiprocessing
+            # does not perform an unbounded join during interpreter shutdown.
+            # The orphaned task will be re-parented and reaped by the system
+            # when the kernel call eventually returns.
+            try:
+                mp.process._children.discard(process)
+                worker_logger.warning(
+                    '%s worker detached from multiprocessing shutdown tracking: pid=%s',
+                    description,
+                    process.pid,
+                )
+            except Exception as detach_error:
+                worker_logger.critical(
+                    'Could not detach unreaped %s worker from multiprocessing shutdown tracking: %s',
+                    description,
+                    detach_error,
+                )
     except (OSError, AssertionError, ValueError) as e:
         worker_logger.debug('Could not fully reap %s: %s', description, e)
 

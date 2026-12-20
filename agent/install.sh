@@ -83,7 +83,7 @@ visudo -c -f /etc/sudoers.d/monitoring-agent
 # Cron job
 cat > "$CRON_FILE" << EOF
 # GPU Rig Monitoring Agent - runs every 60 seconds
-* * * * * $SERVICE_USER flock -n $LOCK_DIR/monitoring-agent.lock $INSTALL_DIR/venv/bin/python $INSTALL_DIR/run.py > $LOG_DIR/cron.log 2>&1
+* * * * * $SERVICE_USER flock -n -o $LOCK_DIR/monitoring-agent.lock $INSTALL_DIR/venv/bin/python $INSTALL_DIR/run.py > $LOG_DIR/cron.log 2>&1
 EOF
 chmod 644 "$CRON_FILE"
 

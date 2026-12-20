@@ -45,7 +45,7 @@ from pathlib import Path
 import yaml
 import requests
 
-__version__ = '1.17.10'
+__version__ = '1.17.11'
 __schema_version__ = '1.22'
 
 # Module-level logger (configured by setup_logging)
@@ -1208,6 +1208,28 @@ def _gpu_metrics_worker(index, conn):
         conn.close()
 
 
+def _get_gpu_multiprocessing_context():
+    """Return the safest multiprocessing context for the Linux GPU agent.
+
+    The agent runs on Linux. Using ``spawn`` makes the child interpreter
+    re-import this script and change to the parent's current working
+    directory. That can fail when the agent was launched from a workspace
+    directory that is no longer accessible to the service/cron user.
+
+    ``fork`` inherits the already-running process environment and does not
+    perform that child-side ``chdir``. It is appropriate here because the
+    agent is a short-lived, single-threaded cron process and NVML is imported
+    and initialized only inside the GPU child processes, never in the parent.
+    """
+    available = mp.get_all_start_methods()
+    if 'fork' in available:
+        return mp.get_context('fork')
+
+    # Defensive fallback for platforms without fork. GPU rigs are expected
+    # to run Linux, so this path is not used on the supported deployment.
+    return mp.get_context('spawn')
+
+
 def _stop_worker(process, description):
     """Reap a worker, forcibly terminating it if it did not exit promptly."""
     if process is None:
@@ -1239,7 +1261,7 @@ def _run_isolated_gpu_worker(target, args, timeout_s, description):
     process = None
 
     try:
-        ctx = mp.get_context('spawn')
+        ctx = _get_gpu_multiprocessing_context()
         parent_conn, child_conn = ctx.Pipe(duplex=False)
         process = ctx.Process(
             target=target,
@@ -1292,7 +1314,7 @@ def _collect_gpu_metrics_parallel(device_indices, timeout_s):
     consume a separate timeout period for every other GPU.
     """
     worker_logger = logging.getLogger('gpu')
-    ctx = mp.get_context('spawn')
+    ctx = _get_gpu_multiprocessing_context()
     workers = []
     results = {}
 

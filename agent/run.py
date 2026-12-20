@@ -46,8 +46,10 @@ from pathlib import Path
 import yaml
 import requests
 
-__version__ = '1.17.13'
+__version__ = '1.17.14'
 __schema_version__ = '1.22'
+
+_GPU_COUNT_UNSET = object()
 
 # Module-level logger (configured by setup_logging)
 logger = logging.getLogger(__name__)
@@ -1326,8 +1328,52 @@ def collect_single_gpu(index):
                 )
 
 
+def _enter_worker_process_group():
+    """Put an isolated worker and its subprocesses in a private process group.
+
+    This is especially important for nvidia-smi: if the CLI blocks in a driver
+    call, the parent can signal the complete worker process group without
+    waiting for subprocess.run() to finish its own cleanup.
+    """
+    if os.name == 'posix':
+        try:
+            os.setsid()
+        except OSError:
+            # The parent still has a direct-process terminate/kill fallback.
+            pass
+
+
+def _signal_worker(process, sig):
+    """Signal a worker process group, falling back to the worker PID."""
+    if process is None or process.pid is None:
+        return
+
+    if os.name == 'posix':
+        try:
+            os.killpg(process.pid, sig)
+            return
+        except ProcessLookupError:
+            pass
+        except PermissionError:
+            logging.getLogger('gpu').warning(
+                'Permission denied signaling worker process group pid=%s',
+                process.pid,
+            )
+        except OSError as e:
+            logging.getLogger('gpu').debug(
+                'Process-group signal failed for pid=%s: %s', process.pid, e
+            )
+
+    try:
+        process.send_signal(sig)
+    except (OSError, ValueError, AssertionError):
+        pass
+
+
 def _gpu_count_worker(conn):
     """Discover the NVML device count in a killable child process."""
+    _enter_worker_process_group()
+    logging.disable(logging.CRITICAL)
     pynvml = None
     initialized = False
     success = False
@@ -1353,6 +1399,38 @@ def _gpu_count_worker(conn):
         conn.close()
 
 
+def _gpu_driver_version_worker(conn):
+    """Read the NVIDIA driver version through NVML in an isolated worker."""
+    _enter_worker_process_group()
+    logging.disable(logging.CRITICAL)
+    pynvml = None
+    initialized = False
+    success = False
+    result = None
+    try:
+        import pynvml
+        pynvml.nvmlInit()
+        initialized = True
+        getter = getattr(pynvml, 'nvmlSystemGetDriverVersion', None)
+        if getter is None:
+            raise RuntimeError('nvmlSystemGetDriverVersion is unavailable')
+        result = _nvml_bytes_to_str(getter())
+        success = bool(result)
+    except BaseException as e:
+        result = repr(e)
+    finally:
+        if initialized:
+            try:
+                pynvml.nvmlShutdown()
+            except Exception:
+                pass
+        try:
+            conn.send((success, result))
+        except Exception:
+            pass
+        conn.close()
+
+
 def _gpu_metrics_worker(index, conn):
     """Collect one GPU and return a serializable dictionary to the parent.
 
@@ -1360,6 +1438,7 @@ def _gpu_metrics_worker(index, conn):
     child-side logging so parallel workers never write concurrently to the same
     rotating log file. The parent records each returned success or failure.
     """
+    _enter_worker_process_group()
     logging.disable(logging.CRITICAL)
     success = False
     result = None
@@ -1398,25 +1477,45 @@ def _get_gpu_multiprocessing_context():
     return mp.get_context('spawn')
 
 
-def _stop_worker(process, description):
-    """Reap a worker, forcibly terminating it if it did not exit promptly."""
+def _stop_worker(process, description, force=False):
+    """Stop a worker without allowing cleanup to block the telemetry parent.
+
+    ``force=True`` is used after a watchdog timeout. It signals the worker's
+    private process group with SIGTERM then SIGKILL, covering an nvidia-smi
+    child as well as the Python worker. Joins are always bounded.
+
+    A Linux task in uninterruptible kernel sleep (D state) cannot disappear
+    until its kernel call returns. In that case the parent stops waiting;
+    SIGKILL remains pending and the telemetry parent continues.
+    """
     if process is None:
         return
 
     worker_logger = logging.getLogger('gpu')
     try:
-        if process.is_alive():
-            process.terminate()
+        if force:
+            _signal_worker(process, signal.SIGTERM)
+            # Do not reap the leader before SIGKILL: the process-group ID is
+            # its PID, and a descendant may still be alive after its leader.
+            time.sleep(0.15)
+            _signal_worker(process, signal.SIGKILL)
             process.join(timeout=0.5)
+        else:
+            if process.is_alive():
+                process.join(timeout=0.2)
+            if process.is_alive():
+                _signal_worker(process, signal.SIGTERM)
+                process.join(timeout=0.25)
+            if process.is_alive():
+                _signal_worker(process, signal.SIGKILL)
+                process.join(timeout=0.5)
 
         if process.is_alive():
             worker_logger.error(
-                '%s did not exit after terminate(); sending kill()', description
+                '%s remains present after bounded cleanup (possibly uninterruptible kernel sleep); '
+                'parent will not wait further',
+                description,
             )
-            process.kill()
-            process.join(timeout=0.5)
-        else:
-            process.join(timeout=0.2)
     except (OSError, AssertionError, ValueError) as e:
         worker_logger.debug('Could not fully reap %s: %s', description, e)
 
@@ -1427,6 +1526,7 @@ def _run_isolated_gpu_worker(target, args, timeout_s, description):
     parent_conn = None
     child_conn = None
     process = None
+    force_cleanup = False
 
     try:
         ctx = _get_gpu_multiprocessing_context()
@@ -1441,8 +1541,9 @@ def _run_isolated_gpu_worker(target, args, timeout_s, description):
         child_conn = None
 
         if not parent_conn.poll(timeout_s):
+            force_cleanup = True
             worker_logger.error(
-                '%s timed out after %.1fs; terminating worker',
+                '%s timed out after %.1fs; terminating worker process group',
                 description, timeout_s,
             )
             return False, None
@@ -1450,6 +1551,7 @@ def _run_isolated_gpu_worker(target, args, timeout_s, description):
         try:
             success, result = parent_conn.recv()
         except EOFError:
+            force_cleanup = True
             worker_logger.warning('%s exited without returning a result', description)
             return False, None
 
@@ -1460,8 +1562,8 @@ def _run_isolated_gpu_worker(target, args, timeout_s, description):
         return True, result
 
     except TimeoutError:
-        # Preserve the agent-level SIGALRM watchdog; do not turn it into a
-        # recoverable GPU-worker failure.
+        # Do not convert an externally raised timeout into a normal worker
+        # failure; let the caller handle it.
         raise
     except Exception as e:
         worker_logger.warning('%s worker execution failed: %s', description, e)
@@ -1472,7 +1574,7 @@ def _run_isolated_gpu_worker(target, args, timeout_s, description):
             parent_conn.close()
         if child_conn is not None:
             child_conn.close()
-        _stop_worker(process, description)
+        _stop_worker(process, description, force=force_cleanup)
 
 
 def _collect_gpu_metrics_parallel(device_indices, timeout_s):
@@ -1486,6 +1588,7 @@ def _collect_gpu_metrics_parallel(device_indices, timeout_s):
     ctx = _get_gpu_multiprocessing_context()
     workers = []
     results = {}
+    force_cleanup_indices = set()
 
     try:
         for index in device_indices:
@@ -1538,11 +1641,13 @@ def _collect_gpu_metrics_parallel(device_indices, timeout_s):
                 try:
                     success, result = conn.recv()
                 except EOFError:
+                    force_cleanup_indices.add(index)
                     worker_logger.warning(
                         'GPU %d worker exited without returning a result', index
                     )
                     continue
                 except (OSError, EOFError) as e:
+                    force_cleanup_indices.add(index)
                     worker_logger.warning(
                         'GPU %d worker communication failed: %s', index, e
                     )
@@ -1567,13 +1672,15 @@ def _collect_gpu_metrics_parallel(device_indices, timeout_s):
                         _duration_ms(item['started_at']),
                     )
                 else:
+                    force_cleanup_indices.add(index)
                     worker_logger.warning(
                         'GPU %d collection failed: %s', index, result
                     )
 
         for conn, item in pending.items():
+            force_cleanup_indices.add(item['index'])
             worker_logger.error(
-                'GPU %d collection timed out after %.1fs; worker will be terminated', item['index'], timeout_s
+                'GPU %d collection timed out after %.1fs; worker process group will be terminated', item['index'], timeout_s
             )
 
         return [results[index] for index in sorted(results)]
@@ -1584,36 +1691,38 @@ def _collect_gpu_metrics_parallel(device_indices, timeout_s):
                 item['parent_conn'].close()
             except Exception:
                 pass
-            _stop_worker(item['process'], f"GPU {item['index']}")
+            _stop_worker(
+                item['process'], f"GPU {item['index']}",
+                force=item['index'] in force_cleanup_indices,
+            )
 
 
-def collect_gpus(config=None):
-    """Collect GPUs with per-device process isolation and bounded timeouts.
-
-    A GPU that raises an NVML error is isolated to its own record. A GPU whose
-    NVML call hangs is isolated to its own child process, which is terminated
-    after the shared GPU-worker deadline. The parent agent remains available
-    to collect and upload CPU, memory, storage, network and Docker telemetry.
-    """
-    started_at = time.monotonic()
+def _get_gpu_timeouts(config):
+    """Read and clamp GPU-specific timeouts from agent configuration."""
     config = config or {}
-    logger = logging.getLogger('gpu')
-
     try:
-        discovery_timeout_s = float(
-            config.get('gpu_discovery_timeout_s', 3.0)
-        )
-        collection_timeout_s = float(
-            config.get('gpu_collection_timeout_s', 6.0)
-        )
-        discovery_timeout_s = max(0.5, min(discovery_timeout_s, 30.0))
-        collection_timeout_s = max(0.5, min(collection_timeout_s, 60.0))
+        discovery_timeout_s = float(config.get('gpu_discovery_timeout_s', 3.0))
+        collection_timeout_s = float(config.get('gpu_collection_timeout_s', 6.0))
+        process_timeout_s = float(config.get('gpu_process_timeout_s', 4.0))
+        driver_timeout_s = float(config.get('gpu_driver_timeout_s', 2.0))
     except (TypeError, ValueError):
-        logger.warning('Invalid GPU timeout configuration; using defaults')
-        discovery_timeout_s = 3.0
-        collection_timeout_s = 6.0
+        logging.getLogger('gpu').warning('Invalid GPU timeout configuration; using defaults')
+        return 3.0, 6.0, 4.0, 2.0
 
-    discovery_started_at = time.monotonic()
+    return (
+        max(0.5, min(discovery_timeout_s, 30.0)),
+        max(0.5, min(collection_timeout_s, 60.0)),
+        max(0.5, min(process_timeout_s, 30.0)),
+        max(0.5, min(driver_timeout_s, 15.0)),
+    )
+
+
+def collect_gpu_device_count(config=None):
+    """Discover GPU count in an isolated worker with a hard parent timeout."""
+    started_at = time.monotonic()
+    logger = logging.getLogger('gpu')
+    discovery_timeout_s, _, _, _ = _get_gpu_timeouts(config)
+
     success, device_count = _run_isolated_gpu_worker(
         _gpu_count_worker,
         (),
@@ -1624,36 +1733,81 @@ def collect_gpus(config=None):
     if not success:
         logger.warning('GPU enumeration unavailable; skipping GPU telemetry')
         _log_collection_complete(
-            'gpu', 'GPU collection', started_at,
-            detected=0, collected=0, failed='enumeration_unavailable',
+            'gpu', 'GPU enumeration', started_at,
+            detected=0,
+            status='unavailable',
         )
-        return []
+        return None
 
     try:
         device_count = int(device_count)
     except (TypeError, ValueError):
-        logger.warning('GPU enumeration returned an invalid device count')
+        logger.warning('GPU enumeration returned an invalid device count: %r', device_count)
         _log_collection_complete(
-            'gpu', 'GPU collection', started_at,
-            detected='unknown', collected=0, failed='invalid_device_count',
+            'gpu', 'GPU enumeration', started_at,
+            detected='unknown',
+            status='invalid_result',
         )
-        return []
+        return None
 
     logger.info(
         'GPU enumeration completed: detected=%d duration_ms=%d',
-        device_count, _duration_ms(discovery_started_at),
+        device_count, _duration_ms(started_at),
+    )
+    return max(0, device_count)
+
+
+def collect_nvidia_driver_version(config=None):
+    """Read the NVIDIA driver version through a separately timed NVML worker."""
+    started_at = time.monotonic()
+    logger = logging.getLogger('software')
+    _, _, _, driver_timeout_s = _get_gpu_timeouts(config)
+
+    success, driver_version = _run_isolated_gpu_worker(
+        _gpu_driver_version_worker,
+        (),
+        driver_timeout_s,
+        'NVIDIA driver version query',
     )
 
-    if device_count <= 0:
-        logger.info('GPU collection completed: detected=0 collected=0 failed=0 duration_ms=%d', _duration_ms(started_at))
+    if success and driver_version:
+        logger.info(
+            'NVIDIA driver version collected: version=%s duration_ms=%d',
+            _log_value(driver_version), _duration_ms(started_at),
+        )
+        return driver_version
+
+    logger.warning(
+        'NVIDIA driver version unavailable; continuing without it duration_ms=%d',
+        _duration_ms(started_at),
+    )
+    return None
+
+
+def collect_gpus(config=None, device_count=_GPU_COUNT_UNSET):
+    """Collect GPUs concurrently, one killable worker per device."""
+    started_at = time.monotonic()
+    logger = logging.getLogger('gpu')
+    _, collection_timeout_s, _, _ = _get_gpu_timeouts(config)
+
+    if device_count is _GPU_COUNT_UNSET:
+        device_count = collect_gpu_device_count(config)
+
+    if device_count is None:
+        _log_collection_complete(
+            'gpu', 'GPU collection', started_at,
+            detected='unavailable', collected=0, failed='enumeration_unavailable',
+        )
         return []
 
-    device_indices = range(device_count)
-    gpus = _collect_gpu_metrics_parallel(
-        device_indices,
-        collection_timeout_s,
-    )
+    if device_count <= 0:
+        _log_collection_complete(
+            'gpu', 'GPU collection', started_at,
+            detected=0, collected=0, failed=0,
+        )
+        return []
 
+    gpus = _collect_gpu_metrics_parallel(range(device_count), collection_timeout_s)
     failed_count = device_count - len(gpus)
     if failed_count:
         logger.warning(
@@ -1669,90 +1823,242 @@ def collect_gpus(config=None):
     )
     return gpus
 
-def collect_gpu_processes():
-    """Collect GPU process list from nvidia-smi.
 
-    Parses the full nvidia-smi output table to get all processes
-    (Compute, Graphics, and Compute+Graphics).
-
-    Returns list of dicts:
-        [{gpu_index, pid, type, name, gpu_mem_mb}]
-    """
-    started_at = time.monotonic()
+def _parse_nvidia_smi_process_table(output, default_gpu_index):
+    """Parse the Processes section from one GPU-scoped nvidia-smi output."""
     processes = []
+    in_processes = False
+
+    for line in output.splitlines():
+        stripped = line.strip()
+        if stripped.startswith('| Processes:'):
+            in_processes = True
+            continue
+        if not in_processes:
+            continue
+        if stripped.startswith('+') or not stripped:
+            if processes:
+                break
+            continue
+        if '---' in stripped or ('GPU' in stripped and 'PID' in stripped):
+            continue
+        if 'ID' in stripped and 'Usage' in stripped and not stripped.startswith('|'):
+            continue
+
+        clean = stripped.replace('|', '').strip()
+        if not clean:
+            continue
+        parts = clean.split()
+        if len(parts) < 5:
+            continue
+
+        try:
+            gpu_index = int(parts[0])
+            pid = int(parts[3])
+            process_type = parts[4]
+            memory_text = parts[-1] if len(parts) >= 6 else 'N/A'
+            process_name = ' '.join(parts[5:-1]) if len(parts) >= 6 else ''
+
+            memory_mb = None
+            if memory_text not in ('N/A', ''):
+                numeric = memory_text.replace('MiB', '').replace('GiB', '').strip()
+                try:
+                    memory_mb = int(float(numeric))
+                    if 'GiB' in memory_text:
+                        memory_mb *= 1024
+                except ValueError:
+                    pass
+
+            processes.append({
+                'gpu_index': gpu_index if gpu_index >= 0 else default_gpu_index,
+                'pid': pid,
+                'type': process_type,
+                'name': process_name,
+                'gpu_mem_mb': memory_mb,
+            })
+        except (ValueError, IndexError):
+            continue
+
+    return processes
+
+
+def _gpu_processes_worker(index, conn):
+    """Query one GPU only; parent watchdog owns timeout and process cleanup.
+
+    Do not pass subprocess.run(timeout=...) here. If nvidia-smi is blocked in
+    a driver ioctl, Python's timeout cleanup can itself block while waiting
+    for the child to exit. The parent instead kills this worker's complete
+    process group after gpu_process_timeout_s.
+    """
+    _enter_worker_process_group()
+    logging.disable(logging.CRITICAL)
+    success = False
+    result = None
     try:
         out = subprocess.run(
-            ['nvidia-smi'], capture_output=True, text=True, timeout=10
+            ['nvidia-smi', '-i', str(index)],
+            capture_output=True,
+            text=True,
+            check=False,
         )
         if out.returncode != 0:
-            logging.getLogger('gpu_processes').warning(
-                'nvidia-smi process query failed: exit_code=%d stderr=%s duration_ms=%d',
-                out.returncode, out.stderr.strip()[:200], _duration_ms(started_at),
+            raise RuntimeError(
+                f'nvidia-smi -i {index} exited with {out.returncode}: '
+                f'{(out.stderr or "").strip()[:200]}'
             )
-            return processes
+        result = _parse_nvidia_smi_process_table(out.stdout or '', index)
+        success = True
+    except BaseException as e:
+        result = repr(e)
+    finally:
+        try:
+            conn.send((success, result))
+        except Exception:
+            pass
+        conn.close()
 
-        in_processes = False
-        for line in out.stdout.splitlines():
-            stripped = line.strip()
 
-            if stripped.startswith('| Processes:'):
-                in_processes = True
-                continue
-            if not in_processes:
-                continue
-            if stripped.startswith('+') or not stripped:
-                if processes:
-                    break
-                continue
-            if '---' in stripped or ('GPU' in stripped and 'PID' in stripped):
-                continue
-            if 'ID' in stripped and 'Usage' in stripped and not stripped.startswith('|'):
-                continue
+def _collect_gpu_processes_parallel(device_indices, timeout_s):
+    """Collect process tables concurrently, with one shared hard deadline."""
+    worker_logger = logging.getLogger('gpu_processes')
+    ctx = _get_gpu_multiprocessing_context()
+    workers = []
+    results = {}
+    force_cleanup_indices = set()
 
-            clean = stripped.replace('|', '').strip()
-            if not clean:
-                continue
-            parts = clean.split()
-            if len(parts) < 5:
-                continue
-
+    try:
+        for index in device_indices:
+            parent_conn = None
+            child_conn = None
+            process = None
             try:
-                gpu_idx = int(parts[0])
-                pid = int(parts[3])
-                proc_type = parts[4]
-                gpu_mem_str = parts[-1] if len(parts) >= 6 else 'N/A'
-                proc_name = ' '.join(parts[5:-1]) if len(parts) >= 6 else ''
-
-                gpu_mem_mb = None
-                if gpu_mem_str not in ('N/A', ''):
-                    mem_val = gpu_mem_str.replace('MiB', '').replace('GiB', '').strip()
-                    try:
-                        gpu_mem_mb = int(float(mem_val))
-                        if 'GiB' in gpu_mem_str:
-                            gpu_mem_mb = int(gpu_mem_mb * 1024)
-                    except ValueError:
-                        pass
-
-                processes.append({
-                    'gpu_index': gpu_idx,
-                    'pid': pid,
-                    'type': proc_type,
-                    'name': proc_name,
-                    'gpu_mem_mb': gpu_mem_mb,
+                parent_conn, child_conn = ctx.Pipe(duplex=False)
+                process = ctx.Process(
+                    target=_gpu_processes_worker,
+                    args=(index, child_conn),
+                    daemon=True,
+                )
+                process.start()
+                child_conn.close()
+                child_conn = None
+                workers.append({
+                    'index': index,
+                    'process': process,
+                    'parent_conn': parent_conn,
+                    'started_at': time.monotonic(),
                 })
-            except (ValueError, IndexError):
-                continue
-    except Exception as e:
-        logging.getLogger('gpu_processes').warning(
-            'GPU process collection failed: %s duration_ms=%d', e, _duration_ms(started_at)
+                parent_conn = None
+                process = None
+            except Exception as e:
+                worker_logger.warning(
+                    'Could not start GPU process-query worker: gpu_index=%d error=%s',
+                    index, e,
+                )
+                if parent_conn is not None:
+                    parent_conn.close()
+                if child_conn is not None:
+                    child_conn.close()
+                if process is not None:
+                    _stop_worker(process, f'GPU {index} process query')
+
+        deadline = time.monotonic() + timeout_s
+        pending = {item['parent_conn']: item for item in workers}
+
+        while pending:
+            remaining = max(0.0, deadline - time.monotonic())
+            ready_connections = wait_for_connections(list(pending), timeout=remaining)
+            if not ready_connections:
+                break
+
+            for conn in ready_connections:
+                item = pending.pop(conn)
+                index = item['index']
+                try:
+                    success, result = conn.recv()
+                except (EOFError, OSError) as e:
+                    force_cleanup_indices.add(index)
+                    worker_logger.warning(
+                        'GPU process query worker exited without a result: gpu_index=%d error=%s',
+                        index, e,
+                    )
+                    continue
+
+                if success and isinstance(result, list):
+                    results[index] = result
+                    worker_logger.info(
+                        'GPU process query completed: gpu_index=%d processes=%d duration_ms=%d',
+                        index, len(result), _duration_ms(item['started_at']),
+                    )
+                else:
+                    force_cleanup_indices.add(index)
+                    worker_logger.warning(
+                        'GPU process query failed: gpu_index=%d reason=%s', index, result
+                    )
+
+        for item in pending.values():
+            force_cleanup_indices.add(item['index'])
+            worker_logger.error(
+                'GPU process query timed out: gpu_index=%d timeout_s=%.1f; '
+                'terminating worker process group',
+                item['index'], timeout_s,
+            )
+
+        return results
+
+    finally:
+        for item in workers:
+            try:
+                item['parent_conn'].close()
+            except Exception:
+                pass
+            _stop_worker(
+                item['process'], f"GPU {item['index']} process query",
+                force=item['index'] in force_cleanup_indices,
+            )
+
+
+def collect_gpu_processes(device_count=_GPU_COUNT_UNSET, config=None):
+    """Collect GPU process lists using one GPU-scoped nvidia-smi worker per card.
+
+    A faulty GPU cannot hold up process queries for healthy GPUs or the main
+    telemetry process. No system-wide `nvidia-smi` invocation is performed.
+    """
+    started_at = time.monotonic()
+    logger = logging.getLogger('gpu_processes')
+    _, _, process_timeout_s, _ = _get_gpu_timeouts(config)
+
+    if device_count is _GPU_COUNT_UNSET:
+        device_count = collect_gpu_device_count(config)
+
+    if device_count is None:
+        logger.warning('GPU process collection skipped: GPU enumeration unavailable')
+        _log_collection_complete(
+            'gpu_processes', 'GPU process collection', started_at,
+            processes=0, gpus_with_processes=0, status='enumeration_unavailable',
         )
-        return processes
+        return []
+
+    if device_count <= 0:
+        _log_collection_complete(
+            'gpu_processes', 'GPU process collection', started_at,
+            processes=0, gpus_with_processes=0,
+        )
+        return []
+
+    per_gpu_results = _collect_gpu_processes_parallel(
+        range(device_count), process_timeout_s,
+    )
+    processes = []
+    for index in sorted(per_gpu_results):
+        processes.extend(per_gpu_results[index])
 
     gpu_indices = {process['gpu_index'] for process in processes}
     _log_collection_complete(
         'gpu_processes', 'GPU process collection', started_at,
         processes=len(processes),
         gpus_with_processes=len(gpu_indices),
+        queried_gpus=device_count,
+        failed_gpus=device_count - len(per_gpu_results),
     )
     return processes
 
@@ -2246,7 +2552,7 @@ def collect_top_processes(limit=20):
         return None
 
 
-def collect_software():
+def collect_software(nvidia_driver=None):
     """Collect OS, kernel, uptime, NVIDIA driver and Docker version."""
     started_at = time.monotonic()
     result = {
@@ -2261,21 +2567,10 @@ def collect_software():
     except Exception as e:
         logging.getLogger('software').debug('System uptime unavailable: %s', e)
 
-    # NVIDIA driver version is optional: some hosts may have no working nvidia-smi.
-    try:
-        out = subprocess.run(
-            ['nvidia-smi', '--query-gpu=driver_version', '--format=csv,noheader'],
-            capture_output=True, text=True, timeout=5,
-        )
-        if out.returncode == 0 and out.stdout.strip():
-            result['nvidia_driver'] = out.stdout.strip().split('\n')[0]
-        else:
-            logging.getLogger('software').debug(
-                'NVIDIA driver version query unavailable: exit_code=%d stderr=%s',
-                out.returncode, out.stderr.strip()[:200],
-            )
-    except Exception as e:
-        logging.getLogger('software').debug('NVIDIA driver version query failed: %s', e)
+    # NVIDIA driver version is collected separately through an isolated NVML
+    # worker. Never call system-wide nvidia-smi from the main agent process.
+    if nvidia_driver:
+        result['nvidia_driver'] = nvidia_driver
 
     # Docker version is optional and must not affect core telemetry.
     try:
@@ -2357,8 +2652,16 @@ def build_payload(config):
     collection_logger = logging.getLogger('collection')
     collection_logger.info('Starting telemetry collection stages')
 
-    # Collect these first because they determine has_active_job.
-    gpu_processes = collect_gpu_processes()
+    # Discover GPUs once. The result is reused by both per-GPU telemetry and
+    # process collection so no global nvidia-smi call is needed.
+    gpu_device_count = collect_gpu_device_count(config)
+    gpus = collect_gpus(config, device_count=gpu_device_count)
+    gpu_processes = collect_gpu_processes(
+        device_count=gpu_device_count,
+        config=config,
+    )
+
+    # Docker process state also contributes to has_active_job.
     docker_containers = collect_docker()
     has_active_job = bool(gpu_processes) or any(
         container.get('status') == 'running' for container in docker_containers
@@ -2369,11 +2672,11 @@ def build_payload(config):
     memory = collect_memory()
     storage = collect_storage()
     network = collect_network()
-    gpus = collect_gpus(config)
     top_processes = collect_top_processes()
 
     motherboard = collect_motherboard()
-    software = collect_software()
+    nvidia_driver = collect_nvidia_driver_version(config)
+    software = collect_software(nvidia_driver=nvidia_driver)
     errors = collect_errors()
     power = collect_power(cpu, gpus)
 
@@ -2528,10 +2831,6 @@ def bootstrap_check_update(config):
         logger.debug('Bootstrap check_update.py failed (non-fatal): %s', e)
 
 
-def timeout_handler(signum, frame):
-    raise TimeoutError("Collection exceeded time limit")
-
-
 def main():
     """Run one monitoring cycle and upload the collected telemetry."""
     config = load_config()
@@ -2550,18 +2849,22 @@ def main():
     logger.debug('Applying reporting jitter: delay_seconds=%.2f', jitter_s)
     time.sleep(jitter_s)
 
-    timeout_s = int(config.get('collection_timeout_s', 30))
+    collection_budget_s = max(1, int(config.get('collection_timeout_s', 35)))
     logger.info(
         'Collection configuration: gpu_discovery_timeout_s=%s gpu_collection_timeout_s=%s '
-        'collection_timeout_s=%d retry_attempts=%s',
+        'gpu_process_timeout_s=%s gpu_driver_timeout_s=%s collection_budget_s=%d retry_attempts=%s',
         config.get('gpu_discovery_timeout_s', 3.0),
         config.get('gpu_collection_timeout_s', 6.0),
-        timeout_s,
+        config.get('gpu_process_timeout_s', 4.0),
+        config.get('gpu_driver_timeout_s', 2.0),
+        collection_budget_s,
         config.get('retry_attempts', 3),
     )
 
-    signal.signal(signal.SIGALRM, timeout_handler)
-    signal.alarm(timeout_s)
+    # Do not use SIGALRM around subprocess operations. Python's subprocess.run()
+    # timeout cleanup can itself wait while reaping a child blocked in a driver
+    # ioctl; interrupting that cleanup can leave the main agent stuck. GPU work
+    # now has dedicated parent-supervised process deadlines instead.
     cycle_started_at = time.monotonic()
     collection_completed = False
     upload_accepted = False
@@ -2571,6 +2874,14 @@ def main():
         logger.info('Starting telemetry cycle: rig_uuid=%s', config['rig_uuid'])
         payload = build_payload(config)
         collection_completed = True
+
+        collection_duration_s = time.monotonic() - cycle_started_at
+        if collection_duration_s > collection_budget_s:
+            logger.warning(
+                'Telemetry collection exceeded soft budget: duration_s=%.2f budget_s=%d; '
+                'continuing to save and upload the collected payload',
+                collection_duration_s, collection_budget_s,
+            )
 
         payload_saved = log_payload(payload)
         status_code, response = send_payload(config, payload)
@@ -2589,13 +2900,12 @@ def main():
             )
 
     except TimeoutError:
-        logger.error('Agent cycle timed out: timeout_s=%d', timeout_s)
+        logger.error('Agent cycle interrupted by a timeout raised by a collector')
         sys.exit(1)
     except Exception as e:
         logger.exception('Unexpected agent cycle error: %s', e)
         sys.exit(1)
     finally:
-        signal.alarm(0)
         logger.info(
             'Agent cycle completed: collection=%s payload_saved=%s upload=%s total_duration_ms=%d',
             'assembled' if collection_completed else 'failed',

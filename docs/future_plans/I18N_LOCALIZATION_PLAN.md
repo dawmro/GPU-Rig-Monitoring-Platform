@@ -1,8 +1,10 @@
 # Plan: Localization (i18n) — Polish, German, Russian, English
 
 Status: planning only (no code changes yet).
-Revision 6 — adds Phase T (pre-Phase 0 translations) and documents fallback
-behaviour for new, untranslated sections (section 3.8).
+Revision 7 — adds Phase T (pre-Phase 0 translations), fallback behaviour for
+new untranslated sections (section 3.8), and the deploy policy: `sync_to_opt.sh`
+only syncs `locale/`; `makemessages`/`compilemessages` stay in the development
+loop.
 Target languages: `pl`, `de`, `ru`, with `en` as the source language and fallback.
 
 ## 1. Short answer: which library?
@@ -193,6 +195,42 @@ until updated.
 - `scripts/sync_to_opt.sh` must copy `gpu_monitor/locale/` →
   `/opt/gpu_monitor/locale/` (step next to templates/static), otherwise the
   deployed server stays English.
+
+**`makemessages` is a developer step, not a deploy step — it will NOT be added
+to `sync_to_opt.sh`.** Reasons:
+
+- `makemessages` rewrites `.po` files from the current source: it adds new
+  msgids, removes obsolete ones and marks changed entries `#, fuzzy`. Running it
+  during deploy would mutate translations on the server without review, and a
+  fuzzy entry falls back to English — i.e. a deploy could silently regress
+  existing translations.
+- The deploy direction is one-way (workspace → `/opt`); server-side `.po` edits
+  would never come back to git, so they would be lost on the next sync.
+- It requires `gettext` on every machine that runs the deploy and makes the
+  deploy depend on source-string extraction rather than on reviewed files.
+
+Extraction/translation stays in the development loop (section 3.5, Phase T and
+Phases 1–4): run `makemessages` from `gpu_monitor/` in the workspace, fill
+translations, run `compilemessages`, commit `.po` + `.mo`, then sync.
+
+`compilemessages` is likewise **not** in `sync_to_opt.sh` under the recommended
+policy, because `.mo` is committed. If the project later decides not to commit
+`.mo`, add one step after the locale sync in `sync_to_opt.sh`:
+
+```bash
+cd "$OPT/gpu_monitor" && source venv/bin/activate \
+    && python3 manage.py compilemessages
+```
+
+and require `gettext` on the deploy host. With committed `.mo` the deploy only
+needs the file sync; the script already restarts gunicorn at the end, which
+makes the new workers load the new `.mo` catalogs.
+
+Optional developer helper (not called by deploy): a `scripts/update_translations.sh`
+that activates the venv, runs `makemessages -l pl -l de -l ru` and
+`makemessages -d djangojs -l pl -l de -l ru`, then `compilemessages` and
+`msgfmt --check` on every `.po`. It is a convenience wrapper around the commands
+in 3.5, run before committing.
 
 ### 3.7 Where the user's choice is stored
 
@@ -454,8 +492,8 @@ readers of these caches — does not change shape.
 6. **Filters**: `gpu_filters.py` unit strings and `'Never'` (7.3).
 7. **JS**: 4 files, `gettext('…')` + catalog `<script>` tag.
 8. **Locale files**: `locale/{pl,de,ru}/LC_MESSAGES/*.po|*.mo`.
-9. **Deploy**: locale sync in `scripts/sync_to_opt.sh`; commit `.mo`;
-   `.gitignore` change.
+9. **Deploy**: locale sync (rsync only, no `makemessages`) in
+   `scripts/sync_to_opt.sh`; commit `.mo`; `.gitignore` change.
 
 Not translated: brand names, shell commands/paths in `add_rig.html`, API routes
 and API messages, stored data (`Rig.name` default).
@@ -741,7 +779,9 @@ Phase T is approved.
 - Settings block, 2 URL entries, `LANGUAGE_COOKIE_AGE`.
 - `locale/` with empty `pl`/`de`/`ru` catalogs (`.po` + `.mo`).
 - `get_language()` suffix on the 2 cache keys (5.3).
-- `.gitignore` decision and `sync_to_opt.sh` locale sync.
+- `.gitignore` decision and `sync_to_opt.sh` locale sync (rsync of
+  `gpu_monitor/locale/` only; **no** `makemessages` / `compilemessages` in the
+  deploy script while `.mo` is committed).
 - `<html lang>` + language form in `base.html`.
 - Verify: `manage.py check`; switch sets cookie; cache language isolation test
   (section 10); English unchanged.

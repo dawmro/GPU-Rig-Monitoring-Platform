@@ -1,8 +1,8 @@
 # Plan: Localization (i18n) — Polish, German, Russian, English
 
 Status: planning only (no code changes yet).
-Revision 2 — simplified for the **minimal-change approach**: no cache-key changes,
-no schema change, no URL change, no new dependency.
+Revision 3 — API scope clarified; cross-user cache mixing analysed and prevented
+with a two-line cache-key suffix.
 Target languages: `pl`, `de`, `ru`, with `en` as the source language and fallback.
 
 ## 1. Short answer: which library?
@@ -16,28 +16,43 @@ Target languages: `pl`, `de`, `ru`, with `en` as the source language and fallbac
 - `django.views.i18n.JavaScriptCatalog` for strings in `static/js/*.js`
 
 Django 6.1.1 (installed in `/opt/gpu_monitor/venv`) already ships compiled
-`pl`/`de`/`ru` catalogs for Django's own messages (auth, admin, forms), so
-framework UI is localized for free once a language is activated.
+`pl`/`de`/`ru` catalogs for Django's own messages (auth, admin, forms).
 
-Not used: `django-rosetta` (optional later, for a browser translation UI),
-`django-modeltranslation`, `django-parler`, `django-statici18n`, Babel. Rig
-names, tag names and emails are user data and are not translated.
+Not used: `django-rosetta` (optional later, browser translation UI),
+`django-modeltranslation`, `django-parler`, `django-statici18n`, Babel.
 
 ## 2. Minimal-change decisions
 
 | # | Decision | Why |
 |---|---|---|
-| 1 | **Cookie-based language** (`django_language`), no `i18n_patterns` | No URL changes; existing hardcoded paths and JS keep working |
+| 1 | **Cookie-based language** (`django_language`), no `i18n_patterns` | No URL changes; hardcoded paths and JS keep working |
 | 2 | **No `User.language` field, no migration, no new middleware** | Cookie is enough; a language picked once stays in the browser |
-| 3 | **No language in cache keys** | Switching language is rare; staleness is bounded to 55s (section 5) |
+| 3 | **Language suffix on the two text-bearing cache keys only** | Prevents cross-user label mixing (section 5); 2 lines, no cache-config or backend change |
 | 4 | **No new dependencies** | Built-in i18n + built-in JS catalog |
 | 5 | **One template per page, no per-language template copies** | Translations live in `.po` files (section 3) |
-| 6 | **English stays the source language**; `en` has no catalog | Untranslated/missing strings fall back to English automatically |
+| 6 | **English is the source language**; `en` has no catalog | Missing/untranslated entries fall back to English automatically |
 | 7 | **No DB changes** | Nothing is stored per language except the language code in a cookie |
-| 8 | **Agent/API responses stay English** | `/api/v1/ingest/` and `/api/v1/health/` are machine-facing |
+| 8 | **No API path or message changes** | `/api/v1/…` paths and agent-facing responses stay exactly as they are (section 2.1) |
 
-Total new files: `locale/` catalogs. Total new code: settings lines, 2 URL
-entries, a language `<form>`, and `{% translate %}`/`gettext` wrappers.
+New files: `locale/` catalogs. New code: settings lines, 2 URLs, 2 cache-key
+suffixes, a language `<form>`, and translation wrappers.
+
+### 2.1 API paths and responses: not localized
+
+API routes are not human-navigated; nothing about them changes. No prefix, no
+`Accept-Language` negotiation, no localized errors.
+
+| Endpoint | Consumer | Language behaviour |
+|---|---|---|
+| `/api/v1/ingest/` | agent on each rig | English; path + all messages unchanged |
+| `/api/v1/health/` | monitoring | English; unchanged |
+| `/api/v1/rigs/<uuid>/metrics/` | API client (not used by the UI) | English; unchanged |
+| `/api/v1/rigs/<uuid>/chart-data/` | dashboard JS (`chart-base.js`) | path unchanged; **dataset labels are UI text** (chart legend) and are translated server-side; error messages stay English |
+
+Why chart-data error messages stay English: `chart-loaders.js` reads
+`payload.message` only to build an `Error` that is logged; the visible status
+text is the JS string `'Unable to load chart data.'` (localized via the JS
+catalog). So the JSON error contract does not need translation.
 
 ## 3. How different language versions are stored
 
@@ -51,14 +66,14 @@ entries, a language `<form>`, and `{% translate %}`/`gettext` wrappers.
 | Russian catalog | `gpu_monitor/locale/ru/LC_MESSAGES/django.po` | text | translators |
 | Compiled catalogs | same folders, `django.mo` | binary | `compilemessages` |
 | JS catalogs | `gpu_monitor/locale/<lang>/LC_MESSAGES/djangojs.po` + `.mo` | text + binary | same workflow |
-| Active language for a request | browser cookie `django_language` (value: `pl`/`de`/`ru`/`en`) | — | `set_language` view |
-| English "version" | none | msgid is used when there is no catalog entry | — |
+| Active language | browser cookie `django_language` (value `pl`/`de`/`ru`/`en`) | — | `set_language` view |
+| English "version" | none | msgid is used | — |
 | Database | **nothing added** | — | — |
 
-There are **no duplicate templates, no per-language URLs, no database rows and
-no JSON translation files**. A template is written once in English with tags;
+No duplicate templates, no per-language URLs, no database rows, no JSON
+translation files. A template is written once in English with tags;
 `makemessages` extracts the English strings into each `.po`; at request time
-Django looks up the active language's catalog and substitutes `msgstr`.
+Django substitutes `msgstr` for the active language.
 
 ### 3.2 Directory layout
 
@@ -71,20 +86,18 @@ gpu_monitor/
 │   ├── pl/LC_MESSAGES/djangojs.mo
 │   ├── de/LC_MESSAGES/…
 │   └── ru/LC_MESSAGES/…
-├── templates/…            # unchanged, one copy, English source text
-├── static/js/…            # unchanged, gettext('…') calls
+├── templates/…            # one copy, English source text
+├── static/js/…            # gettext('…') calls
 └── gpu_monitor/settings.py
 ```
 
-`LOCALE_PATHS = [BASE_DIR / 'locale']` makes Django find this project-level
-catalog. No per-app `locale/` directories are needed; app templates
-(`vast_ai/templates/…`) are scanned by `makemessages` from the project root and
-their strings go into the same project catalog.
+`LOCALE_PATHS = [BASE_DIR / 'locale']`. No per-app `locale/` dirs needed; app
+templates (`vast_ai/templates/…`) are scanned from the project root and their
+strings land in the same project catalog.
 
 ### 3.3 What a catalog looks like
 
-`django.po` is a plain-text file. English source text **is the key** (there are
-no synthetic IDs to invent or maintain):
+English source text **is the key** (no synthetic IDs to invent):
 
 ```po
 # Polish catalog
@@ -123,134 +136,95 @@ msgstr[0] "%(counter)s rig"
 msgstr[1] "%(counter)s rigi"
 msgstr[2] "%(counter)s rigów"
 
-# Same English string with two meanings gets a context prefix
+# Same English string with two meanings
 msgctxt "status badge"
 msgid "Stale"
 msgstr "Nieaktualny"
 ```
 
-Notes:
+- Empty `msgstr` or `#, fuzzy` = untranslated → English `msgid` shown. Missing
+  translations never break a page.
+- Placeholders (`%(name)s`, `%(counter)s`) come from `{% blocktranslate %}`;
+  translators may reorder words around them.
+- `Plural-Forms` header is generated per language by `makemessages`; Polish and
+  Russian get `nplurals=3`, German `nplurals=2`.
 
-- `msgstr ""` (empty) or a `#, fuzzy` entry means **untranslated** → the
-  English `msgid` is shown. Nothing breaks if a translation is missing.
-- Placeholders (`%(name)s`, `%(counter)s`) and HTML-free text are generated from
-  `{% blocktranslate %}`. Translators may reorder words around placeholders.
-- Translator comments (`# Translators: …`) are preserved by `makemessages`.
-- `Plural-Forms` header is written automatically per language by
-  `makemessages`; Polish and Russian get `nplurals=3`, German `nplurals=2`.
+### 3.4 Runtime behaviour
 
-### 3.4 How it works at runtime
-
-1. Request arrives → `LocaleMiddleware` calls `get_language_from_request()`:
-   cookie `django_language` decides the language (no cookie → `Accept-Language`
-   header → `LANGUAGE_CODE`).
-2. Django activates that language for the request.
+1. `LocaleMiddleware` calls `get_language_from_request()`: cookie
+   `django_language` → `Accept-Language` → `LANGUAGE_CODE`.
+2. Language is activated for the request.
 3. `{% translate %}` / `gettext()` look up `msgid` in the active language's
-   compiled `django.mo`; on a miss the English `msgid` is returned.
-4. The compiled `.mo` is tiny (tens of KB) and cached in process memory after
-   first use; lookups are plain dict reads. No per-request file I/O.
-5. HTMX partial requests and the chart-data JSON request also carry the cookie,
-   so partials and chart labels are rendered in the same language.
-6. English requires no catalog at all — activating `en` simply returns `msgid`s.
+   compiled `django.mo`; miss → English `msgid`.
+4. `.mo` is tens of KB, cached in process memory; lookups are dict reads.
+5. HTMX partials and chart JSON requests carry the cookie → same language.
+6. `en` needs no catalog; activating it returns msgids.
 
-`.po` is the human-editable source of truth; `.mo` is the binary Django reads.
-`msgfmt`/`compilemessages` is only needed when translating, never at request
-time.
+`.po` is the editable source of truth; `.mo` is what Django reads. `gettext`
+CLI is needed only for extraction/compilation, never at request time.
 
 ### 3.5 Creating and updating catalogs
 
 ```bash
-# one-time prerequisite on the machine that runs extraction/compilation
-sudo apt install gettext
+sudo apt install gettext        # one-time, extraction/compile machine
 
 cd /home/qrv/workspace/GPU-Rig-Monitoring-Platform/gpu_monitor
-
-# extract/refresh English msgids into all three catalogs (templates + Python)
 /opt/gpu_monitor/venv/bin/django-admin makemessages -l pl -l de -l ru
-
-# extract JS strings (gettext('…') in static/js/*.js)
 /opt/gpu_monitor/venv/bin/django-admin makemessages -d djangojs -l pl -l de -l ru
-
-# after editing .po files: compile .mo
 /opt/gpu_monitor/venv/bin/django-admin compilemessages
 
-# sanity check: placeholder and plural-form errors fail the build
 msgfmt --check -o /dev/null locale/pl/LC_MESSAGES/django.po
 ```
 
-When English source text changes later, re-running `makemessages` merges old
+When English source text changes, re-running `makemessages` merges old
 translations and marks changed entries `#, fuzzy`; they fall back to English
-until updated. This is the standard maintenance loop — no other tooling.
+until updated.
 
 ### 3.6 Version control and deployment
 
-- Commit `django.po`/`djangojs.po` (text, diffable, reviewable).
-- `.gitignore` currently ignores `*.mo` and `*.pot`.
-  **Recommendation: commit `*.mo` too** (remove `*.mo` from `.gitignore`) so the
-  server needs no `gettext` and the deploy is a plain file sync. `*.pot` stays
-  ignored.
-- `scripts/sync_to_opt.sh` must copy `gpu_monitor/locale/` to
-  `/opt/gpu_monitor/locale/` (add a step next to the templates/static sync).
-  Without this the deployed server has no catalogs and stays English.
+- Commit `*.po`.
+- `.gitignore` ignores `*.mo` and `*.pot` today. **Recommendation: commit `*.mo`**
+  (remove `*.mo` from `.gitignore`) so production needs no gettext; `*.pot`
+  stays ignored.
+- `scripts/sync_to_opt.sh` must copy `gpu_monitor/locale/` →
+  `/opt/gpu_monitor/locale/` (step next to templates/static), otherwise the
+  deployed server stays English.
 
 ### 3.7 Where the user's choice is stored
 
-- **Cookie `django_language`** (value only, e.g. `pl`) — set by `set_language`.
-- Default `LANGUAGE_COOKIE_AGE` is `None`, which makes it a browser-session
-  cookie (lost when the browser closes). Set
-  `LANGUAGE_COOKIE_AGE = 365 * 24 * 60 * 60` so the choice survives browser
-  restarts, which matches "pick once, use forever".
-- Optional later: `User.language` field (a 10-char code) + 6-line middleware.
-  Additive; not part of the minimal scope. Cross-device sync is the only thing
-  it adds, at the cost of a migration.
+- Cookie `django_language` (value only, e.g. `pl`), set by `set_language`.
+- Django's default `LANGUAGE_COOKIE_AGE` is `None` → session cookie, lost on
+  browser close. Set `LANGUAGE_COOKIE_AGE = 365 * 24 * 60 * 60` so "pick once"
+  survives restarts.
+- Optional later: `User.language` (10-char code) + 6-line middleware. Additive;
+  only adds cross-device sync, costs a migration.
 
-## 4. Compatibility of the minimal approach with the URL strategy
+## 4. Compatibility with the URL strategy
 
-The minimal approach **is** the cookie/session URL strategy — they are the same
-design, not two designs being combined. So: fully compatible, by construction.
+The minimal approach **is** the cookie-based strategy. Compatible by
+construction. What stays untouched:
 
-What "minimal" requires, and what it avoids:
-
-- **No URL changes.** `gpu_monitor/urls.py` gains only:
-  `path('i18n/', include('django.conf.urls.i18n'))` (for `set_language`) and
-  `path('jsi18n/', JavaScriptCatalog.as_view(), name='javascript-catalog')`.
-  All existing routes and `{% url %}` calls are untouched.
-- **Existing hardcoded paths keep working.** Cookie language has no URL prefix,
-  so these stay valid without refactoring:
-  - `settings.py`: `LOGIN_URL`, `LOGIN_REDIRECT_URL`, `LOGOUT_REDIRECT_URL`
-  - `accounts/urls.py`: `success_url='/accounts/password-reset/done/'` and
-    `success_url='/accounts/reset/done/'`
-  - `dashboard/views.py`: `response['HX-Redirect'] = '/dashboard/rigs/'`
-  - `static/js/chart-base.js`: `'/api/v1/rigs/' + uuid + '/chart-data/?'`
-  With `i18n_patterns` every one of these would need `reverse()` or manual
-  prefix handling — that is the architecture change this plan avoids.
-- **HTMX and JSON endpoints.** The language travels in the cookie, so
-  `/dashboard/rigs/<uuid>/metrics/`, `.../report/`, and the chart-data API
-  respond in the user's language without prefixed URLs.
-- **Agent endpoints.** `/api/v1/ingest/` and `/api/v1/health/` are untouched and
-  remain English (they have no session/cookie and must not change behaviour).
-- **Flow.** User picks a language → `POST /i18n/` (`set_language`) sets
-  `django_language` and redirects back (`next` field) → every later request,
-  including HTMX polls and chart calls, is localized.
-- **First visit without a cookie.** `LocaleMiddleware` falls back to the
-  browser's `Accept-Language` header, then to `LANGUAGE_CODE`. So a first-time
-  visitor with a Polish browser already sees Polish before touching the selector
-  — normally desired, but note it: defaulting strictly to English would require
-  a custom middleware (not minimal).
-- **If `User.language` is added later**, it is additive: one field, one
-  migration, one small middleware after `AuthenticationMiddleware`. URLs, views,
-  templates and caches do not change again.
-
-Settings needed (exact):
+- `gpu_monitor/urls.py` gains only `path('i18n/', include('django.conf.urls.i18n'))`
+  and `path('jsi18n/', JavaScriptCatalog.as_view(), name='javascript-catalog')`.
+- Hardcoded paths remain valid: `LOGIN_URL`, `LOGIN_REDIRECT_URL`,
+  `LOGOUT_REDIRECT_URL` (settings), `success_url='/accounts/password-reset/done/'`
+  and `'/accounts/reset/done/'` (`accounts/urls.py`),
+  `response['HX-Redirect'] = '/dashboard/rigs/'` (`dashboard/views.py`),
+  `'/api/v1/rigs/' + uuid + '/chart-data/?'` (`static/js/chart-base.js`).
+  Under `i18n_patterns` every one of these would need `reverse()`/prefix logic.
+- HTMX partials and chart JSON carry the cookie → localized without prefixed URLs.
+- `/api/v1/…` routes unchanged, English (section 2.1).
+- Flow: selector → `POST /i18n/` (`set_language`, `next` field) sets cookie and
+  redirects → all later requests localized.
+- First visit without cookie: `LocaleMiddleware` falls back to
+  `Accept-Language`, then `LANGUAGE_CODE`. A Polish browser sees Polish before
+  choosing — normally desired; forcing English would need custom middleware.
+- Adding `User.language` later is additive: field + migration + middleware; URLs,
+  views, templates, caches unchanged.
 
 ```python
 LANGUAGE_CODE = 'en'
-LANGUAGES = [
-    ('en', 'English'),
-    ('pl', 'Polski'),
-    ('de', 'Deutsch'),
-    ('ru', 'Русский'),
-]
+LANGUAGES = [('en', 'English'), ('pl', 'Polski'), ('de', 'Deutsch'), ('ru', 'Русский')]
 LOCALE_PATHS = [BASE_DIR / 'locale']
 LANGUAGE_COOKIE_AGE = 365 * 24 * 60 * 60
 
@@ -263,114 +237,173 @@ MIDDLEWARE = [
 ]
 ```
 
-Language names are native literals (`Polski`, `Deutsch`, …), not translated —
-each language is always listed in its own language. `LocaleMiddleware` must be
+Native language names are literals, not translated. `LocaleMiddleware` must sit
 after `SessionMiddleware` and before `CommonMiddleware`.
 
-## 5. Caches and language
+## 5. Caches, language mixing, and how to prevent it
 
-### 5.1 The cache inventory
+### 5.1 Cache inventory
 
-| Cache | TTL | Contains user-visible text? |
+| Cache | TTL | Scope | Contains UI text? |
+|---|---|---|---|
+| `rig_light_{uuid}` | 30s | `dashboard/views.py:54` | no (status, last_seen, JSON) |
+| `lsnap_{uuid}` | 50s | `dashboard/views.py:595` | no (ORM snapshot) |
+| `report_{uuid}_{range_hours}` | 55s | `dashboard/views.py:907` | **yes** — `gpu_robust_stats[*].label`, conditional-temperature `reason` text, band labels |
+| `chart_{uuid}_{version}_{metric}_{range}_{bucket}_{window}_g…` | 55s | `metrics_app/views.py:490` | **yes** — dataset labels (`Memory Used`, `Uptime (days)`, `Errors/min`, `Active Job`, `Read MB`, …) |
+| `chart_v_{uuid}` | 1h | `metrics_app/serializers.py:789` | no (version marker) |
+| rate-limit timestamps | 60s | `dashboard/views.py:147` | no |
+
+Only two caches carry text. Production runs gunicorn with `--workers 4`
+(`deploy/gunicorn.service`), and `LocMemCache` is per process — each worker has
+its own copy of these entries.
+
+### 5.2 What "briefly mix labels" actually means
+
+`Cache` is shared by all users in a worker; the key has no user and (today) no
+language. `report_{uuid}_24` is one entry for the whole server.
+
+Example (four workers, so both requests must land on the same worker for this
+to happen):
+
+1. `t=0` — user A, language `pl`, opens the Report tab for rig X. Cache miss:
+   `_build_report_context` runs and stores a dict whose `gpu_robust_stats`
+   labels and `reason` sentences are Polish. TTL 55s.
+2. `t=10` — user B, language `en`, opens the same rig/range on the same worker.
+   Cache hit → the table body contains Polish metric names ("Temperatura",
+   "Użytkowanie rdzenia", …). The page around it — nav, tab title, table
+   headers, tooltips — is English, because those are rendered from templates for
+   B's request. Result: one table with mixed-language rows.
+3. `t=56` — entry expires. The next request on that worker rebuilds it in that
+   requester's language (and can then be served to the other language).
+
+**Important correction to "bounded to 55s":** 55s bounds the *cache entry*, not
+what the user sees. The report table and charts are fetched once when the tab
+is opened or the range is changed; they are **not** on the 15–30s HTMX polling
+loop (`htmx_metrics` / `htmx_rig_status` hold no cached text). So B's already
+rendered table stays mixed until B reloads, switches range, or reopens the tab —
+which can be minutes. The same applies when a user switches language while a
+report/chart tab is open.
+
+Same mechanism for `chart_…`: `ChartDataView` caches the JSON including dataset
+labels for 55s per worker; the chart legend can arrive in the other user's
+language.
+
+Scale of the text affected: report — 8 robust-stat labels (rendered in the
+24h view), 2 `reason` sentences, band labels; charts — ~10 dataset label
+literals. Data
+values (numbers, timestamps, series) are language-neutral and unaffected, and
+after the fix in 7.2 no logic reads a translated label.
+
+### 5.3 Prevention: language suffix on the two keys (2 lines)
+
+This is the whole change. No new cache backend, no cache alias, no setting, no
+middleware, no `Vary` header, no per-language cache configuration.
+
+`dashboard/views.py`:
+
+```python
+from django.utils.translation import get_language
+...
+cache_key = f'report_{uuid}_{range_hours}_{get_language()}'
+```
+
+`metrics_app/views.py` (in `ChartDataView.get`, around line 490):
+
+```python
+from django.utils.translation import get_language
+...
+cache_key = (
+    f'chart_{uuid}_{chart_version}_{metric}_{range_hours}_{bucket_minutes}'
+    f'_{window_key}'
+    f'_g{gpu_index}_{int(multi_gpu)}{int(multi_disk)}'
+    f'{int(multi_iface)}{int(multi_mem)}'
+    f'_{get_language()}'
+)
+```
+
+`cache.set(...)` calls, TTLs and values are unchanged. `get_language()` always
+returns the active code (`en` when nothing is activated), so the suffix is
+always present and stable; cookie values (`pl`, `de`, `ru`) are validated by
+`set_language` against `LANGUAGES`.
+
+Effect:
+
+- Polish and English requests use different entries → no cross-user mixing, no
+  mixing after a language switch, no reliance on cache expiry.
+- Entries for languages not in use are never created; old unsuffixed entries
+  expire naturally within 55s — no flush, no migration.
+
+Cost (measured, not estimated): I built a real report context for rig
+`a750c28d-104c-425e-bf3d-9aec9e37840e` (67 keys) and pickled it — **3.0 KB**.
+Four languages = ~12 KB per rig/range; chart payloads are similar or smaller.
+`CACHES` allows 10,000 entries with `CULL_FREQUENCY: 3`; adding one short
+suffix per key is negligible. The only effect is at most ×N entries, where N is
+the number of languages actually used (≤4), and only for entries active within
+the last 55s.
+
+### 5.4 Alternatives considered (and why not)
+
+| Alternative | Change size | Verdict |
 |---|---|---|
-| `rig_light_{uuid}` (`dashboard/views.py`) | 30s | no — status, last_seen, JSON lists |
-| `lsnap_{uuid}` (`dashboard/views.py`) | 50s | no — `LatestSnapshot` ORM object |
-| `report_{uuid}_{range_hours}` (`dashboard/views.py`) | 55s | **yes** — `gpu_robust_stats[*].label`, conditional-temperature `reason` text |
-| `chart_{uuid}_{version}_{metric}_…` (`metrics_app/views.py`) | 55s | **yes** — JSON dataset labels (`Memory Used`, `Uptime (days)`, `Errors/min`, `Active Job`, `Read MB`, …) |
-| `chart_v_{uuid}`, rate-limit timestamps | short | no |
+| Language suffix in the 2 keys | 2 lines | **Recommended** — smallest, removes the problem completely |
+| Remove labels from cached data: cache stable label keys, translate at render (`{% translate %}`) or in JS via `djangojs` | Chart JSON contract change + JS label mapping + template changes for report labels/`reason` | Larger, touches JS and report context; not justified when 2 lines fix it |
+| Disable caching for report/chart | 2 lines but loses caching | Rejected: report runs ~10 aggregate queries, charts scan time-series; that is why these caches exist |
+| Separate cache alias per language (`CACHES['pl']`…) | settings + call-site routing | Over-engineered; the suffix already achieves isolation |
+| Shorter TTL | tuning only | Reduces but does not remove mixing; increases DB load |
 
-### 5.2 Decision: no language in cache keys
+### 5.5 Does ignoring the cache language work?
 
-No change to any cache key, no `get_language()` in cache code, no per-language
-cache. Translated strings are produced when the cached value is built and stay
-in that language until the entry expires.
+Functionally yes: pages render, no exception, numbers correct, and the text
+affected is only a handful of labels. If the deployment is effectively
+single-language (one user or one team all on the same language), ignoring it is
+acceptable and nothing breaks.
 
-Consequences, exactly:
-
-- **Worst-case staleness = 55 seconds.** Both text-bearing caches have a 55s TTL
-  and are rebuilt on the next request after expiry. Data (numbers, timestamps,
-  series) is language-neutral and unaffected.
-- **Switching language.** The `set_language` redirect reloads the page; charts
-  and report are fetched again. If an entry from the previous 55s exists (the
-  user's own or another user's), a few labels can appear in the old language
-  for that one load, then self-heal. The surrounding page, nav, headings and
-  messages are correct immediately.
-- **Not a correctness issue.** After the fix in 7.2, no logic depends on
-  translated labels; cached numbers are unchanged. The only effect is visual
-  language mixing on labels, bounded to 55s.
-- **Multi-user case.** Two users on different languages viewing the same rig
-  within 55s of each other can briefly see each other's label language. With a
-  typical small team this is rare, and it expires in under a minute.
-- **Why it cannot degenerate into "always mixed".** Report/chart data is only
-  requested when a tab is opened or a chart range is changed, not on the 15–30s
-  polling loop (that loop hits `htmx_metrics`/`htmx_rig_status`, which have no
-  cached text). So caches are not continuously rewritten; after expiry the next
-  request by the user rebuilds them in the user's language.
-- **Per-process note.** `LocMemCache` is per worker, so multiple workers already
-  have independent caches; the 55s bound applies per worker.
-
-### 5.3 Does ignoring cache between languages work?
-
-**Yes, for this application as it stands**, under three conditions, all of which
-this plan satisfies:
-
-1. Cached payloads contain only *labels/prose*, never values used for
-   calculations or template conditions (`band.label` stays an untranslated key —
-   see 7.2).
-2. Cache TTLs stay short (55s today). If a long-TTL cache (minutes/hours) or
-   full-page/nginx caching is added later, this assumption ends.
-3. The UI stays single-language-per-request (no per-user cached HTML fragments
-   with different languages in the same response).
-
-If any of those change, the escape hatch is two lines and does not affect the
-rest of the design: add `get_language()` to the `report_…` key in
-`htmx_report_data` and to `cache_key` in `ChartDataView`. Nothing else needs to
-change. Documented here so the option exists, not because it is needed now.
+For the actual deployment (four gunicorn workers, multiple accounts, four
+languages, staff viewing the same rigs), it is **not** a good trade: mixing can
+persist in an open report/chart tab until the user reloads, and it also shows up
+right after a user switches language. Since the fix is a two-line suffix with no
+config change, it belongs in Phase 0 rather than being deferred. The rest of the
+design does not depend on it: no view logic, template, or reader of these
+caches changes shape.
 
 ## 6. What must change (overview)
 
-1. **Settings**: section 4 block (LANGUAGES, LOCALE_PATHS, LocaleMiddleware,
-   cookie age, LANGUAGE_CODE).
+1. **Settings**: section 4 block.
 2. **URLs**: 2 entries (i18n include, JavaScriptCatalog).
-3. **Templates** (29 files, ~695 text nodes + ~185 attributes): `{% load i18n %}`,
-   `{% translate %}` / `{% blocktranslate %}`, `<html lang>`, language form in
-   `base.html`; chart titles via `{% translate … as var %}`.
-4. **Python**: wrap ~43 `messages.*` strings (`accounts/views.py`), rate-limit
-   text (`dashboard/views.py`), chart labels (`metrics_app/views.py`), Vast.ai
-   error strings (`vast_ai/views.py`), admin messages. f-strings become
-   `_('… %(name)s') % {...}`.
-5. **Filters**: `gpu_filters.py` unit strings and `'Never'` (section 7.3).
-6. **JS**: 4 files, `gettext('…')` + the catalog `<script>` tag.
-7. **Locale files**: `locale/{pl,de,ru}/LC_MESSAGES/*.po|.mo`.
-8. **Deploy**: sync `locale/` in `scripts/sync_to_opt.sh`; commit `.mo`
-   (`.gitignore` change).
+3. **Cache keys**: `get_language()` suffix on `report_…` and `chart_…` (5.3).
+4. **Templates** (29 files, ~695 text nodes + ~185 attributes): `{% load i18n %}`,
+   `{% translate %}` / `{% blocktranslate %}`, `<html lang>`, language form,
+   chart titles via `{% translate … as var %}`.
+5. **Python**: ~43 `messages.*` strings (`accounts/views.py`), rate-limit text,
+   chart dataset labels, Vast.ai `report_error` strings, admin messages.
+6. **Filters**: `gpu_filters.py` unit strings and `'Never'` (7.3).
+7. **JS**: 4 files, `gettext('…')` + catalog `<script>` tag.
+8. **Locale files**: `locale/{pl,de,ru}/LC_MESSAGES/*.po|*.mo`.
+9. **Deploy**: locale sync in `scripts/sync_to_opt.sh`; commit `.mo`;
+   `.gitignore` change.
 
-No `{% blocktranslate %}` on brand names ("GPU Rig Monitor", "Vast.ai",
-"GitHub"); shell commands in `add_rig.html`; or API messages.
+Not translated: brand names, shell commands/paths in `add_rig.html`, API routes
+and API messages, stored data (`Rig.name` default).
 
 ## 7. The six traps — minimal fixes
 
-### 7.1 Cache language mixing — *not handled (deliberate)*
+### 7.1 Cache language mixing — handled in 5.3
 
-See section 5. No code change. Accept ≤55s of old-language labels on a
-language switch or cross-user overlap; page chrome, headings, nav and messages
-are always correct immediately.
+Two-line language suffix on the report and chart cache keys. No other cache
+change.
 
 ### 7.2 Translated labels used as logic keys
 
 **What breaks:** `UTILIZATION_BANDS` labels (`'Low'`, `'Medium'`, `'High'`) are
-compared in `dashboard/views.py` (lines 1367–1369) and in
-`templates/dashboard/_report_table.html` (line 310) to pick ranges/summaries;
-`'>100%'` is also a label. Translating `label` silently breaks those
-comparisons. `gpu_robust_metric_labels` (view, lines 1189–1198) is display-only.
+compared in `dashboard/views.py` (1367–1369) and in `_report_table.html` (line
+310); `'>100%'` is a label too. Translating `label` breaks those comparisons.
+`gpu_robust_metric_labels` (1189–1198) is display-only.
 
-**Least-change fix:** keep `label` as a stable English key; add a translated
-`display_label` for rendering.
+**Least-change fix:** keep `label` as a stable English key; add `display_label`.
 
 ```python
-# dashboard/views.py — module level, next to UTILIZATION_BANDS
-# gettext_lazy is required at module level: eager gettext here would freeze
-# English at import time, before any request language is activated.
+# dashboard/views.py — module level
+# gettext_lazy: eager gettext here would freeze English at import time.
 UTILIZATION_BAND_LABELS = {
     'Low': gettext_lazy('Low'),
     'Medium': gettext_lazy('Medium'),
@@ -381,36 +414,23 @@ UTILIZATION_BAND_LABELS = {
 'display_label': UTILIZATION_BAND_LABELS.get(label, label),
 ```
 
-Template: `{{ band.display_label }}` in the two band tables; all `{% if
-band.label == "Low" %}` / `">100%"` comparisons stay unchanged. `%`-range band
-labels fall back to the numeric label (not translated, correct).
-
-For `gpu_robust_metric_labels`, wrap each label in `_()` directly (it is
-display-only, stored in the 55s cache as translated text — section 5):
-
-```python
-'gpu_util_pct': (_('Core Utilization'), '%'),
-'gpu_temp_c': (_('Temperature'), '°C'),
-...
-```
-
-`low_power_band_label` / `high_power_band_label` in the summary sentence are
-power-band labels (numeric ranges), so they need no translation.
+Template: `{{ band.display_label }}`; all `{% if band.label == "Low" %}` /
+`">100%"` comparisons unchanged; numeric `%`-range bands fall back to their own
+label. For `gpu_robust_metric_labels`, wrap each label in `_()` (display-only;
+translated text in the language-suffixed cache is correct).
 
 ### 7.3 `last_seen_short` does English word surgery
 
 **What breaks:** `gpu_filters.py:last_seen_short()` calls `timesince()` (already
-localized) and then `.replace('days', 'd')`, `.replace('hours', 'h')`, … plus a
-regex on `[dhm]`. In `pl`/`de`/`ru` the word replacements never match, so cells
-show long localized strings instead of the compact `2d, 3h` format. It also
-returns `'Never'`.
+localized) then `.replace('days','d')`, `.replace('hours','h')`, … and a
+`[dhm]` regex. In `pl`/`de`/`ru` the replacements never match; cells show long
+localized strings instead of `2d, 3h`. Also returns `'Never'`.
 
-**Least-change fix:** stop parsing `timesince`; format from `diff_s` with
-translated unit abbreviations, same output shape as today:
+**Least-change fix:** format from `diff_s` with translated unit abbreviations,
+same output shape:
 
 ```python
-# module level in gpu_filters.py (extracted with translator comments)
-# gettext_lazy: module constants must resolve per request, not at import time.
+# module level in gpu_filters.py; gettext_lazy so constants resolve per request
 # Translators: day abbreviation in relative times
 _DAYS = gettext_lazy('d')
 # Translators: hour abbreviation in relative times
@@ -442,16 +462,14 @@ def last_seen_short(value):
     return ', '.join(parts) if parts else f'0{_SECONDS}'
 ```
 
-`time_since()` has the same hardcoded `d`/`h`/`m`; apply the same constants.
-`'—'`, `'Never'` else branches stay; `gpu_compact_summary_json` symbols (`×`,
-`+ ...`) stay.
+`time_since()` has the same hardcoded `d`/`h`/`m`; use the same constants.
+`'—'` and symbols in `gpu_compact_summary_json` stay.
 
 ### 7.4 Plurals (Polish/Russian have 3 forms)
 
-**What breaks:** `{{ n }} rig{{ n|pluralize }}` supports 2 forms only; pl/ru need
-3 (`1 rig`, `2–4 rigi`, `5+ rigów`).
+**What breaks:** `{{ n }} rig{{ n|pluralize }}` supports 2 forms; pl/ru need 3.
 
-**Least-change fix:** template-only, `{% blocktranslate count %}`:
+**Least-change fix:** template-only `{% blocktranslate count %}`:
 
 ```django
 {% blocktranslate count counter=total_count trimmed %}
@@ -461,34 +479,20 @@ One rig
 {% endblocktranslate %}
 ```
 
-One `ngettext()` in Python where a count is formatted server-side. Sites:
-`rig_list.html` (total/online/stale/offline counts can use plain translated
-status words + count), `rig_detail.html` (`state changes`, `errors`),
+Sites: `rig_list.html`, `rig_detail.html` (`state changes`, `errors`),
 `accounts/_key_row.html`, `accounts/api_keys.html`,
-`accounts/admin_transfer_keys.html`, `accounts/tags.html` (`rig` counts),
-`audit/_log_description.html` (`rigs affected`), `_metrics_cards.html`
-(`Top Processes (N total)`, Docker `(N)`), `_report_table.html` (`samples
-used/excluded`), `vast_ai/report.html` (`Last N days`, `Daily Earnings (N days)`).
-`{% blocktranslate count %}` needs no locale file to keep working — untranslated
-output is the English singular/plural.
+`accounts/admin_transfer_keys.html`, `accounts/tags.html`,
+`audit/_log_description.html`, `_metrics_cards.html`, `_report_table.html`,
+`vast_ai/report.html`. Untranslated output is the English singular/plural.
 
 ### 7.5 Sentences split around HTML / across lines
 
-**What breaks:** `templates/audit/_log_description.html` builds sentences from
-fragments separated by `<strong>` tags:
+**What breaks:** `audit/_log_description.html` concatenates fragments separated
+by `<strong>` tags; German/Russian/Polish word order differs.
 
-```django
-Transferred API key {% audit_target_name log as target_name %}
-<strong>"{{ target_name }}"</strong>
-from <strong>{{ from_email }}</strong> to <strong>{{ to_email }}</strong>
-```
-
-German/Russian/Polish word order differs; fragment-by-fragment translation
-produces broken grammar.
-
-**Least-change fix:** each branch becomes **one** `{% blocktranslate %}` with
-named placeholders; drop the inner `<strong>` emphasis where it would split the
-sentence (or wrap the whole line in a styled span):
+**Least-change fix:** one `{% blocktranslate %}` per branch with named
+placeholders; drop inner `<strong>` splitting (wrap the whole line if emphasis
+is needed):
 
 ```django
 {% blocktranslate with name=target_name from_email=log.metadata_json.from_user_email to_email=log.metadata_json.to_user_email trimmed %}
@@ -496,37 +500,33 @@ Transferred API key "{{ name }}" from {{ from_email }} to {{ to_email }}
 {% endblocktranslate %}
 ```
 
-Same for `tag.added` / `tag.removed`, `rig.renamed`, `apikey.transferred`, and
-the fallback `attempted_action`. Action codes (`rig.deleted`, …) stay as stored
-identifiers and are not translated.
+Same for `tag.added`/`tag.removed`, `rig.renamed`, `apikey.transferred`. Action
+codes stay stored identifiers.
 
 ### 7.6 `add_rig.html` mixes prose with commands
 
-**What breaks:** 87 strings of instructions interleaved with shell commands,
-paths, URLs and JSON log samples. Translating whole blocks would alter commands
-and break copy-paste.
+**What breaks:** 87 strings interleaved with shell commands, paths, URLs, JSON
+samples. Translating blocks wholesale alters commands.
 
-**Least-change fix:** wrap only `<p>`, `<h3>`, list items and hint text in
-`{% blocktranslate %}`; leave every `<pre><code>…</code></pre>` block, path,
-URL, config key and sample output byte-identical. Where a sentence contains an
-inline `<code>` path, use a placeholder or split the sentence around the code
-element (or keep the path untranslated as a literal). Buttons/labels
-(`Optional`, `Next Steps`, `Fleet Overview`) use `{% translate %}`.
+**Least-change fix:** wrap only `<p>`, `<h3>`, `<li>` and hints in
+`{% blocktranslate %}`; leave every `<pre><code>…</code></pre>`, path, URL,
+config key and sample output byte-identical. Buttons/labels use
+`{% translate %}`.
 
-### 7.7 Other small items (not one of the six, but in scope)
+### 7.7 Other small items
 
-- **Dates:** `_report_table.html` `|date:"M d, Y H:i:s"` → `|date:"SHORT_DATETIME_FORMAT"`
-  so month names are localized. `|date:"Y-m-d H:i"` stays numeric.
+- **Dates:** `_report_table.html` `|date:"M d, Y H:i:s"` →
+  `|date:"SHORT_DATETIME_FORMAT"`; numeric `|date:"Y-m-d H:i"` stays.
 - **Chart titles:** `{% translate "GPU Temperature" as t %}` then
-  `{% include … with title=t %}` (29 cards in `rig_detail.html`).
-- **JS catalog:** add the `<script src="{% url 'javascript-catalog' %}">` tag to
-  `base.html` before page scripts; convert the literals in `app-base.js`,
-  `chart-runtime.js`, `chart-loaders.js`, `chart-base.js` to `gettext('…')`.
-  `JavaScriptCatalog` reads `djangojs.mo` from `LOCALE_PATHS` (verified).
-- **`Rig.name` default `'Unnamed Rig'`** and the ingest fallback create stored
-  data — keep English as a neutral default (do not translate stored names).
-- **`Rig.Status` labels** are hardcoded in `_rig_status_badge.html` and
-  `_rig_table.html` → translate there (no model change needed).
+  `{% include … with title=t %}` (29 cards).
+- **JS catalog:** `<script src="{% url 'javascript-catalog' %}">` in `base.html`
+  before page scripts; `gettext('…')` in `app-base.js`, `chart-runtime.js`,
+  `chart-loaders.js`, `chart-base.js`. `JavaScriptCatalog` reads `djangojs.mo`
+  from `LOCALE_PATHS` (verified).
+- **Stored names:** `Rig.name` default `'Unnamed Rig'` and ingest fallback stay
+  English (stored data, not UI).
+- **Status labels:** hardcoded in `_rig_status_badge.html` / `_rig_table.html`;
+  translate there.
 
 ## 8. Settings, URLs, templates: exact minimal shape
 
@@ -559,7 +559,7 @@ urlpatterns = [
 {% get_current_language as LANGUAGE_CODE %}
 <html lang="{{ LANGUAGE_CODE }}">
 
-<form action="{% url 'set_language' %}" method="post" class="…">
+<form action="{% url 'set_language' %}" method="post">
   {% csrf_token %}
   <input type="hidden" name="next" value="{{ request.get_full_path }}">
   <select name="language" onchange="this.form.submit()">
@@ -575,56 +575,52 @@ urlpatterns = [
 ## 9. Phased implementation
 
 **Phase 0 — infrastructure (no visible text change)**
-- Settings block, 2 URL entries, `locale/` created with empty `pl`/`de`/`ru`
-  catalogs (`.po` + `.mo`), `LANGUAGE_COOKIE_AGE`.
-- `.gitignore` (`*.mo` decision) and `scripts/sync_to_opt.sh` locale sync.
-- Language form in `base.html` + `<html lang>`.
-- Verify: `manage.py check`, switch language sets cookie, page reloads without
-  errors, English unchanged.
+- Settings block, 2 URL entries, `LANGUAGE_COOKIE_AGE`.
+- `locale/` with empty `pl`/`de`/`ru` catalogs (`.po` + `.mo`).
+- `get_language()` suffix on the 2 cache keys (5.3).
+- `.gitignore` decision and `sync_to_opt.sh` locale sync.
+- `<html lang>` + language form in `base.html`.
+- Verify: `manage.py check`; switch sets cookie; cache language isolation test
+  (section 10); English unchanged.
 
 **Phase 1 — shell + auth + audit**
-`base.html`, login/register/profile, password reset (email + subject), API
-keys, tags, admin transfer, audit log + `_log_description.html`.
-Wraps the shortest, highest-traffic strings.
+`base.html`, login/register/profile, password reset (email + subject), API keys,
+tags, admin transfer, audit log + `_log_description.html`.
 
 **Phase 2 — dashboard**
 `rig_list.html`, `_rig_table.html`, `_rig_status_badge.html`, `_rig_tags.html`,
 `_rig_name.html`, `rig_detail.html`, `_metrics_cards.html`, `add_rig.html`
 (prose only). Python: messages, rate-limit text, `UTILIZATION_BAND_LABELS` /
-`display_label`, `gpu_filters.py` units. Template pluralization fixes.
+`display_label`, `gpu_filters.py` units, pluralization.
 
 **Phase 3 — report + charts**
-`_report_table.html` (split into GPU / CPU-memory-disk / system commits),
-chart dataset labels and `reason` strings via `gettext` (translated at build;
-55s cache as accepted), `djangojs` catalog + 4 JS files.
+`_report_table.html` (GPU / CPU-memory-disk / system commits), chart dataset
+labels + `reason` strings via `gettext`, `djangojs` catalog + 4 JS files.
 
 **Phase 4 — Vast.ai + polish**
-`vast_ai/report.html`, `vast_ai/views.py` `report_error` strings (or error codes
-+ template translations), `reporting.py` labels, admin messages, localized
-date filters.
-
-Each phase is independent and testable; no phase touches URLs, models or cache
-keys.
+`vast_ai/report.html`, `vast_ai/views.py` `report_error`, `reporting.py` labels,
+admin messages, localized date filters.
 
 ## 10. Testing
 
 - `manage.py check`.
-- Manual matrix in all four languages: nav, flash messages (perform tag/key/rig
-  actions), rig list + filters, rig detail tabs, chart loading/empty/legend
-  text, report table labels and tooltips, audit descriptions, password reset
-  email subject + body.
-- **Cache check (accepted behaviour):** switch `en → pl` on an open report and
-  confirm the page chrome changes immediately and labels switch within 55s.
-  Confirm no `KeyError`/exception from band-label comparisons.
-- Placeholder/plural check: `msgfmt --check` on every `.po`.
-- Optional automated tests: `translation.override('pl')` on a view message;
-  `gettext_lazy` values not used in JSON.
+- Manual matrix in all four languages: nav, flash messages, rig list + filters,
+  rig detail tabs, chart loading/empty/legend text, report table labels and
+  tooltips, audit descriptions, password reset email subject + body.
+- **Cache isolation (automated):** with the test client and
+  `translation.override('pl')`, request `/dashboard/rigs/<uuid>/report/?…`
+  and `/api/v1/rigs/<uuid>/chart-data/…`, then repeat under `'en'` within the
+  TTL. Assert the second response is English (report labels / dataset labels)
+  and that the two cache keys differ. This test fails today and passes after the
+  suffix.
+- `msgfmt --check` on every `.po` (placeholder + plural form errors).
+- Optional: `translation.override('pl')` unit test on a `messages.*` view.
 
 ## 11. Effort estimate
 
 | Phase | Scope | Estimate |
 |---|---|---|
-| 0 | Settings, 2 URLs, locale tree, language form, deploy sync | 0.5 day |
+| 0 | Settings, 2 URLs, locale tree, language form, 2 cache suffixes, deploy sync | 0.5 day |
 | 1 | Shell/auth/audit (~120 strings) | 1 day |
 | 2 | Dashboard + filters + plurals (~250 strings) | 2–3 days |
 | 3 | Report table + chart labels + JS (~300 strings) | 2–3 days |

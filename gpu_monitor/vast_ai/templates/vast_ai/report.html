@@ -151,7 +151,7 @@
                 aria-labelledby="tab-button-overview"
                 tabindex="0"
             >
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
                     <div class="bg-gray-800 border border-gray-700 rounded-lg p-4">
                         <p class="text-sm text-gray-400">Total Machines</p>
                         <p class="text-2xl font-bold">{{ machine_count }}</p>
@@ -169,6 +169,10 @@
                         <p class="text-2xl font-bold text-yellow-400">
                             ${{ earnings_summary.total_bandwidth|floatformat:2 }}
                         </p>
+                    </div>
+                    <div class="bg-gray-800 border border-gray-700 rounded-lg p-4">
+                        <p class="text-sm text-gray-400">Total Earnings</p>
+                        <p class="text-2xl font-bold text-white">${{ earnings_summary.total|floatformat:2 }}</p>
                     </div>
                 </div>
 

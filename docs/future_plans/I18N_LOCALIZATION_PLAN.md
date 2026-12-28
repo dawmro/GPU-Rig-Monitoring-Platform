@@ -1,9 +1,8 @@
 # Plan: Localization (i18n) — Polish, German, Russian, English
 
 Status: planning only (no code changes yet).
-Revision 5 — adds **Phase T (pre-Phase 0): translate all UI texts into Polish,
-German and Russian** before any infrastructure or code work starts, with a
-glossary, deliverables, QA and an approval gate.
+Revision 6 — adds Phase T (pre-Phase 0 translations) and documents fallback
+behaviour for new, untranslated sections (section 3.8).
 Target languages: `pl`, `de`, `ru`, with `en` as the source language and fallback.
 
 ## 1. Short answer: which library?
@@ -203,6 +202,52 @@ until updated.
   survives restarts.
 - Optional later: `User.language` (10-char code) + 6-line middleware. Additive;
   only adds cross-device sync, costs a migration.
+
+### 3.8 Fallback behaviour when a new section has no translations
+
+Adding a new section without translations **does not break the page**. Django
+falls back to the English source string for every missing translation; the page
+returns 200/302 as usual and only that section appears in English.
+
+Verified with Django 6.1.1 in this environment (template render under
+`translation.override('pl')` with no `pl` catalog):
+
+| Situation | Result |
+|---|---|
+| New text added as plain HTML, no translation tags | Rendered as written (English) |
+| `{% translate "New Section" %}` / `gettext("…")`, no `.po` entry | English `msgid` returned (`DjangoTranslation._new_gnu_trans(..., use_null_fallback=True)`) |
+| `.po` entry exists but `msgstr ""` or `#, fuzzy` | Entry ignored → English `msgid` |
+| Whole language catalog missing (`pl` has no `django.mo`) | `NullTranslations` fallback → every string English |
+| `{% blocktranslate count %}` untranslated under `pl`/`ru` | English text and **English 2-form plural rule** (`1 new rig` / `3 new rigs`), no error |
+| JavaScript `gettext('…')` with no `djangojs` entry | Original English string returned |
+
+Consequences for a half-translated UI: old sections stay in the user's language,
+the new section shows English. That is a mixed-language page, not a failure —
+visible in review, no exception, no empty labels. The same applies if a
+translation is added later but `compilemessages` or the deploy locale sync is
+missed: server keeps serving the previous `.mo`, or English if there was none.
+
+**What can actually break a page** (none of it is "missing translation"; all are
+code/template mistakes):
+
+- Using `{% translate %}` / `{% blocktranslate %}` in a template without
+  `{% load i18n %}` → `TemplateSyntaxError` (500). Every new template needs its
+  own `{% load i18n %}`; `{% extends %}` does not provide it.
+- Malformed `{% blocktranslate %}` (unclosed, nested) → `TemplateSyntaxError`.
+- Passing a `gettext_lazy` object into `json.dumps` / a JSON `Response` →
+  `TypeError: Object of type __proxy__ is not JSON serializable`. Use eager
+  `gettext` for values placed in chart JSON/responses (section 5/7.2).
+- Broken `.po` syntax fails `compilemessages`/`msgfmt` (a build/deploy failure);
+  at runtime the old `.mo` keeps being used, so the page still works.
+- Missing variable in `{% blocktranslate %}` renders empty in that spot, not a
+  500 (verified: `Hello {{ name }}` with no `name` → `Hello `).
+
+**Detection instead of user-visible surprise:** because missing translations fail
+*soft* (English), nothing raises. Run a release check after adding sections:
+`makemessages`, then assert no `msgstr ""` / `#, fuzzy` in the affected rows (the
+Phase T TSV QA does the same for the initial set), then `compilemessages`. A
+simple unit test can render the new template under `pl` and fail if the msgid is
+returned, if strict completeness is wanted for a page.
 
 ## 4. Compatibility with the URL strategy
 

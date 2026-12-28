@@ -1,9 +1,9 @@
 # Plan: Localization (i18n) — Polish, German, Russian, English
 
 Status: planning only (no code changes yet).
-Revision 4 — API scope clarified; cross-user cache mixing prevented by the
-adopted cache-language policy (language included in cache keys wherever the
-cached value contains translated text).
+Revision 5 — adds **Phase T (pre-Phase 0): translate all UI texts into Polish,
+German and Russian** before any infrastructure or code work starts, with a
+glossary, deliverables, QA and an approval gate.
 Target languages: `pl`, `de`, `ru`, with `en` as the source language and fallback.
 
 ## 1. Short answer: which library?
@@ -70,6 +70,10 @@ catalog). So the JSON error contract does not need translation.
 | Active language | browser cookie `django_language` (value `pl`/`de`/`ru`/`en`) | — | `set_language` view |
 | English "version" | none | msgid is used | — |
 | Database | **nothing added** | — | — |
+
+The first fill of every `.po` comes from the approved Phase T translation TSV
+(section 9); native-speaker review can refine entries afterwards without
+changing the workflow.
 
 No duplicate templates, no per-language URLs, no database rows, no JSON
 translation files. A template is written once in English with tags;
@@ -392,6 +396,8 @@ readers of these caches — does not change shape.
 
 ## 6. What must change (overview)
 
+0. **Translations first (Phase T, section 9)**: full English string inventory +
+   glossary + `pl`/`de`/`ru` translations in a TSV, approved before Phase 0.
 1. **Settings**: section 4 block.
 2. **URLs**: 2 entries (i18n include, JavaScriptCatalog).
 3. **Cache keys**: `get_language()` suffix on `report_…` and `chart_…` (5.3).
@@ -600,7 +606,93 @@ urlpatterns = [
 
 ## 9. Phased implementation
 
-**Phase 0 — infrastructure (no visible text change)**
+### Phase T (pre-Phase 0) — Translate all UI texts into Polish, German, Russian
+
+**This phase runs before Phase 0 and is a gate: Phase 0 does not start until the
+translation deliverable is approved.** English stays the source language; the
+three targets are `pl`, `de`, `ru`. Translation is produced by the implementer
+(not deferred to external translators); native-speaker review is optional and
+can happen after the approval gate, before the translated UI ships.
+
+**Deliverables**
+
+1. `docs/future_plans/i18n/ui_strings.tsv` — one row per translation unit:
+
+   | id | source_en | context | pl | de | ru | forms | status |
+   |---|---|---|---|---|---|---|---|
+   | 0001 | Fleet Overview | templates/dashboard/rig_list.html:9 | Przegląd flot | Flottenübersicht | Обзор парка | singular | draft → approved |
+
+   `id` is a stable row key (not used by Django); `source_en` is the exact
+   English msgid; `context` is file:line or section; `forms` marks plural
+   entries; `status` is `draft`/`approved`. Expected volume: ~695 template text
+   nodes + ~185 attributes + ~43 Python messages + ~30 JS strings, deduplicated
+   to ~540 unique units.
+
+2. `docs/future_plans/i18n/glossary.md` — fixed terminology per language so the
+   same English term always gets the same translation (rig, fleet, telemetry,
+   tag, API key, snapshot, stale/offline, power draw, fan speed, cooling
+   efficiency, VRAM, uptime, dashboard, report, Activity, …). Glossary rows are
+   reviewed first; they are the seed of every translation.
+
+3. `docs/future_plans/i18n/TRANSLATION_NOTES.md` — decisions on ambiguous terms
+   (e.g. whether "rig" is a loanword in Polish, formal vs informal address,
+   capitalization of German nouns, Russian plural patterns) and on what is never
+   translated.
+
+**Translation rules encoded in this phase**
+
+- **English is the source**; no `en` translation rows are needed beyond
+  `source_en`.
+- **Never translate:** brand/product names (`GPU Rig Monitor`, `Vast.ai`,
+  `GitHub`, `NVIDIA`, `Docker`), units and symbols (`°C`, `%`, `W`, `MHz`,
+  `GB/s`, `kWh`), shell commands, file paths, config keys, URLs, JSON samples,
+  API routes/messages.
+- **Placeholders preserved exactly:** `%(name)s`, `%(counter)s`, `{{ var }}`
+  and any `${…}` in JS; translators may reorder words around them.
+- **Plural forms:** Polish 3 (`one` / `few` / `many`), Russian 3, German 2;
+  English 2. For every plural row the TSV carries the corresponding number of
+  forms; `blocktranslate count` strings are translated as a whole singular +
+  plural pair, not word-by-word.
+- **Sentences, not fragments:** strings that are currently split around HTML
+  (`audit/_log_description.html`) are first rewritten into the final
+  whole-sentence English form in this phase, so the translation is of the final
+  msgid (section 7.5). The rewritten English stays in the templates when
+  implemented.
+- **Length awareness:** nav items, tab labels, buttons and table headers are
+  kept short enough for the existing Tailwind layout; where German/Russian
+  naturally run longer, the TSV records the shorter alternative chosen.
+- **Context notes** go in the TSV `context` column and become `# Translators:`
+  comments in the `.po` files.
+
+**Workflow**
+
+1. Extract the inventory from the current `main` code (templates, Python
+   messages, JS literals) into the TSV; deduplicate by `source_en`.
+2. Write the glossary and agree terminology first.
+3. Translate every row into `pl`, `de`, `ru` (English left as source).
+4. Automated QA on the TSV:
+   - placeholder parity between `source_en` and every target cell;
+   - plural-form count per language;
+   - glossary term consistency (same term → same translation);
+   - no target cell left as the English string unless on the do-not-translate list;
+   - no HTML tags introduced/removed; no changed punctuation in units/commands.
+5. Show the user a sample for approval: nav/menu, Fleet Overview, rig detail
+   tabs, 20 report-table labels + 2 tooltips, 5 messages, 5 audit sentences.
+6. Commit the TSV, glossary and notes on the feature branch. **Only then start
+   Phase 0.**
+
+**How later phases consume it**
+
+- Phase 0 creates the empty `locale/{pl,de,ru}/LC_MESSAGES/` tree; it does not
+  translate anything.
+- Phase 1–4 wrap the strings, run `makemessages`, and fill each `.po` `msgstr`
+  from the TSV by exact `source_en` match (script-backed; unmatched msgids are
+  flagged and translated on the spot, then added back to the TSV).
+- `compilemessages` after filling; the TSV remains the translation memory for
+  future edits.
+
+**Phase 0 — infrastructure (no visible text change)** — starts only after
+Phase T is approved.
 - Settings block, 2 URL entries, `LANGUAGE_COOKIE_AGE`.
 - `locale/` with empty `pl`/`de`/`ru` catalogs (`.po` + `.mo`).
 - `get_language()` suffix on the 2 cache keys (5.3).
@@ -629,6 +721,10 @@ admin messages, localized date filters.
 
 ## 10. Testing
 
+- **Phase T gate:** TSV QA passes (placeholder parity, per-language plural
+  counts, glossary consistency, no unintended English left), the rewrites of
+  fragmented sentences are final, and the user has approved the sample. No
+  Phase 0 work before this.
 - `manage.py check`.
 - Manual matrix in all four languages: nav, flash messages, rig list + filters,
   rig detail tabs, chart loading/empty/legend text, report table labels and
@@ -646,12 +742,13 @@ admin messages, localized date filters.
 
 | Phase | Scope | Estimate |
 |---|---|---|
+| T (pre-0) | String inventory + glossary + `pl`/`de`/`ru` translation of ~540 units, QA, approval sample | 1–2 days |
 | 0 | Settings, 2 URLs, locale tree, language form, 2 cache suffixes, deploy sync | 0.5 day |
 | 1 | Shell/auth/audit (~120 strings) | 1 day |
 | 2 | Dashboard + filters + plurals (~250 strings) | 2–3 days |
 | 3 | Report table + chart labels + JS (~300 strings) | 2–3 days |
 | 4 | Vast.ai + polish (~150 strings) | 1–2 days |
-| Translations | pl/de/ru review by native speakers (~880 strings) | external, 2–4 days |
+| Native review (optional, after Phase T) | spot-check/fix approved `pl`/`de`/`ru` translations | external, 1–3 days |
 
 ## 12. Branch
 

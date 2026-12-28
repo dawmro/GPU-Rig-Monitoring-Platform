@@ -1,8 +1,9 @@
 # Plan: Localization (i18n) — Polish, German, Russian, English
 
 Status: planning only (no code changes yet).
-Revision 3 — API scope clarified; cross-user cache mixing analysed and prevented
-with a two-line cache-key suffix.
+Revision 4 — API scope clarified; cross-user cache mixing prevented by the
+adopted cache-language policy (language included in cache keys wherever the
+cached value contains translated text).
 Target languages: `pl`, `de`, `ru`, with `en` as the source language and fallback.
 
 ## 1. Short answer: which library?
@@ -27,7 +28,7 @@ Not used: `django-rosetta` (optional later, browser translation UI),
 |---|---|---|
 | 1 | **Cookie-based language** (`django_language`), no `i18n_patterns` | No URL changes; hardcoded paths and JS keep working |
 | 2 | **No `User.language` field, no migration, no new middleware** | Cookie is enough; a language picked once stays in the browser |
-| 3 | **Language suffix on the two text-bearing cache keys only** | Prevents cross-user label mixing (section 5); 2 lines, no cache-config or backend change |
+| 3 | **Language in cache keys where the cached value contains translated text** (currently `report_…` and `chart_…`); data-only caches unchanged | Prevents cross-user label mixing (section 5) without fanning out every cache; no cache-config or backend change |
 | 4 | **No new dependencies** | Built-in i18n + built-in JS catalog |
 | 5 | **One template per page, no per-language template copies** | Translations live in `.po` files (section 3) |
 | 6 | **English is the source language**; `en` has no catalog | Missing/untranslated entries fall back to English automatically |
@@ -290,14 +291,35 @@ language.
 
 Scale of the text affected: report — 8 robust-stat labels (rendered in the
 24h view), 2 `reason` sentences, band labels; charts — ~10 dataset label
-literals. Data
-values (numbers, timestamps, series) are language-neutral and unaffected, and
-after the fix in 7.2 no logic reads a translated label.
+literals. Data values (numbers, timestamps, series) are language-neutral and
+unaffected, and after the fix in 7.2 no logic reads a translated label.
 
-### 5.3 Prevention: language suffix on the two keys (2 lines)
+### 5.3 Cache language policy and the fix
 
-This is the whole change. No new cache backend, no cache alias, no setting, no
-middleware, no `Vary` header, no per-language cache configuration.
+**Policy:** the active language is part of the cache key whenever the cached
+value contains user-visible translated text. Caches that hold only data
+(numbers, datetimes, ids, JSON telemetry arrays, ORM objects) keep their keys
+unchanged. This is what "use language in cache where necessary" means here: it
+is required for correctness, and scoping it to text-bearing caches keeps the
+bloat at at most four variants of two keys instead of four variants of every
+cache.
+
+Applied to the current codebase, that is exactly these two keys:
+
+| Cache | Cached value contains | Key change |
+|---|---|---|
+| `report_{uuid}_{range_hours}` | robust-stat labels, conditional `reason` sentences, band labels | append `_{get_language()}` |
+| `chart_{uuid}_…` | dataset labels in chart JSON | append `_{get_language()}` |
+| `rig_light_…`, `lsnap_…`, `chart_v_…`, rate limits | no translated text | none |
+
+Rule for any future cache added to the project: if the cached value is built
+with `gettext()`/`{% translate %}` output, or contains display labels/prose,
+include the language in the key; if it contains only data, do not.
+
+### 5.3.1 Exact code change (2 lines)
+
+No new cache backend, no cache alias, no setting, no middleware, no `Vary`
+header, no per-language cache configuration.
 
 `dashboard/views.py`:
 
@@ -321,7 +343,9 @@ cache_key = (
 )
 ```
 
-`cache.set(...)` calls, TTLs and values are unchanged. `get_language()` always
+`cache.set(...)` calls, TTLs and values are unchanged. Both imports go at
+module top (`from django.utils.translation import get_language`) — project
+convention forbids inline imports. `get_language()` always
 returns the active code (`en` when nothing is activated), so the suffix is
 always present and stable; cookie values (`pl`, `de`, `ru`) are validated by
 `set_language` against `LANGUAGES`.
@@ -345,26 +369,26 @@ the last 55s.
 
 | Alternative | Change size | Verdict |
 |---|---|---|
-| Language suffix in the 2 keys | 2 lines | **Recommended** — smallest, removes the problem completely |
+| Language suffix in the 2 keys (adopted) | 2 lines | **Chosen** — smallest correct change, removes the problem completely, stays within the cache-language policy |
 | Remove labels from cached data: cache stable label keys, translate at render (`{% translate %}`) or in JS via `djangojs` | Chart JSON contract change + JS label mapping + template changes for report labels/`reason` | Larger, touches JS and report context; not justified when 2 lines fix it |
 | Disable caching for report/chart | 2 lines but loses caching | Rejected: report runs ~10 aggregate queries, charts scan time-series; that is why these caches exist |
 | Separate cache alias per language (`CACHES['pl']`…) | settings + call-site routing | Over-engineered; the suffix already achieves isolation |
 | Shorter TTL | tuning only | Reduces but does not remove mixing; increases DB load |
 
-### 5.5 Does ignoring the cache language work?
+### 5.5 Why the suffix is required (rather than ignoring the cache)
 
-Functionally yes: pages render, no exception, numbers correct, and the text
-affected is only a handful of labels. If the deployment is effectively
-single-language (one user or one team all on the same language), ignoring it is
-acceptable and nothing breaks.
+Ignoring the language would technically function: pages would render, numbers
+would be correct, and only a handful of labels are affected. It would still be
+unacceptable for this deployment. With four gunicorn workers, multiple accounts
+and four languages, staff view the same rigs, so mixed-language labels can
+persist in an open report/chart tab until the user reloads, and the same thing
+happens right after a user switches language. "It renders" is not the same as
+"correct for the user who asked".
 
-For the actual deployment (four gunicorn workers, multiple accounts, four
-languages, staff viewing the same rigs), it is **not** a good trade: mixing can
-persist in an open report/chart tab until the user reloads, and it also shows up
-right after a user switches language. Since the fix is a two-line suffix with no
-config change, it belongs in Phase 0 rather than being deferred. The rest of the
-design does not depend on it: no view logic, template, or reader of these
-caches changes shape.
+The language key is therefore part of the plan (Phase 0), not an optional
+follow-up. The cost is two key suffixes, at most four entry variants for two
+caches, and no configuration change: the rest of the design — views, templates,
+readers of these caches — does not change shape.
 
 ## 6. What must change (overview)
 
@@ -387,10 +411,12 @@ and API messages, stored data (`Rig.name` default).
 
 ## 7. The six traps — minimal fixes
 
-### 7.1 Cache language mixing — handled in 5.3
+### 7.1 Cache language mixing — handled by the policy in 5.3
 
-Two-line language suffix on the report and chart cache keys. No other cache
-change.
+`get_language()` is appended to the two text-bearing cache keys
+(`report_…`, `chart_…`) per the cache-language policy; data-only caches
+(`rig_light_…`, `lsnap_…`, `chart_v_…`, rate limits) stay unchanged. No other
+cache change.
 
 ### 7.2 Translated labels used as logic keys
 

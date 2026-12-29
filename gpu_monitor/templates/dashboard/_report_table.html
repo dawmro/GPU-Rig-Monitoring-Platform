@@ -289,7 +289,7 @@
             <tbody class="text-gray-200">
                 {% for band in gpu.gpu_conditional_temperature.power_bands %}
                 <tr class="border-b border-gray-700/50">
-                    <td class="py-1.5 pr-3">{{ band.label }}{% if band.lower_power_w != None and band.upper_power_w != None %} ({{ band.lower_power_w|floatformat:0 }}–{{ band.upper_power_w|floatformat:0 }}W){% endif %}{% if band.label == ">100%" %} {% translate "(above reported limit)" %}{% endif %}</td>
+                    <td class="py-1.5 pr-3">{{ band.display_label }}{% if band.lower_power_w != None and band.upper_power_w != None %} ({{ band.lower_power_w|floatformat:0 }}–{{ band.upper_power_w|floatformat:0 }}W){% endif %}{% if band.label == ">100%" %} {% translate "(above reported limit)" %}{% endif %}</td>
                     <td class="text-right py-1.5 px-2">{% if band.avg_temp_c != None %}{{ band.avg_temp_c|floatformat:1 }}°C{% else %}—{% endif %}</td>
                     <td class="text-right py-1.5 px-2">{% if band.p95_temp_c != None %}{{ band.p95_temp_c|floatformat:1 }}°C{% else %}—{% endif %}</td>
                     <td class="text-right py-1.5 pl-2">{{ band.sample_count }}</td>
@@ -308,7 +308,7 @@
             <tbody class="text-gray-200">
                 {% for band in gpu.gpu_conditional_temperature.utilization_bands %}
                 <tr class="border-b border-gray-700/50">
-                    <td class="py-1.5 pr-3">{{ band.label }}{% if band.label == "Low" %} (&lt;30%){% elif band.label == "Medium" %} (30–70%){% else %} (≥70%){% endif %}</td>
+                    <td class="py-1.5 pr-3">{{ band.display_label }}{% if band.label == "Low" %} (&lt;30%){% elif band.label == "Medium" %} (30–70%){% else %} (≥70%){% endif %}</td>
                     <td class="text-right py-1.5 px-2">{% if band.avg_temp_c != None %}{{ band.avg_temp_c|floatformat:1 }}°C{% else %}—{% endif %}</td>
                     <td class="text-right py-1.5 px-2">{% if band.p95_temp_c != None %}{{ band.p95_temp_c|floatformat:1 }}°C{% else %}—{% endif %}</td>
                     <td class="text-right py-1.5 pl-2">{{ band.sample_count }}</td>

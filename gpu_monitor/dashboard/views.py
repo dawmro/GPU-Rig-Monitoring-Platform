@@ -1191,14 +1191,14 @@ def _build_report_context(uuid, uuid_str, range_hours):
     gpu_percentiles_by_index = {}
     gpu_robust_stats_by_index = {}
     gpu_robust_metric_labels = {
-        'gpu_util_pct': ('Core Utilization', '%'),
-        'gpu_temp_c': ('Temperature', '°C'),
-        'power_draw_w': ('Power Draw', 'W'),
-        'gpu_core_clock_mhz': ('Core Clock', 'MHz'),
-        'fan_speed_pct': ('Fan Speed', '%'),
-        'gpu_mem_clock_mhz': ('Memory Clock', 'MHz'),
-        'mem_controller_util_pct': ('Memory Controller Utilization', '%'),
-        'mem_used_mb': ('VRAM Used', 'MB'),
+        'gpu_util_pct': (_('Core Utilization'), '%'),
+        'gpu_temp_c': (_('Temperature'), '°C'),
+        'power_draw_w': (_('Power Draw'), 'W'),
+        'gpu_core_clock_mhz': (_('Core Clock'), 'MHz'),
+        'fan_speed_pct': (_('Fan Speed'), '%'),
+        'gpu_mem_clock_mhz': (_('Memory Clock'), 'MHz'),
+        'mem_controller_util_pct': (_('Memory Controller Utilization'), '%'),
+        'mem_used_mb': (_('VRAM Used'), 'MB'),
     }
     for idx, field_values in gpu_values_by_index.items():
         per_gpu_percentiles = {}

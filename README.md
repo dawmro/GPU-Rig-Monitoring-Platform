@@ -460,6 +460,7 @@ See the [Production Deployment Guide](docs/DEPLOYMENT_GUIDE.md) and [Local Deplo
 * [Local Deployment Guide](docs/LOCAL_DEPLOYMENT_GUIDE.md) — local Ubuntu setup and testing.
 * [Linux Agent README](agent/README.md) — agent installation and configuration.
 * [Architecture Documentation](docs/ARCHITECTURE.md) — system design and implementation details.
+* [Internationalization Guide](docs/I18N.md) — supported languages, translation workflow and catalog rebuild steps.
 
 
 ---

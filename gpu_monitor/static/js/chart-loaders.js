@@ -587,7 +587,7 @@
                                 }
 
                                 var unit = ctx.dataset.yAxisID === 'y1'
-                                    ? ' errors'
+                                    ? ' ' + gettext('errors')
                                     : ' MB';
 
                                 return ctx.dataset.label + ': ' +

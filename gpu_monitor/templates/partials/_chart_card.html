@@ -10,7 +10,7 @@
     "
 >
     <h3 class="text-sm font-medium text-gray-200 mb-3 shrink-0">
-        {% translate title %}
+        {{ title }}
         (<span class="chart-timeframe-label">
             {{ timeframe_label|default:'24h' }}
         </span>)
@@ -22,7 +22,7 @@
             id="{{ canvas_id }}"
             class="block w-full h-full"
             role="img"
-            aria-label="{% translate title %}"
+            aria-label="{{ title }}"
         ></canvas>
 
         {# Loading / empty / error overlay. Never replace the canvas. #}

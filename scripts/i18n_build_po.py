@@ -33,6 +33,12 @@ PLURAL_EN = {
     'Loading %s chart...': 'Loading %s charts...',
     '%s chart loaded · %s without data · %s failed':
         '%s charts loaded · %s without data · %s failed',
+    '%(counter)s offline': '%(counter)s offline',
+    '%(counter)s online': '%(counter)s online',
+    '%(counter)s stale': '%(counter)s stale',
+    '%(counter)s time': '%(counter)s times',
+    '⚠️ This key is used by %(counter)s rig. For better security, use a unique key per rig.':
+        '⚠️ This key is used by %(counter)s rigs. For better security, use a unique key per rig.',
     ' days': ' days',
     ' errors': ' errors',
     'Last %(days)s days': 'Last %(days)s days',
@@ -110,8 +116,16 @@ def build(lang: str, js: bool, rows: list[dict]) -> int:
         msgid = r['source_en']
         target = r[lang]
         context = ctx.strip()
-        if context:
+        msgctxt = None
+        if context.startswith('msgctxt:'):
+            msgctxt = context.split(':', 1)[1].strip()
+        elif 'short time unit' in context:
+            msgctxt = 'short time unit'
             out.append(f'# Translators: {context}')
+        elif context:
+            out.append(f'# Translators: {context}')
+        if msgctxt:
+            out.append(f'msgctxt "{esc(msgctxt)}"')
         if r['forms'] == 'plural':
             plural = PLURAL_EN[msgid]
             forms = target.split('|')

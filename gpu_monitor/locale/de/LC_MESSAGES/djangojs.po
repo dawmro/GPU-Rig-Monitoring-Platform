@@ -152,3 +152,67 @@ msgstr "Last"
 # Translators: chart-loaders.js tooltip unit
 msgid "GB"
 msgstr "GB"
+
+# Translators: static/js/chart-loaders.js
+msgid "%(name)s Errors"
+msgstr "%(name)s Fehler"
+
+# Translators: static/js/chart-loaders.js
+msgid "%(name)s RX"
+msgstr "%(name)s RX"
+
+# Translators: static/js/chart-loaders.js
+msgid "%(name)s TX"
+msgstr "%(name)s TX"
+
+# Translators: static/js/chart-loaders.js
+msgid "%(name)s Read"
+msgstr "%(name)s Lesen"
+
+# Translators: static/js/chart-loaders.js
+msgid "%(name)s Write"
+msgstr "%(name)s Schreiben"
+
+# Translators: static/js/chart-loaders.js
+msgid "Chart loading failed:"
+msgstr "Laden des Diagramms fehlgeschlagen:"
+
+# Translators: static/js/chart-runtime.js
+msgid "Cannot load charts: missing rig UUID."
+msgstr "Diagramme können nicht geladen werden: Rig-UUID fehlt."
+
+# Translators: static/js/chart-runtime.js
+msgid "Chart dependencies are not initialized."
+msgstr "Diagramm-Abhängigkeiten sind nicht initialisiert."
+
+# Translators: static/js/chart-registry.js
+msgid "ChartLoaders is not initialized."
+msgstr "ChartLoaders ist nicht initialisiert."
+
+# Translators: static/js/chart-runtime.js
+msgid "Unexpected chart loader failure:"
+msgstr "Unerwarteter Fehler beim Laden des Diagramms:"
+
+# Translators: static/js/chart-runtime.js
+msgid "Unsupported chart range:"
+msgstr "Nicht unterstützter Diagrammbereich:"
+
+# Translators: static/js/app-base.js
+msgid "Loaded @ %s"
+msgstr "Geladen @ %s"
+
+# Translators: static/js/chart-registry.js
+msgid "IOPS"
+msgstr "IOPS"
+
+# Translators: static/js/chart-registry.js
+msgid "MHz"
+msgstr "MHz"
+
+# Translators: static/js/chart-registry.js
+msgid "days"
+msgstr "Tage"
+
+# Translators: static/js/chart-loaders.js
+msgid "errors"
+msgstr "Fehler"

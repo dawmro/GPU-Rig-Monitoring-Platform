@@ -156,3 +156,67 @@ msgstr "Obciążenie"
 # Translators: chart-loaders.js tooltip unit
 msgid "GB"
 msgstr "GB"
+
+# Translators: static/js/chart-loaders.js
+msgid "%(name)s Errors"
+msgstr "%(name)s Błędy"
+
+# Translators: static/js/chart-loaders.js
+msgid "%(name)s RX"
+msgstr "%(name)s RX"
+
+# Translators: static/js/chart-loaders.js
+msgid "%(name)s TX"
+msgstr "%(name)s TX"
+
+# Translators: static/js/chart-loaders.js
+msgid "%(name)s Read"
+msgstr "%(name)s Odczyt"
+
+# Translators: static/js/chart-loaders.js
+msgid "%(name)s Write"
+msgstr "%(name)s Zapis"
+
+# Translators: static/js/chart-loaders.js
+msgid "Chart loading failed:"
+msgstr "Nie udało się wczytać wykresu:"
+
+# Translators: static/js/chart-runtime.js
+msgid "Cannot load charts: missing rig UUID."
+msgstr "Nie można wczytać wykresów: brak UUID riga."
+
+# Translators: static/js/chart-runtime.js
+msgid "Chart dependencies are not initialized."
+msgstr "Zależności wykresów nie zostały zainicjowane."
+
+# Translators: static/js/chart-registry.js
+msgid "ChartLoaders is not initialized."
+msgstr "ChartLoaders nie jest zainicjalizowane."
+
+# Translators: static/js/chart-runtime.js
+msgid "Unexpected chart loader failure:"
+msgstr "Nieoczekiwany błąd wczytywania wykresu:"
+
+# Translators: static/js/chart-runtime.js
+msgid "Unsupported chart range:"
+msgstr "Nieobsługiwany zakres wykresu:"
+
+# Translators: static/js/app-base.js
+msgid "Loaded @ %s"
+msgstr "Wczytano @ %s"
+
+# Translators: static/js/chart-registry.js
+msgid "IOPS"
+msgstr "IOPS"
+
+# Translators: static/js/chart-registry.js
+msgid "MHz"
+msgstr "MHz"
+
+# Translators: static/js/chart-registry.js
+msgid "days"
+msgstr "dni"
+
+# Translators: static/js/chart-loaders.js
+msgid "errors"
+msgstr "błędy"

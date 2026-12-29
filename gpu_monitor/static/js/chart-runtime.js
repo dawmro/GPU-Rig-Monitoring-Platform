@@ -184,7 +184,7 @@
         });
 
         updateLoadSummary(
-            interpolate(ngettext('Loading %s chart…', 'Loading %s charts…', total), [total], true)
+            interpolate(ngettext('Loading %s chart...', 'Loading %s charts...', total), [total], true)
         );
 
         var stats = {
@@ -299,10 +299,15 @@
 
             state.lastSummary = stats;
 
-            var summary =
-                interpolate(ngettext('%(n)s chart loaded', '%(n)s charts loaded', stats.success), {n: stats.success}, true) +
-                ' · ' + interpolate(ngettext('%(n)s without data', '%(n)s without data', stats.empty), {n: stats.empty}, true) +
-                ' · ' + interpolate(ngettext('%(n)s failed', '%(n)s failed', stats.error), {n: stats.error}, true);
+            var summary = interpolate(
+                ngettext(
+                    '%s chart loaded · %s without data · %s failed',
+                    '%s charts loaded · %s without data · %s failed',
+                    stats.success
+                ),
+                [stats.success, stats.empty, stats.error],
+                true
+            );
 
             updateLoadSummary(summary);
 

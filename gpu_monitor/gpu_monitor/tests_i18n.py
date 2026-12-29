@@ -6,6 +6,9 @@ language-switch endpoint and per-language cache isolation.
 """
 from __future__ import annotations
 
+import subprocess
+import sys
+from pathlib import Path
 from unittest.mock import patch
 
 from django.conf import settings
@@ -91,3 +94,27 @@ class CacheLanguageIsolationTests(SimpleTestCase):
                     for h in (24, 168, 720)
                     for lang, _ in settings.LANGUAGES}
         self.assertTrue(expected.issubset(called))
+
+
+class I18nCatalogCoverageTests(SimpleTestCase):
+    """Guard: every translatable string in code must exist in the TSV catalog."""
+
+    def test_no_missing_msgids(self):
+        root = Path(settings.BASE_DIR).parent
+        script = root / "scripts" / "i18n_audit_coverage.py"
+        result = subprocess.run(
+            [sys.executable, str(script)],
+            cwd=str(root), capture_output=True, text=True, timeout=120,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_js_catalog_serves_translations(self):
+        from django.test import RequestFactory
+        from django.views.i18n import JavaScriptCatalog
+
+        request = RequestFactory().get("/jsi18n/")
+        request.user = type("U", (), {"is_authenticated": False, "id": 0})()
+        for lang, expected in (("pl", "Wczytano"), ("de", "Geladen"), ("ru", "\\u0417")):
+            with translation.override(lang):
+                body = JavaScriptCatalog().get(request).content.decode()
+            self.assertIn(expected, body, f"{lang}: JS catalog missing translation")

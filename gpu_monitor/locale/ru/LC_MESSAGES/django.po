@@ -2395,18 +2395,22 @@ msgid "Thermal threshold statistics for GPU %(index)s. An exceedance means a rec
 msgstr "Статистика термических порогов для GPU %(index)s. Превышение означает зафиксированную температуру GPU строго выше 85 °C. Длительности оцениваются между соседними корректными сэмплами температуры с интервалом не более часа; пропущенные значения и большие разрывы прерывают события и исключаются из знаменателя наблюдаемого времени."
 
 # Translators: gpu_filters.py short time unit (pgettext)
+msgctxt "short time unit"
 msgid "d"
 msgstr "д"
 
 # Translators: gpu_filters.py short time unit (pgettext)
+msgctxt "short time unit"
 msgid "h"
 msgstr "ч"
 
 # Translators: gpu_filters.py short time unit (pgettext)
+msgctxt "short time unit"
 msgid "m"
 msgstr "м"
 
 # Translators: gpu_filters.py short time unit (pgettext)
+msgctxt "short time unit"
 msgid "s"
 msgstr "с"
 
@@ -3166,3 +3170,446 @@ msgstr "Доля строк снапшотов со значением коли�
 # Translators: _report_table.html
 msgid "Average temperature difference between the lowest and highest populated normalized power bands with at least five samples (%(low)s vs %(high)s): %(delta)s°C. High-minus-low utilization average-temperature difference: %(util_delta)s°C."
 msgstr "Средняя разница температур между самой низкой и самой высокой заполненной полосой нормированной мощности с минимум пятью сэмплами (%(low)s и %(high)s): %(delta)s °C. Разница средних температур при высокой и низкой загрузке: %(util_delta)s °C."
+
+# Translators: dashboard/rig_list.html
+msgid "%(counter)s offline"
+msgid_plural "%(counter)s offline"
+msgstr[0] "%(counter)s offline"
+msgstr[1] "%(counter)s offline"
+msgstr[2] "%(counter)s offline"
+
+# Translators: dashboard/rig_list.html
+msgid "%(counter)s online"
+msgid_plural "%(counter)s online"
+msgstr[0] "%(counter)s онлайн"
+msgstr[1] "%(counter)s онлайн"
+msgstr[2] "%(counter)s онлайн"
+
+# Translators: dashboard/rig_list.html
+msgid "%(counter)s stale"
+msgid_plural "%(counter)s stale"
+msgstr[0] "%(counter)s устарел"
+msgstr[1] "%(counter)s устарел"
+msgstr[2] "%(counter)s устарел"
+
+# Translators: accounts/_key_row.html, accounts/api_keys.html
+msgid "%(counter)s time"
+msgid_plural "%(counter)s times"
+msgstr[0] "%(counter)s раз"
+msgstr[1] "%(counter)s раза"
+msgstr[2] "%(counter)s раз"
+
+# Translators: accounts/_key_row.html, accounts/api_keys.html
+msgid "⚠️ This key is used by %(counter)s rig. For better security, use a unique key per rig."
+msgid_plural "⚠️ This key is used by %(counter)s rigs. For better security, use a unique key per rig."
+msgstr[0] "⚠️ Этот ключ используется %(counter)s rig'ом. Для лучшей безопасности используйте уникальный ключ для каждого rig'а."
+msgstr[1] "⚠️ Этот ключ используется %(counter)s rig'ами. Для лучшей безопасности используйте уникальный ключ для каждого rig'а."
+msgstr[2] "⚠️ Этот ключ используется %(counter)s rig'ами. Для лучшей безопасности используйте уникальный ключ для каждого rig'а."
+
+# Translators: audit/_log_description.html
+msgid "(IP: %(ip)s)"
+msgstr "(IP: %(ip)s)"
+
+# Translators: audit/_log_description.html
+msgid "(attempted: %(action)s)"
+msgstr "(попытка: %(action)s)"
+
+# Translators: audit/_log_description.html
+msgid "Access denied"
+msgstr "Доступ запрещён"
+
+# Translators: audit/_log_description.html
+msgid "Added tag"
+msgstr "Тег добавлен"
+
+# Translators: audit/_log_description.html
+msgid "Created API key"
+msgstr "Ключ API создан"
+
+# Translators: audit/_log_description.html
+msgid "Created tag"
+msgstr "Тег создан"
+
+# Translators: audit/_log_description.html
+msgid "Deleted API key"
+msgstr "Ключ API удалён"
+
+# Translators: audit/_log_description.html
+msgid "Deleted rig"
+msgstr "rig удалён"
+
+# Translators: audit/_log_description.html
+msgid "Deleted tag"
+msgstr "Тег удалён"
+
+# Translators: audit/_log_description.html
+msgid "Failed login attempt"
+msgstr "Неудачная попытка входа"
+
+# Translators: audit/_log_description.html
+msgid "Logged in"
+msgstr "Вход выполнен"
+
+# Translators: audit/_log_description.html
+msgid "New rig enrolled"
+msgstr "Новый rig зарегистрирован"
+
+# Translators: audit/_log_description.html
+msgid "New user registered"
+msgstr "Зарегистрирован новый пользователь"
+
+# Translators: audit/_log_description.html
+msgid "Reactivated API key"
+msgstr "Ключ API реактивирован"
+
+# Translators: audit/_log_description.html
+msgid "Removed tag"
+msgstr "Тег удалён"
+
+# Translators: audit/_log_description.html
+msgid "Renamed rig"
+msgstr "rig переименован"
+
+# Translators: audit/_log_description.html
+msgid "Revoked API key"
+msgstr "Ключ API отозван"
+
+# Translators: audit/_log_description.html
+msgid "Transferred API key"
+msgstr "Ключ API перенесён"
+
+# Translators: audit/_log_description.html
+msgid "Transferred rig ownership"
+msgstr "Право владения rig перенесено"
+
+# Translators: audit/_log_description.html
+msgid "Updated tag"
+msgstr "Тег обновлён"
+
+# Translators: audit/_log_description.html
+msgid "for"
+msgstr "для"
+
+# Translators: audit/_log_description.html
+msgid "from"
+msgstr "от"
+
+# Translators: audit/_log_description.html
+msgid "from rig"
+msgstr "из rig"
+
+# Translators: audit/_log_description.html
+msgid "from user #%(from_id)s"
+msgstr "от пользователя #%(from_id)s"
+
+# Translators: audit/_log_description.html
+msgid "to"
+msgstr "к"
+
+# Translators: audit/_log_description.html
+msgid "to rig"
+msgstr "к rig"
+
+# Translators: audit/_log_description.html
+msgid "to user #%(to_id)s"
+msgstr "пользователю #%(to_id)s"
+
+# Translators: accounts/_key_row.html
+msgid "Active"
+msgstr "Активен"
+
+# Translators: accounts/_key_row.html
+msgid "Revoked"
+msgstr "Отозван"
+
+# Translators: accounts/_key_row.html, accounts/api_keys.html
+msgid "Base name"
+msgstr "Базовое имя"
+
+# Translators: accounts/_key_row.html, accounts/api_keys.html
+msgid "Last used"
+msgstr "Последнее использование"
+
+# Translators: accounts/_key_row.html, accounts/api_keys.html
+msgid "Unnamed"
+msgstr "Без имени"
+
+# Translators: accounts/_key_row.html, accounts/api_keys.html
+msgid "Unique key — only one rig uses this key."
+msgstr "Уникальный ключ — используется только одним rig."
+
+# Translators: accounts/profile.html, accounts/admin.py
+msgid "Rigs"
+msgstr "Rig"
+
+# Translators: accounts/profile.html
+msgid "Role"
+msgstr "Роль"
+
+# Translators: accounts/profile.html
+msgid "Last successfully validated: %(time)s"
+msgstr "Последняя успешная проверка: %(time)s"
+
+# Translators: accounts/profile.html
+msgid "Remove your Vast.ai connection?"
+msgstr "Удалить подключение Vast.ai?"
+
+# Translators: accounts/login.html
+msgid "Don't have an account?"
+msgstr "Нет аккаунта?"
+
+# Translators: accounts/register.html
+msgid "Already have an account?"
+msgstr "Уже есть аккаунт?"
+
+# Translators: accounts/password_reset.html
+msgid "Back to Sign In"
+msgstr "Вернуться ко входу"
+
+# Translators: accounts/password_reset.html
+msgid "Reset Password"
+msgstr "Сбросить пароль"
+
+# Translators: accounts/password_reset_done.html
+msgid "Reset Email Sent"
+msgstr "Письмо для сброса отправлено"
+
+# Translators: accounts/password_reset_done.html
+msgid "try again"
+msgstr "попробуйте снова"
+
+# Translators: accounts/password_reset_complete.html
+msgid "Password Reset Complete"
+msgstr "Пароль изменён"
+
+# Translators: accounts/register.html
+msgid "Weak"
+msgstr "Слабый"
+
+# Translators: accounts/register.html
+msgid "Fair"
+msgstr "Удовлетворительный"
+
+# Translators: accounts/register.html
+msgid "Good"
+msgstr "Хороший"
+
+# Translators: accounts/register.html
+msgid "Strong"
+msgstr "Надёжный"
+
+# Translators: accounts/tags.html
+msgid "Delete tag &quot;%(name)s&quot;?"
+msgstr "Удалить тег &quot;%(name)s&quot;?"
+
+# Translators: accounts/api_keys.html
+msgid "To transfer a rig to another user, the admin can transfer the API key (and all rigs enrolled by it) via the <strong>Transfer Keys</strong> page. The agent keeps working with the same key — no reconfiguration needed."
+msgstr "Чтобы передать rig другому пользователю, администратор может перенести ключ API (и все зарегистрированные им rig) на странице <strong>Transfer Keys</strong>. Агент продолжает работу с тем же ключом — перенастройка не нужна."
+
+# Translators: audit/audit_log.html
+msgid "Next"
+msgstr "Далее"
+
+# Translators: audit/audit_log.html
+msgid "Prev"
+msgstr "Назад"
+
+# Translators: dashboard/rig_detail.html
+msgid "24h"
+msgstr "24h"
+
+# Translators: dashboard/rig_detail.html
+msgid "7d"
+msgstr "7d"
+
+# Translators: dashboard/rig_detail.html
+msgid "30d"
+msgstr "30d"
+
+# Translators: dashboard/rig_detail.html
+msgid "Containers"
+msgstr "Контейнеры"
+
+# Translators: dashboard/rig_detail.html
+msgid "Live Metrics"
+msgstr "Метрики реального времени"
+
+# Translators: dashboard/rig_detail.html
+msgid "Report"
+msgstr "Отчёт"
+
+# Translators: dashboard/rig_detail.html, dashboard/rig_list.html, dashboard/_report_table.html
+msgid "Refreshing..."
+msgstr "Обновление..."
+
+# Translators: dashboard/rig_detail.html
+msgid "No container history recorded."
+msgstr "История контейнеров не записана."
+
+# Translators: dashboard/rig_detail.html
+msgid "No errors recorded."
+msgstr "Ошибки не записаны."
+
+# Translators: dashboard/rig_detail.html
+msgid "Are you sure you want to delete <strong id=\"delete-modal-rig-name\" class=\"text-white\">%(rig_name)s</strong>?"
+msgstr "Удалить <strong id=\"delete-modal-rig-name\" class=\"text-white\">%(rig_name)s</strong>?"
+
+# Translators: dashboard/_report_table.html
+msgid "<not set>"
+msgstr "<не задано>"
+
+# Translators: dashboard/_report_table.html
+msgid "P50"
+msgstr "P50"
+
+# Translators: dashboard/_report_table.html
+msgid "P95"
+msgstr "P95"
+
+# Translators: dashboard/_report_table.html
+msgid "P99"
+msgstr "P99"
+
+# Translators: dashboard/_report_table.html
+msgid "P95: 95% of valid recorded observations are at or below this value."
+msgstr "P95: 95% корректных записанных наблюдений не превышают это значение."
+
+# Translators: dashboard/_report_table.html
+msgid "P99: 99% of valid recorded observations are at or below this value."
+msgstr "P99: 99% корректных записанных наблюдений не превышают это значение."
+
+# Translators: dashboard/_rig_tags.html
+msgid "Add tag"
+msgstr "Добавить тег"
+
+# Translators: dashboard/_rig_status_badge.html
+msgid "Last payload: %(age)s ago"
+msgstr "Последние данные: %(age)s назад"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Cost:"
+msgstr "Стоимость:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Est. daily:"
+msgstr "Расч. в день:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "MIG:"
+msgstr "MIG:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "No errors"
+msgstr "Нет ошибок"
+
+# Translators: dashboard/views.py
+msgid ">100%"
+msgstr ">100%"
+
+# Translators: accounts/admin.py
+msgid "Transfer API Key: %(name)s"
+msgstr "Перенос ключа API: %(name)s"
+
+# Translators: accounts/views.py
+msgid "Transferred %(count)d key(s) from %(source)s to %(target)s."
+msgstr "Перенесено ключей: %(count)d от %(source)s к %(target)s."
+
+# Translators: dashboard/add_rig.html
+msgid "<strong>Note:</strong> Must be run with <code class=\"font-mono\">bash</code>, not <code class=\"font-mono\">sh</code>. Uses <code class=\"font-mono\">set -o pipefail</code>."
+msgstr "<strong>Примечание:</strong> Запускать через <code class=\"font-mono\">bash</code>, а не <code class=\"font-mono\">sh</code>. Используется <code class=\"font-mono\">set -o pipefail</code>."
+
+# Translators: dashboard/add_rig.html
+msgid "<strong>api_key:</strong> <strong>Required.</strong> From Dashboard → API Keys → Create (shown only once)"
+msgstr "<strong>api_key:</strong> <strong>Обязательно.</strong> В панели → Ключи API → Создать (показывается только один раз)"
+
+# Translators: dashboard/add_rig.html
+msgid "<strong>expected_gpu_count:</strong> <code>0</code> = auto-detect, or set exact count to flag mismatches"
+msgstr "<strong>expected_gpu_count:</strong> <code>0</code> = автоподбор или точное количество для отметки несовпадений"
+
+# Translators: dashboard/add_rig.html
+msgid "<strong>rig_name:</strong> Initial name (used once at registration). Leave empty to use hostname. Rename later via dashboard."
+msgstr "<strong>rig_name:</strong> Начальное имя (используется один раз при регистрации). Пусто — имя хоста. Переименуйте позже в панели."
+
+# Translators: dashboard/add_rig.html
+msgid "<strong>rig_uuid:</strong> <code>\"auto\"</code> — auto-generates permanent UUID on first run"
+msgstr "<strong>rig_uuid:</strong> <code>\"auto\"</code> — автоматически создаёт постоянный UUID при первом запуске"
+
+# Translators: dashboard/add_rig.html
+msgid "<strong>server_endpoint:</strong> <strong>Required.</strong> Your server HTTPS URL, no trailing slash (auto-filled: <code>%(site_url)s</code>)"
+msgstr "<strong>server_endpoint:</strong> <strong>Обязательно.</strong> HTTPS-URL сервера без завершающего слэша (заполняется: <code>%(site_url)s</code>)"
+
+# Translators: dashboard/add_rig.html
+msgid "Configures sudoers (<code>/etc/sudoers.d/monitoring-agent</code>) for SMART, NVMe, journalctl, docker (read-only, passwordless)"
+msgstr "Настраивает sudoers (<code>/etc/sudoers.d/monitoring-agent</code>) для SMART, NVMe, journalctl, docker (только чтение, без пароля)"
+
+# Translators: dashboard/add_rig.html
+msgid "Copies <code>run.py</code>; creates config template at <code>/etc/monitoring-agent/config.yaml</code>"
+msgstr "Копирует <code>run.py</code>; создаёт шаблон конфигурации в <code>/etc/monitoring-agent/config.yaml</code>"
+
+# Translators: dashboard/add_rig.html
+msgid "Creates <code>monitoring-agent</code> system user (no-login shell)"
+msgstr "Создаёт системного пользователя <code>monitoring-agent</code> (оболочка без входа)"
+
+# Translators: dashboard/add_rig.html
+msgid "Creates Python virtualenv; installs <code>psutil</code>, <code>py-cpuinfo</code>, <code>requests</code>, <code>pyyaml</code>, <code>pynvml</code>; Docker via CLI (no Python SDK)"
+msgstr "Создаёт виртуальное окружение Python; устанавливает <code>psutil</code>, <code>py-cpuinfo</code>, <code>requests</code>, <code>pyyaml</code>, <code>pynvml</code>; Docker через CLI (без Python SDK)"
+
+# Translators: dashboard/add_rig.html
+msgid "Creates cron job — runs every 60s with <code>flock</code> to prevent overlaps"
+msgstr "Создаёт задание cron — запуск каждые 60 с с <code>flock</code> против наложений"
+
+# Translators: dashboard/add_rig.html
+msgid "Creates directories: <code>/opt/monitoring-agent/</code>, <code>/etc/monitoring-agent/</code>, <code>/opt/monitoring-agent/var/log/</code>"
+msgstr "Создаёт каталоги: <code>/opt/monitoring-agent/</code>, <code>/etc/monitoring-agent/</code>, <code>/opt/monitoring-agent/var/log/</code>"
+
+# Translators: dashboard/add_rig.html
+msgid "For troubleshooting, see the <a href=\"https://github.com/dawmro/GPU-Rig-Monitoring-Platform/blob/main/agent/README.md\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-blue-400 hover:underline\">Agent README</a>."
+msgstr "Для диагностики см. <a href=\"https://github.com/dawmro/GPU-Rig-Monitoring-Platform/blob/main/agent/README.md\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-blue-400 hover:underline\">Agent README</a>."
+
+# Translators: dashboard/add_rig.html
+msgid "Run the agent manually to verify it can collect metrics and reach the server. <strong>This step is optional</strong> — the cron job starts automatically within 1 minute and the rig will appear in Fleet Overview within 2 minutes if configured correctly."
+msgstr "Запустите агента вручную, чтобы проверить сбор метрик и связь с сервером. <strong>Этот шаг необязателен</strong> — задание cron запустится автоматически в течение 1 минуты, и rig появится в Обзоре парка rigs через 2 минуты при правильной конфигурации."
+
+# Translators: dashboard/add_rig.html
+msgid "Suggested path: <code class=\"font-mono\">~/workspace/GPU-Rig-Monitoring-Platform/agent</code>"
+msgstr "Рекомендуемый путь: <code class=\"font-mono\">~/workspace/GPU-Rig-Monitoring-Platform/agent</code>"
+
+# Translators: dashboard/add_rig.html
+msgid "Test the Agent"
+msgstr "Проверить агента"
+
+# Translators: dashboard/add_rig.html
+msgid "Optional"
+msgstr "Необязательно"
+
+# Translators: dashboard/add_rig.html
+msgid "The cron job starts automatically within 1 minute. Check <code class=\"font-mono\">/opt/monitoring-agent/var/log/agent.log</code> for ongoing logs."
+msgstr "Задание cron запустится автоматически в течение 1 минуты. Текущие логи смотрите в <code class=\"font-mono\">/opt/monitoring-agent/var/log/agent.log</code>."
+
+# Translators: dashboard/add_rig.html
+msgid "The rig will appear in <a href=\"%(link)s\" class=\"text-blue-400 hover:underline\">Fleet Overview</a> within 2 minutes."
+msgstr "rig появится в <a href=\"%(link)s\" class=\"text-blue-400 hover:underline\">Обзоре парка rigs</a> через 2 минуты."
+
+# Translators: dashboard/rig_detail.html chart title
+msgid "Disk Usage"
+msgstr "Использование диска"
+
+# Translators: dashboard/rig_detail.html chart title
+msgid "GPU Memory Controller Util"
+msgstr "Загрузка контроллера памяти GPU"
+
+# Translators: dashboard/rig_detail.html chart title
+msgid "Job Status"
+msgstr "Статус задачи"
+
+# Translators: dashboard/rig_detail.html chart title
+msgid "Memory & Swap"
+msgstr "Память и swap"
+
+# Translators: dashboard/rig_detail.html chart title
+msgid "Network Traffic"
+msgstr "Сетевой трафик"
+
+# Translators: dashboard/rig_detail.html chart title
+msgid "VRAM Bandwidth Saturation Index"
+msgstr "Индекс насыщения пропускной способности VRAM"

@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib import messages
 from django.http import HttpResponse
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from .models import ApiKey, User
 from audit.middleware import log_audit_event
 from rigs.models import Rig, RigTag
@@ -35,19 +36,19 @@ def register_view(request):
 
         # Validation
         if not email or not password:
-            messages.error(request, 'Email and password are required')
+            messages.error(request, _('Email and password are required'))
             return render(request, 'accounts/register.html')
 
         if password != password_confirm:
-            messages.error(request, 'Passwords do not match')
+            messages.error(request, _('Passwords do not match'))
             return render(request, 'accounts/register.html')
 
         if len(password) < 8:
-            messages.error(request, 'Password must be at least 8 characters')
+            messages.error(request, _('Password must be at least 8 characters'))
             return render(request, 'accounts/register.html')
 
         if User.objects.filter(email=email).exists():
-            messages.error(request, 'An account with this email already exists')
+            messages.error(request, _('An account with this email already exists'))
             return render(request, 'accounts/register.html')
 
         # Create user — first user becomes admin
@@ -66,7 +67,7 @@ def register_view(request):
 
         # Log the user in
         login(request, user)
-        messages.success(request, 'Account created successfully!')
+        messages.success(request, _('Account created successfully!'))
         return redirect('dashboard:rig-list')
 
     return render(request, 'accounts/register.html')
@@ -89,7 +90,7 @@ def login_view(request):
             log_audit_event(request, 'user.login.failed', 'User', None, {
                 'attempted_email': email[:100],
             })
-            messages.error(request, 'Invalid email or password')
+            messages.error(request, _('Invalid email or password'))
     return render(request, 'accounts/login.html')
 
 
@@ -115,7 +116,7 @@ def create_api_key(request):
     if request.method == 'POST':
         name = request.POST.get('name', '').strip()
         if not name:
-            messages.error(request, 'Key name is required')
+            messages.error(request, _('Key name is required'))
             return redirect('accounts:api-keys')
 
         api_key, plaintext = ApiKey.create_key(
@@ -148,7 +149,7 @@ def revoke_api_key(request, key_id):
         if request.headers.get('HX-Request'):
             key.rig_count = key.enrolled_rigs.count()
             return render(request, 'accounts/_key_row.html', {'key': key})
-        messages.success(request, f'Key "{key.name}" revoked')
+        messages.success(request, _('Key "%(name)s" revoked') % {'name': key.name})
     return redirect('accounts:api-keys')
 
 
@@ -157,14 +158,14 @@ def delete_api_key(request, key_id):
     if request.method == 'POST':
         key = get_object_or_404(ApiKey, id=key_id, user=request.user)
         if key.is_active:
-            messages.error(request, 'Cannot delete an active key. Revoke it first.')
+            messages.error(request, _('Cannot delete an active key. Revoke it first.'))
             return redirect('accounts:api-keys')
         name = key.name
         key.delete()
         log_audit_event(request, 'apikey.deleted', 'ApiKey', key_id, {'name': name})
         if request.headers.get('HX-Request'):
             return HttpResponse('')
-        messages.success(request, f'Key "{name}" deleted permanently')
+        messages.success(request, _('Key "%(name)s" deleted permanently') % {'name': name})
     return redirect('accounts:api-keys')
 
 
@@ -203,7 +204,7 @@ def _generate_transfer_name(base_name, target_user):
 @login_required
 def admin_transfer_keys(request):
     if not request.user.is_staff:
-        messages.error(request, 'Only staff users can transfer API keys.')
+        messages.error(request, _('Only staff users can transfer API keys.'))
         return redirect('accounts:api-keys')
 
     source_user_id = request.GET.get('source_user_id') or request.POST.get('source_user_id')
@@ -225,14 +226,14 @@ def admin_transfer_keys(request):
         target_user_id = request.POST.get('target_user_id')
 
         if not key_ids:
-            messages.error(request, 'Select at least one key to transfer.')
+            messages.error(request, _('Select at least one key to transfer.'))
         elif not target_user_id:
-            messages.error(request, 'Select a target user.')
+            messages.error(request, _('Select a target user.'))
         else:
             target_user = get_object_or_404(User, id=target_user_id)
 
             if target_user == source_user:
-                messages.error(request, 'Cannot transfer to the same user.')
+                messages.error(request, _('Cannot transfer to the same user.'))
             else:
                 # Re-fetch keys and verify they still belong to source user (concurrency protection)
                 keys = ApiKey.objects.filter(id__in=key_ids, user=source_user)
@@ -270,7 +271,11 @@ def admin_transfer_keys(request):
 
                 messages.success(
                     request,
-                    f'Transferred {transferred} key(s) from {source_user.email} to {target_user.email}.'
+                    _('Transferred %(count)d key(s) from %(source)s to %(target)s.') % {
+                        'count': transferred,
+                        'source': source_user.email,
+                        'target': target_user.email,
+                    }
                 )
                 return redirect('accounts:admin-transfer-keys')
 
@@ -287,7 +292,7 @@ def reactivate_api_key(request, key_id):
     if request.method == 'POST':
         key = get_object_or_404(ApiKey, id=key_id, user=request.user)
         if key.is_active:
-            messages.error(request, 'Key is already active.')
+            messages.error(request, _('Key is already active.'))
             return redirect('accounts:api-keys')
         key.is_active = True
         key.revoked_at = None
@@ -296,7 +301,7 @@ def reactivate_api_key(request, key_id):
         if request.headers.get('HX-Request'):
             key.rig_count = key.enrolled_rigs.count()
             return render(request, 'accounts/_key_row.html', {'key': key})
-        messages.success(request, f'Key "{key.name}" reactivated')
+        messages.success(request, _('Key "%(name)s" reactivated') % {'name': key.name})
     return redirect('accounts:api-keys')
 
 
@@ -312,16 +317,16 @@ def profile_view(request):
             confirm = request.POST.get('confirm_password', '')
 
             if not request.user.check_password(current):
-                messages.error(request, 'Current password is incorrect')
+                messages.error(request, _('Current password is incorrect'))
             elif new != confirm:
-                messages.error(request, 'New passwords do not match')
+                messages.error(request, _('New passwords do not match'))
             elif len(new) < 8:
-                messages.error(request, 'Password must be at least 8 characters')
+                messages.error(request, _('Password must be at least 8 characters'))
             else:
                 request.user.set_password(new)
                 request.user.save()
                 log_audit_event(request, 'user.password_changed', 'User', request.user.id, {})
-                messages.success(request, 'Password changed successfully')
+                messages.success(request, _('Password changed successfully'))
                 from django.contrib.auth import update_session_auth_hash
                 update_session_auth_hash(request, request.user)
 
@@ -331,19 +336,19 @@ def profile_view(request):
                 if rate:
                     rate_val = float(rate)
                     if rate_val < 0 or rate_val > 10:
-                        messages.error(request, 'Electricity rate must be between 0 and 10 $/kWh')
+                        messages.error(request, _('Electricity rate must be between 0 and 10 $/kWh'))
                     else:
                         request.user.electricity_rate_kwh = rate_val
                         request.user.save(update_fields=['electricity_rate_kwh'])
                         log_audit_event(request, 'user.power_settings_changed', 'User', request.user.id, {'rate': rate_val})
-                        messages.success(request, 'Power settings updated successfully')
+                        messages.success(request, _('Power settings updated successfully'))
                 else:
                     request.user.electricity_rate_kwh = Decimal('0.3300')
                     request.user.save(update_fields=['electricity_rate_kwh'])
                     log_audit_event(request, 'user.power_settings_changed', 'User', request.user.id, {'rate': Decimal('0.3300')})
-                    messages.success(request, 'Power settings reset to default (0.3300 $/kWh)')
+                    messages.success(request, _('Power settings reset to default (0.3300 $/kWh)'))
             except (ValueError, TypeError):
-                messages.error(request, 'Invalid electricity rate format — please enter a number (e.g. 0.12)')
+                messages.error(request, _('Invalid electricity rate format — please enter a number (e.g. 0.12)'))
 
         elif action == 'update_vast_ai_token':
             submitted_token = request.POST.get('vast_ai_token', '').strip()
@@ -351,8 +356,8 @@ def profile_view(request):
             if not submitted_token:
                 messages.error(
                     request,
-                    "Enter a Vast.ai API token. Leave the field empty only "
-                    "when you do not intend to replace the saved token.",
+                    _("Enter a Vast.ai API token. Leave the field empty only "
+                      "when you do not intend to replace the saved token."),
                 )
             else:
                 try:
@@ -378,22 +383,22 @@ def profile_view(request):
                         connection.pk,
                         {},  # Never include token, ciphertext, or Authorization header.
                     )
-                    messages.success(request, "Vast.ai account connected successfully.")
+                    messages.success(request, _("Vast.ai account connected successfully."))
 
                 except VastAIAuthenticationError:
                     messages.error(
                         request,
-                        "Vast.ai rejected this token. The existing saved token was not changed.",
+                        _("Vast.ai rejected this token. The existing saved token was not changed."),
                     )
                 except VastAIAPIError:
                     messages.error(
                         request,
-                        "Could not validate the token with Vast.ai. Please try again later.",
+                        _("Could not validate the token with Vast.ai. Please try again later."),
                     )
                 except VastAIEncryptionNotConfigured:
                     messages.error(
                         request,
-                        "Vast.ai credential encryption is not configured on this server.",
+                        _("Vast.ai credential encryption is not configured on this server."),
                     )
 
         elif action == 'remove_vast_ai_connection':
@@ -409,7 +414,7 @@ def profile_view(request):
                     connection_id,
                     {},
                 )
-            messages.success(request, "Vast.ai connection removed.")
+            messages.success(request, _("Vast.ai connection removed."))
 
     connection = VastAIConnection.objects.filter(user=request.user).first()
     vast_ai_state = "not_connected"
@@ -447,9 +452,9 @@ def create_tag(request):
         name = request.POST.get('name', '').strip()
         color = request.POST.get('color', '#6B7280').strip()
         if not name:
-            messages.error(request, 'Tag name is required')
+            messages.error(request, _('Tag name is required'))
         elif not color.startswith('#') or len(color) != 7:
-            messages.error(request, 'Invalid color format')
+            messages.error(request, _('Invalid color format'))
         else:
             tag, created = RigTag.objects.get_or_create(
                 user=request.user,
@@ -459,9 +464,9 @@ def create_tag(request):
             if created:
                 log_audit_event(request, 'tag.created', 'RigTag', tag.id,
                                 {'name': tag.name, 'color': tag.color})
-                messages.success(request, f'Tag "{tag.name}" created')
+                messages.success(request, _('Tag "%(name)s" created') % {'name': tag.name})
             else:
-                messages.error(request, f'Tag "{name}" already exists')
+                messages.error(request, _('Tag "%(name)s" already exists') % {'name': name})
     return redirect('accounts:tags')
 
 
@@ -479,7 +484,7 @@ def update_tag(request, tag_id):
         tag.save(update_fields=['name', 'color'])
         log_audit_event(request, 'tag.updated', 'RigTag', tag.id,
                         {'name': tag.name, 'color': tag.color})
-        messages.success(request, f'Tag "{tag.name}" updated')
+        messages.success(request, _('Tag "%(name)s" updated') % {'name': tag.name})
     return redirect('accounts:tags')
 
 
@@ -490,5 +495,5 @@ def delete_tag(request, tag_id):
         tag = get_object_or_404(RigTag, id=tag_id, user=request.user)
         log_audit_event(request, 'tag.deleted', 'RigTag', tag.id, {'name': tag.name})
         tag.delete()
-        messages.success(request, f'Tag "{tag.name}" deleted')
+        messages.success(request, _('Tag "%(name)s" deleted') % {'name': tag.name})
     return redirect('accounts:tags')

@@ -1,6 +1,6 @@
 {# Live Metrics — Detailed Display #}
 {# Polled every 30s via HTMX #}
-{% load gpu_filters %}{% load i18n %}{% translate "Unknown" as t_unknown %}{% translate "Unknown GPU" as t_unknown_gpu %}
+{% load gpu_filters %}{% load i18n %}{% load l10n %}{% translate "Unknown" as t_unknown %}{% translate "Unknown GPU" as t_unknown_gpu %}
 
 {# Color threshold specs (Phase 0.3). #}
 {# These map a numeric value to a color name via the #}
@@ -138,7 +138,7 @@ on the page. This keeps the bar from being noise.
         <div class="flex-1">
             <div class="w-full bg-gray-700 rounded-full h-2 overflow-hidden">
                 <div class="h-full rounded-full transition-all duration-200 ease-out {{ snapshot.cpu_utilization_pct|tier_fill:cpu_util_t|default:"bg-gray-400" }}"
-                    style="width: {% if snapshot.cpu_utilization_pct != None %}{{ snapshot.cpu_utilization_pct }}{% else %}0{% endif %}%">
+                    style="width: {% if snapshot.cpu_utilization_pct != None %}{{ snapshot.cpu_utilization_pct|unlocalize }}{% else %}0{% endif %}%">
                 </div>
             </div>
         </div>
@@ -162,7 +162,7 @@ on the page. This keeps the bar from being noise.
                 <span class="font-mono text-gray-400 w-14 text-right">{% blocktranslate with core=forloop.counter0 %}Core {{ core }}:{% endblocktranslate %}</span>
                 <div class="flex-1 bg-gray-700 rounded-full h-1.5 overflow-hidden">
                     <div class="h-full rounded-full transition-all duration-200 ease-out {{ core_val|tier_fill:cpu_util_t|default:"bg-gray-400" }}"
-                         style="width: {% if core_val != None %}{{ core_val }}{% else %}0{% endif %}%"></div>
+                         style="width: {% if core_val != None %}{{ core_val|unlocalize }}{% else %}0{% endif %}%"></div>
                 </div>
                 <span class="font-mono text-right w-14 {% if core_val != None %}{{ core_val|tier_text:cpu_util_t }}{% endif %}">
                     {% if core_val != None %}{{ core_val|floatformat:1 }}%{% else %}—{% endif %}
@@ -186,7 +186,7 @@ on the page. This keeps the bar from being noise.
                 <span class="font-mono text-gray-400 w-14 text-right">{% blocktranslate with core=forloop.counter0 %}Core {{ core }}:{% endblocktranslate %}</span>
                 <div class="flex-1 bg-gray-700 rounded-full h-1.5 overflow-hidden">
                     <div class="h-full rounded-full transition-all duration-200 ease-out {{ core_temp|tier_fill:cpu_temp_t|default:'bg-gray-400' }}"
-                         style="width: {% if core_temp != None %}{{ core_temp|cpu_temp_bar_width }}{% else %}0{% endif %}%"></div>
+                         style="width: {% if core_temp != None %}{{ core_temp|cpu_temp_bar_width|unlocalize }}{% else %}0{% endif %}%"></div>
                 </div>
                 <span class="font-mono text-right w-14 {% if core_temp != None %}{{ core_temp|tier_text:cpu_temp_t }}{% endif %}">
                     {% if core_temp != None %}{{ core_temp|floatformat:1 }}°C{% else %}—{% endif %}
@@ -221,7 +221,7 @@ on the page. This keeps the bar from being noise.
                         {% if freq_obj|floatformat:0 != "0" %}
                             <div class="flex-1 bg-gray-700 rounded-full h-1.5 overflow-hidden">
                                 <div class="h-full rounded-full transition-all duration-200 ease-out bg-cyan-400"
-                                     style="width: {{ freq_obj|cpu_freq_bar_width:snapshot }}%"></div>
+                                     style="width: {{ freq_obj|cpu_freq_bar_width:snapshot|unlocalize }}%"></div>
                             </div>
                             <span class="text-cyan-400 font-mono w-20">{{ freq_obj|floatformat:0 }} MHz</span>
                         {% else %}
@@ -311,7 +311,7 @@ on the page. This keeps the bar from being noise.
             <div class="w-full bg-gray-700 rounded-full h-2 overflow-hidden">
                 {% widthratio snapshot.mem_used_bytes snapshot.mem_total_bytes 100 as mem_pct %}
                 <div class="h-full rounded-full transition-all duration-200 ease-out {{ mem_pct|tier_fill:mem_pct_t }}"
-                                    style="width: {{ mem_pct }}%">
+                                    style="width: {{ mem_pct|unlocalize }}%">
                 </div>
             </div>
         </div>
@@ -394,7 +394,7 @@ on the page. This keeps the bar from being noise.
                 <div class="flex-1">
                     <div class="w-full bg-gray-700 rounded-full h-2 overflow-hidden">
                         <div class="h-full rounded-full transition-all duration-200 ease-out {{ disk.usage_pct|tier_fill:storage_pct_t }}"
-                            style="width: {% if disk.usage_pct != None %}{{ disk.usage_pct }}{% else %}0{% endif %}%">
+                            style="width: {% if disk.usage_pct != None %}{{ disk.usage_pct|unlocalize }}{% else %}0{% endif %}%">
                         </div>
                     </div>
                 </div>
@@ -581,7 +581,7 @@ on the page. This keeps the bar from being noise.
                 <div class="flex-1">
                     <div class="w-full bg-gray-700 rounded-full h-2 overflow-hidden">
                         <div class="h-full rounded-full transition-all duration-200 ease-out {{ gpu.gpu_util_pct|tier_fill:cpu_util_t|default:"bg-gray-400" }}"
-                            style="width: {% if gpu.gpu_util_pct != None %}{{ gpu.gpu_util_pct }}{% else %}0{% endif %}%">
+                            style="width: {% if gpu.gpu_util_pct != None %}{{ gpu.gpu_util_pct|unlocalize }}{% else %}0{% endif %}%">
                         </div>
                     </div>
                 </div>
@@ -594,7 +594,7 @@ on the page. This keeps the bar from being noise.
                 <div class="flex-1">
                                 <div class="w-full bg-gray-700 rounded-full h-2 overflow-hidden">
                                     <div class="h-full rounded-full transition-all duration-200 ease-out {{ gpu.mem_controller_util_pct|tier_fill:cpu_util_t|default:"bg-gray-400" }}"
-                                        style="width: {% if gpu.mem_controller_util_pct != None %}{{ gpu.mem_controller_util_pct }}{% else %}0{% endif %}%">
+                                        style="width: {% if gpu.mem_controller_util_pct != None %}{{ gpu.mem_controller_util_pct|unlocalize }}{% else %}0{% endif %}%">
                                     </div>
                                 </div>
                             </div>
@@ -626,7 +626,7 @@ on the page. This keeps the bar from being noise.
                 <div class="flex-1">
                     <div class="w-full bg-gray-700 rounded-full h-1.5 overflow-hidden">
                         {% widthratio gpu.mem_used_mb gpu.mem_total_mb 100 as vram_pct %}
-                        <div class="bg-purple-500 h-1.5 rounded-full" style="width: {{ vram_pct }}%"></div>
+                        <div class="bg-purple-500 h-1.5 rounded-full" style="width: {{ vram_pct|unlocalize }}%"></div>
                     </div>
                 </div>
                 <span class="text-xs font-mono text-gray-300 w-28 text-right">

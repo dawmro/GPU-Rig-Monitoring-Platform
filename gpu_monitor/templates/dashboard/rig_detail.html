@@ -34,8 +34,8 @@
                                class="text-xl font-bold bg-gray-700 border border-gray-600 rounded px-3 py-1.5 text-sm text-white-lg w-64"
                                maxlength="128"
                                required>
-                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2 rounded transition-colors duration-150 "px-3 py-1 text-sm">{% translate "Save" %}</button>
-                        <button type="button" class="bg-gray-700 hover:bg-gray-600 text-gray-300 px-4 py-2 rounded transition-colors duration-150 "px-3 py-1 text-sm"
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2 rounded transition-colors">{% translate "Save" %}</button>
+                        <button type="button" class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded transition-colors"
                                 onclick="toggleRenameForm()">{% translate "Cancel" %}</button>
                     </div>
                 </form>
@@ -62,14 +62,14 @@
 
     <!-- Tab navigation -->
     <div class="border-b border-gray-700 mb-6">
-        <nav class="flex gap-1 md:gap-6 overflow-x-auto">
+        <nav class="flex gap-1 overflow-x-auto">
             <button onclick="switchTab('metrics')" id="tab-metrics"
-                    class="tab-btn pb-3 px-1 md:px-2 border-b-2 border-blue-400 text-blue-400 font-medium flex items-center gap-1 md:gap-2 whitespace-nowrap">
+                    class="tab-btn px-3 md:px-4 py-2 text-sm font-medium rounded-t-lg transition-colors flex items-center gap-1 md:gap-2 whitespace-nowrap bg-blue-600 hover:bg-blue-700 text-white">
                 <span class="md:hidden text-base">📊</span>
                 <span class="hidden md:inline">{% translate "Live Metrics" %}</span>
             </button>
             <button onclick="switchTab('charts')" id="tab-charts"
-                    class="tab-btn pb-3 px-1 md:px-2 border-b-2 border-transparent text-gray-300 hover:text-gray-200 flex items-center gap-1 md:gap-2 whitespace-nowrap">
+                    class="tab-btn px-3 md:px-4 py-2 text-sm font-medium rounded-t-lg transition-colors flex items-center gap-1 md:gap-2 whitespace-nowrap bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-white">
                 <span class="md:hidden text-base">📈</span>
                 <span class="hidden md:inline flex items-center gap-2">{% translate "Historical Charts" %}
                 <span class="text-xs text-gray-500 hover:text-gray-200 cursor-pointer"
@@ -77,17 +77,17 @@
                       title="{% translate "Reload charts" %}">↻</span></span>
             </button>
             <button onclick="switchTab('containers')" id="tab-containers"
-                    class="tab-btn pb-3 px-1 md:px-2 border-b-2 border-transparent text-gray-300 hover:text-gray-200 flex items-center gap-1 md:gap-2 whitespace-nowrap">
+                    class="tab-btn px-3 md:px-4 py-2 text-sm font-medium rounded-t-lg transition-colors flex items-center gap-1 md:gap-2 whitespace-nowrap bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-white">
                 <span class="md:hidden text-base">📦</span>
                 <span class="hidden md:inline">{% translate "Containers" %}</span>
             </button>
             <button onclick="switchTab('errors')" id="tab-errors"
-                    class="tab-btn pb-3 px-1 md:px-2 border-b-2 border-transparent text-gray-300 hover:text-gray-200 flex items-center gap-1 md:gap-2 whitespace-nowrap">
+                    class="tab-btn px-3 md:px-4 py-2 text-sm font-medium rounded-t-lg transition-colors flex items-center gap-1 md:gap-2 whitespace-nowrap bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-white">
                 <span class="md:hidden text-base">⚠️</span>
                 <span class="hidden md:inline">{% translate "Errors" %}</span>
             </button>
             <button onclick="switchTab('report')" id="tab-report"
-                    class="tab-btn pb-3 px-1 md:px-2 border-b-2 border-transparent text-gray-300 hover:text-gray-200 flex items-center gap-1 md:gap-2 whitespace-nowrap">
+                    class="tab-btn px-3 md:px-4 py-2 text-sm font-medium rounded-t-lg transition-colors flex items-center gap-1 md:gap-2 whitespace-nowrap bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-white">
                 <span class="md:hidden text-base">📋</span>
                 <span class="hidden md:inline">{% translate "Report" %}</span>
             </button>
@@ -100,8 +100,8 @@
                   type="button"
                   onclick="setChartRange(24)"
                   id="btn-range-24h"
-                  class="chart-range-btn px-2 py-0.5 rounded text-xs
-                         bg-blue-600 text-white">
+                  class="chart-range-btn px-3 py-2 rounded text-sm transition-colors
+                         bg-blue-600 hover:bg-blue-700 text-white">
                   24h
               </button>
 
@@ -109,8 +109,8 @@
                   type="button"
                   onclick="setChartRange(168)"
                   id="btn-range-7d"
-                  class="chart-range-btn px-2 py-0.5 rounded text-xs
-                         bg-gray-700 text-gray-300 hover:bg-gray-600">
+                  class="chart-range-btn px-3 py-2 rounded text-sm transition-colors
+                         bg-gray-700 hover:bg-gray-600 text-white">
                   7d
               </button>
 
@@ -118,8 +118,8 @@
                   type="button"
                   onclick="setChartRange(720)"
                   id="btn-range-30d"
-                  class="chart-range-btn px-2 py-0.5 rounded text-xs
-                         bg-gray-700 text-gray-300 hover:bg-gray-600">
+                  class="chart-range-btn px-3 py-2 rounded text-sm transition-colors
+                         bg-gray-700 hover:bg-gray-600 text-white">
                   30d
               </button>
           </div>
@@ -363,19 +363,19 @@
                         hx-swap="innerHTML"
                         onclick="selectReportRange(24)"
                         id="report-range-24"
-                        class="report-range-btn px-3 py-1 rounded text-xs bg-blue-600 text-white">{% translate "24h" %}</button>
+                        class="report-range-btn px-3 py-2 rounded text-sm transition-colors bg-blue-600 hover:bg-blue-700 text-white">{% translate "24h" %}</button>
                 <button hx-get="{% url 'dashboard:htmx-report' rig.uuid %}?range_hours=168"
                         hx-target="#report-table-container"
                         hx-swap="innerHTML"
                         onclick="selectReportRange(168)"
                         id="report-range-168"
-                        class="report-range-btn px-3 py-1 rounded text-xs bg-gray-700 text-gray-300 hover:bg-gray-600">{% translate "7d" %}</button>
+                        class="report-range-btn px-3 py-2 rounded text-sm transition-colors bg-gray-700 hover:bg-gray-600 text-white">{% translate "7d" %}</button>
                 <button hx-get="{% url 'dashboard:htmx-report' rig.uuid %}?range_hours=720"
                         hx-target="#report-table-container"
                         hx-swap="innerHTML"
                         onclick="selectReportRange(720)"
                         id="report-range-720"
-                        class="report-range-btn px-3 py-1 rounded text-xs bg-gray-700 text-gray-300 hover:bg-gray-600">{% translate "30d" %}</button>
+                        class="report-range-btn px-3 py-2 rounded text-sm transition-colors bg-gray-700 hover:bg-gray-600 text-white">{% translate "30d" %}</button>
             </div>
 
             <!-- Report table container: only load when tab is opened -->
@@ -416,7 +416,7 @@ window.GRM.RigState = {
 
 <script src="{% static 'js/chart-registry.js' %}?v=5"></script>
 
-<script src="{% static 'js/chart-runtime.js' %}?v=5"></script>
+<script src="{% static 'js/chart-runtime.js' %}?v=6"></script>
 
 {# Compatibility bridges between chart-runtime.js and rig-detail.js #}
 <script>
@@ -427,7 +427,7 @@ window.loadCharts = function () {
 };
 </script>
 
-<script src="{% static 'js/rig-detail.js' %}?v=3"></script>
+<script src="{% static 'js/rig-detail.js' %}?v=4"></script>
 
 
 {% endblock %}
@@ -452,7 +452,7 @@ window.loadCharts = function () {
             <div class="flex items-center justify-end gap-3">
                 <button type="button"
                         onclick="hideDeleteModal()"
-                        class="bg-gray-700 hover:bg-gray-600 text-gray-300 px-4 py-2 rounded transition-colors duration-150">
+                        class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded transition-colors">
                     {% translate "Cancel" %}
                 </button>
                 <button type="submit"

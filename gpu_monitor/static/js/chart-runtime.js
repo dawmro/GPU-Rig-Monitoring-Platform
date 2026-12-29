@@ -59,12 +59,13 @@
 
                 button.classList.remove(
                     'bg-blue-600',
-                    'text-white'
+                    'hover:bg-blue-700'
                 );
 
                 button.classList.add(
                     'bg-gray-700',
-                    'text-gray-300'
+                    'hover:bg-gray-600',
+                    'text-white'
                 );
             });
 
@@ -75,11 +76,12 @@
         if (activeButton) {
             activeButton.classList.remove(
                 'bg-gray-700',
-                'text-gray-300'
+                'hover:bg-gray-600'
             );
 
             activeButton.classList.add(
                 'bg-blue-600',
+                'hover:bg-blue-700',
                 'text-white'
             );
         }

@@ -8,16 +8,17 @@ Implementation follows the recommended defaults: D1 daily averages (`/day`),
 D2 `sla_earn` displayed but excluded from `historical_total`, D3 `reliability`
 ignored in the money row, D4 bare numbers with `$` only in the historical row,
 D5 two decimals, D6 `—` for missing components, D7 second line under
-`Machine API:`. Tests live in
+`Machine API:`. The breakdown row is placed under `Historical Avg (Nd)`, since
+the values are period averages. Tests live in
 `gpu_monitor/vast_ai/tests/test_machine_earnings_breakdown.py` (the older
 `test_reporting.py` / `test_phase1*.py` modules were already stale on `main`).
 
 ## 1. Goal
 
 Show the per-component earnings returned by the Vast.ai earnings endpoint
-(`per_machine`) inside each machine card, under the existing
-`Machine API: $…/hr · $…/day` line, in a compact inline row of colour-coded
-values separated by `|`, e.g.:
+(`per_machine`) inside each machine card, under the `Historical Avg (Nd)` line
+(these are period averages, not the machine API earn rate), in a compact inline
+row of colour-coded values separated by `|`, e.g.:
 
 ```text
 Machine API:            $0.6799/hr · $12.79/day
@@ -68,7 +69,7 @@ machine's own `earn_day`.
 | D4 | Show `$` on each component or bare numbers? Example shows bare numbers. | Bare numbers in the row, `$` only in the tooltip, exactly matching the supplied example. |
 | D5 | Decimal places: example uses `1.8`, `0.2` (1 dp) mixed with 2 dp. | Use `floatformat:2` for all components, consistent with the summary cards and existing `historical_daily_average`. |
 | D6 | If a component is absent from the payload, show `0.00` or omit it? Existing rule: absent ≠ zero; `partial_components` exists for this. | Keep a placeholder slot `—` (muted) for an absent component so the `|` layout is stable, or omit it and show the partial warning; recommended: render `—` with tooltip "not reported". Never coerce missing to `0.00`. |
-| D7 | Inline in the same row or a second line? | Second line directly under the Machine API row, right-aligned (`justify-end`), so the card does not overflow at the 3-column breakpoint. Matches the example reading order. |
+| D7 | Inline in the same row or a second line? | Second line directly under the `Historical Avg (Nd)` row, right-aligned (`justify-end`), so the card does not overflow at the 3-column breakpoint. |
 
 If D1 is changed to period totals, the trailing label becomes the selected
 period (`30d`) instead of `/day`.
@@ -116,7 +117,7 @@ period (`30d`) instead of `/day`.
 
 ## 5. Template changes (`report.html`, Earnings Row)
 
-Under the existing `Machine API:` row (do not alter it), add:
+Under the existing `Historical Avg (Nd): $…/day` row (do not alter it), add:
 
 ```html
 {% if machine.earnings_breakdown %}

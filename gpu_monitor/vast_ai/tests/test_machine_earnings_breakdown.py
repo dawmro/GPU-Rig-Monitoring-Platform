@@ -263,6 +263,17 @@ class TestBreakdownTemplate:
         assert "Average daily earnings over the last 30 days" in html
         assert "/day" in html
 
+    def test_breakdown_row_follows_historical_avg_not_machine_api(self):
+        html = self._render()
+        card_start = html.index('data-machine-id="161351"')
+        card_end = html.index('data-machine-id="161352"', card_start)
+        card = html[card_start:card_end]
+
+        machine_api = card.index("Machine API:")
+        historical = card.index("Historical Avg (30d):")
+        breakdown = card.index("Average daily earnings")
+        assert machine_api < historical < breakdown
+
     def test_partial_record_uses_placeholder_not_zero(self):
         html = self._render()
         card_start = html.index('data-machine-id="161352"')

@@ -341,20 +341,6 @@
                                     ${{ machine.earn_day|floatformat:2|default:"0.00" }}/day
                                 </span>
                             </div>
-                            {% if machine.earnings_breakdown %}
-                            <div class="flex flex-wrap justify-end items-center gap-1 mt-1 text-xs"
-                                 title="{% blocktranslate with days=selected_period_days %}Average daily earnings over the last {{ days }} days{% endblocktranslate %}">
-                                <span class="text-gray-600" aria-hidden="true">|</span>
-                                {% for item in machine.earnings_breakdown %}
-                                    <span class="font-medium {{ item.color }}"
-                                          title="{% translate item.label %}">
-                                        {% if item.value is not None %}{{ item.value|floatformat:2 }}{% else %}—{% endif %}
-                                    </span>
-                                    <span class="text-gray-600" aria-hidden="true">|</span>
-                                {% endfor %}
-                                <span class="text-gray-400">/day</span>
-                            </div>
-                            {% endif %}
                             {% if machine.historical_daily_average is not None %}
                               <div class="flex justify-between text-sm mt-1">
                                   <span class="text-gray-400">
@@ -370,6 +356,20 @@
                                   </span>
                               </div>
                           {% endif %}
+                            {% if machine.earnings_breakdown %}
+                            <div class="flex flex-wrap justify-end items-center gap-1 mt-1 text-xs"
+                                 title="{% blocktranslate with days=selected_period_days %}Average daily earnings over the last {{ days }} days{% endblocktranslate %}">
+                                <span class="text-gray-600" aria-hidden="true">|</span>
+                                {% for item in machine.earnings_breakdown %}
+                                    <span class="font-medium {{ item.color }}"
+                                          title="{% translate item.label %}">
+                                        {% if item.value is not None %}{{ item.value|floatformat:2 }}{% else %}—{% endif %}
+                                    </span>
+                                    <span class="text-gray-600" aria-hidden="true">|</span>
+                                {% endfor %}
+                                <span class="text-gray-400">/day</span>
+                            </div>
+                            {% endif %}
                         </div>
 
                         <!-- Expandable Details -->

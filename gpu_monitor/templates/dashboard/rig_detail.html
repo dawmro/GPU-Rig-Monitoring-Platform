@@ -95,33 +95,57 @@
                 id="chart-timeframe"
                 class="hidden flex items-center gap-1 ml-2"
             >
+              <div id="chart-range-group" class="hidden flex items-center gap-1">
+                <button
+                    type="button"
+                    onclick="setChartRange(24)"
+                    id="btn-range-24h"
+                    class="chart-range-btn px-3 py-2 rounded text-sm transition-colors
+                           bg-blue-600 hover:bg-blue-700 text-white">
+                    24h
+                </button>
 
-              <button
-                  type="button"
-                  onclick="setChartRange(24)"
-                  id="btn-range-24h"
-                  class="chart-range-btn px-3 py-2 rounded text-sm transition-colors
-                         bg-blue-600 hover:bg-blue-700 text-white">
-                  24h
-              </button>
+                <button
+                    type="button"
+                    onclick="setChartRange(168)"
+                    id="btn-range-7d"
+                    class="chart-range-btn px-3 py-2 rounded text-sm transition-colors
+                           bg-gray-700 hover:bg-gray-600 text-white">
+                    7d
+                </button>
 
-              <button
-                  type="button"
-                  onclick="setChartRange(168)"
-                  id="btn-range-7d"
-                  class="chart-range-btn px-3 py-2 rounded text-sm transition-colors
-                         bg-gray-700 hover:bg-gray-600 text-white">
-                  7d
-              </button>
-
-              <button
-                  type="button"
-                  onclick="setChartRange(720)"
-                  id="btn-range-30d"
-                  class="chart-range-btn px-3 py-2 rounded text-sm transition-colors
-                         bg-gray-700 hover:bg-gray-600 text-white">
-                  30d
-              </button>
+                <button
+                    type="button"
+                    onclick="setChartRange(720)"
+                    id="btn-range-30d"
+                    class="chart-range-btn px-3 py-2 rounded text-sm transition-colors
+                           bg-gray-700 hover:bg-gray-600 text-white">
+                    30d
+                </button>
+              </div>
+              <div id="report-range-group" class="hidden flex items-center gap-1">
+                <button hx-get="{% url 'dashboard:htmx-report' rig.uuid %}?range_hours=24"
+                        hx-target="#report-table-container"
+                        hx-swap="innerHTML"
+                        onclick="selectReportRange(24)"
+                        type="button"
+                        id="report-range-24"
+                        class="report-range-btn px-3 py-2 rounded text-sm transition-colors bg-blue-600 hover:bg-blue-700 text-white">{% translate "24h" %}</button>
+                <button hx-get="{% url 'dashboard:htmx-report' rig.uuid %}?range_hours=168"
+                        hx-target="#report-table-container"
+                        hx-swap="innerHTML"
+                        onclick="selectReportRange(168)"
+                        type="button"
+                        id="report-range-168"
+                        class="report-range-btn px-3 py-2 rounded text-sm transition-colors bg-gray-700 hover:bg-gray-600 text-white">{% translate "7d" %}</button>
+                <button hx-get="{% url 'dashboard:htmx-report' rig.uuid %}?range_hours=720"
+                        hx-target="#report-table-container"
+                        hx-swap="innerHTML"
+                        onclick="selectReportRange(720)"
+                        type="button"
+                        id="report-range-720"
+                        class="report-range-btn px-3 py-2 rounded text-sm transition-colors bg-gray-700 hover:bg-gray-600 text-white">{% translate "30d" %}</button>
+              </div>
           </div>
         </nav>
     </div>
@@ -355,29 +379,6 @@
     <!-- Tab: Report -->
     <div id="tab-content-report" class="tab-content hidden">
         <div class="bg-gray-800 border border-gray-700 rounded-lg p-4">
-            <!-- Time range selector -->
-            <div class="flex items-center gap-2 mb-4">
-                <span class="text-xs text-gray-300">{% translate "Range:" %}</span>
-                <button hx-get="{% url 'dashboard:htmx-report' rig.uuid %}?range_hours=24"
-                        hx-target="#report-table-container"
-                        hx-swap="innerHTML"
-                        onclick="selectReportRange(24)"
-                        id="report-range-24"
-                        class="report-range-btn px-3 py-2 rounded text-sm transition-colors bg-blue-600 hover:bg-blue-700 text-white">{% translate "24h" %}</button>
-                <button hx-get="{% url 'dashboard:htmx-report' rig.uuid %}?range_hours=168"
-                        hx-target="#report-table-container"
-                        hx-swap="innerHTML"
-                        onclick="selectReportRange(168)"
-                        id="report-range-168"
-                        class="report-range-btn px-3 py-2 rounded text-sm transition-colors bg-gray-700 hover:bg-gray-600 text-white">{% translate "7d" %}</button>
-                <button hx-get="{% url 'dashboard:htmx-report' rig.uuid %}?range_hours=720"
-                        hx-target="#report-table-container"
-                        hx-swap="innerHTML"
-                        onclick="selectReportRange(720)"
-                        id="report-range-720"
-                        class="report-range-btn px-3 py-2 rounded text-sm transition-colors bg-gray-700 hover:bg-gray-600 text-white">{% translate "30d" %}</button>
-            </div>
-
             <!-- Report table container: only load when tab is opened -->
             <div id="report-table-container">
                 <div class="animate-pulse space-y-3">
@@ -427,7 +428,7 @@ window.loadCharts = function () {
 };
 </script>
 
-<script src="{% static 'js/rig-detail.js' %}?v=4"></script>
+<script src="{% static 'js/rig-detail.js' %}?v=5"></script>
 
 
 {% endblock %}

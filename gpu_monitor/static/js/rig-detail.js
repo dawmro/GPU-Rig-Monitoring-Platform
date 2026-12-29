@@ -88,7 +88,7 @@
             );
         }
 
-        // Show or hide chart range controls.
+        // Show range controls for Charts and Report tabs, switching the group.
         var timeframe = document.getElementById(
             'chart-timeframe'
         );
@@ -96,8 +96,29 @@
         if (timeframe) {
             timeframe.classList.toggle(
                 'hidden',
-                tabName !== 'charts'
+                tabName !== 'charts' && tabName !== 'report'
             );
+
+            var chartGroup = document.getElementById(
+                'chart-range-group'
+            );
+            var reportGroup = document.getElementById(
+                'report-range-group'
+            );
+
+            if (chartGroup) {
+                chartGroup.classList.toggle(
+                    'hidden',
+                    tabName !== 'charts'
+                );
+            }
+
+            if (reportGroup) {
+                reportGroup.classList.toggle(
+                    'hidden',
+                    tabName !== 'report'
+                );
+            }
         }
 
         // Initialize charts only once, after their container becomes visible.
@@ -126,7 +147,13 @@
         // Lazy-load report data.
         if (tabName === 'report') {
 
-            selectReportRange(24);
+            var activeReportBtn = document.querySelector(
+                '.report-range-btn.bg-blue-600'
+            );
+            var reportHours = activeReportBtn
+                ? parseInt(activeReportBtn.id.replace('report-range-', ''), 10)
+                : 24;
+            selectReportRange(reportHours);
 
             if (!window.GRM.RigState.reportLoaded) {
 

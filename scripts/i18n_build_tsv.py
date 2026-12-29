@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build docs/future_plans/i18n/ui_strings.tsv from the translation parts
+"""Build i18n/ui_strings.tsv from the translation parts
 and run Phase T QA checks.
 
 Each unit: (msgid, ctx, [pl forms], [de forms], [ru forms]).
@@ -18,7 +18,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TSV = ROOT / 'docs/future_plans/i18n/ui_strings.tsv'
+TSV = ROOT / 'i18n/ui_strings.tsv'
 
 # Terms that legitimately stay identical to English.
 NEVER_TRANSLATE = {

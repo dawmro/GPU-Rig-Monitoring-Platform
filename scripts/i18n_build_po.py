@@ -6,7 +6,7 @@ Usage:
     python3 scripts/i18n_catalog.py check       # structural + QA checks
     python3 scripts/i18n_catalog.py compile     # write .mo next to every .po
 
-The TSV (docs/future_plans/i18n/ui_strings.tsv) is the translation memory.
+The TSV (i18n/ui_strings.tsv) is the translation memory.
 English plural forms are supplied below for the rows whose `forms` column is
 `plural`; every other row is singular.
 """
@@ -17,7 +17,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TSV = ROOT / 'docs' / 'future_plans' / 'i18n' / 'ui_strings.tsv'
+TSV = ROOT / 'i18n' / 'ui_strings.tsv'
 LOCALE_DIR = ROOT / 'gpu_monitor' / 'locale'
 LANGS = ('pl', 'de', 'ru')
 

@@ -846,7 +846,7 @@ can happen after the approval gate, before the translated UI ships.
 
 **Deliverables**
 
-1. `docs/future_plans/i18n/ui_strings.tsv` — one row per translation unit:
+1. `i18n/ui_strings.tsv` — one row per translation unit:
 
    | id | source_en | context | pl | de | ru | forms | status |
    |---|---|---|---|---|---|---|---|
@@ -858,13 +858,13 @@ can happen after the approval gate, before the translated UI ships.
    nodes + ~185 attributes + ~43 Python messages + ~50 JS strings, deduplicated
    to ~550 unique units.
 
-2. `docs/future_plans/i18n/glossary.md` — fixed terminology per language so the
+2. `i18n/glossary.md` — fixed terminology per language so the
    same English term always gets the same translation (rig, fleet, telemetry,
    tag, API key, snapshot, stale/offline, power draw, fan speed, cooling
    efficiency, VRAM, uptime, dashboard, report, Activity, …). Glossary rows are
    reviewed first; they are the seed of every translation.
 
-3. `docs/future_plans/i18n/TRANSLATION_NOTES.md` — decisions on ambiguous terms
+3. `i18n/TRANSLATION_NOTES.md` — decisions on ambiguous terms
    (e.g. whether "rig" is a loanword in Polish, formal vs informal address,
    capitalization of German nouns, Russian plural patterns) and on what is never
    translated.

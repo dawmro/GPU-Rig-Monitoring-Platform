@@ -8,7 +8,7 @@ Scans:
   * JS: gettext()/ngettext()/interpolate(gettext(...)) calls.
 
 Exits non-zero when any msgid is absent from
-docs/future_plans/i18n/ui_strings.tsv (run via the project venv python).
+i18n/ui_strings.tsv (run via the project venv python).
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TSV = ROOT / 'docs' / 'future_plans' / 'i18n' / 'ui_strings.tsv'
+TSV = ROOT / 'i18n' / 'ui_strings.tsv'
 
 # Strings that must never be translated / are code artifacts.
 IGNORE = {'GPU Rig Monitor', 'Vast.ai', 'GitHub', 'NVIDIA', 'Docker'}

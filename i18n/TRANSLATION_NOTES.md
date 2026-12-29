@@ -132,6 +132,6 @@ Emoji are part of the msgid and must appear in translations unchanged.
 
 - The first fill of every `.po` comes from this TSV (plan §9); native
   review can refine entries afterwards without changing the workflow.
-- `docs/future_plans/i18n/ui_strings.tsv` is the translation memory;
+- `i18n/ui_strings.tsv` is the translation memory;
   unmatched msgids found by later `makemessages` runs are translated on
   the spot, then added back to the TSV.

@@ -1,6 +1,9 @@
 from django import template
 import re
 from django.utils import timezone
+from django.utils.formats import number_format
+from django.utils.translation import gettext_lazy as _
+from django.utils.translation import pgettext_lazy
 from django.utils.safestring import mark_safe
 from datetime import timedelta
 
@@ -13,6 +16,12 @@ from datetime import timedelta
 GRM_MULTI_VALUE_SEPARATOR = ' '
 
 register = template.Library()
+
+# Short time units — pgettext keeps one-letter msgids from colliding.
+_DAYS = pgettext_lazy('short time unit', 'd')
+_HOURS = pgettext_lazy('short time unit', 'h')
+_MINUTES = pgettext_lazy('short time unit', 'm')
+_SECONDS = pgettext_lazy('short time unit', 's')
 
 
 @register.filter
@@ -216,49 +225,32 @@ def time_since(seconds):
     except (ValueError, TypeError):
         return '—'
     if seconds <= 0:
-        return '0s'
+        return f'0{_SECONDS}'
     td = timedelta(seconds=seconds)
     days = td.days
     hours, remainder = divmod(td.seconds, 3600)
-    minutes, _ = divmod(remainder, 60)
+    minutes, _rem = divmod(remainder, 60)
     parts = []
     if days:
-        parts.append(f'{days}d')
+        parts.append(f'{days}{_DAYS}')
     if hours:
-        parts.append(f'{hours}h')
+        parts.append(f'{hours}{_HOURS}')
     if minutes and not days:
-        parts.append(f'{minutes}m')
+        parts.append(f'{minutes}{_MINUTES}')
     if not parts:
-        parts.append('0s')
-    return ' '.join(parts)
+        parts.append(f'0{_SECONDS}')
+    return ' '.join(str(part) for part in parts)
 
 
 @register.filter
 def last_seen_short(value):
     """Format a datetime as a short relative time string.
 
-    Requires: {% load gpu_filters %} in the template.
-
-    For anything >= 7 days, shows total days only (e.g. '400d') to keep
-    the fleet table compact. For recent times, shows mixed units.
-    For sub-minute times, shows seconds (e.g., '20s').
-
-    NOTE: Do NOT append ' ago' after this filter in error sections — the
-    output is already a relative time string. For fleet table, ' ago' is OK.
-
-    Examples:
-        '1 year, 1 month' -> '400d'
-        '3 months, 1 week' -> '97d'
-        '2 weeks' -> '14d'
-        '1 day, 3 hours' -> '1d, 3h'
-        '2 hours, 15 minutes' -> '2h, 15m'
-        '45 minutes' -> '45m'
-        '20 seconds' -> '20s'
-        '0 seconds' -> '0s'
+    Units come from the active locale so all languages keep the compact
+    shape (e.g. "2d, 3h") instead of falling back to `timesince()` prose.
     """
     if not value:
-        return 'Never'
-    from django.utils.timesince import timesince
+        return _('Never')
     from datetime import datetime, timezone
     try:
         now = datetime.now(timezone.utc)
@@ -267,37 +259,23 @@ def last_seen_short(value):
         diff_s = int((now - value).total_seconds())
     except Exception:
         return '—'
-    
-    # Sub-minute: show seconds
+    if diff_s < 0:
+        diff_s = 0
     if diff_s < 60:
-        return f'{diff_s}s'
-    
-    # For old rigs (contains year/month/week), show total days only
+        return f'{diff_s}{_SECONDS}'
     if diff_s >= 7 * 86400:
-        total_days = diff_s // 86400
-        return f'{total_days}d'
-    
-    # Medium duration: use timesince and shorten
-    try:
-        ts = timesince(value)
-    except Exception:
-        return '—'
-    
-    # Shorten unit names (no space between number and unit)
-    replacements = [
-        ('days', 'd'),
-        ('day', 'd'),
-        ('hours', 'h'),
-        ('hour', 'h'),
-        ('minutes', 'm'),
-        ('minute', 'm'),
-    ]
-    for full, short in replacements:
-        ts = ts.replace(full, short)
-    # Remove space between number and unit
-    import re
-    ts = re.sub(r'(\d)\s+([dhm])', r'\1\2', ts)
-    return ts
+        return f'{diff_s // 86400}{_DAYS}'
+    days, rem = divmod(diff_s, 86400)
+    hours, rem = divmod(rem, 3600)
+    minutes = rem // 60
+    parts = []
+    if days:
+        parts.append(f'{days}{_DAYS}')
+    if hours:
+        parts.append(f'{hours}{_HOURS}')
+    if minutes and not days:
+        parts.append(f'{minutes}{_MINUTES}')
+    return ', '.join(str(part) for part in parts) if parts else f'0{_SECONDS}'
 
 
 @register.filter
@@ -310,10 +288,10 @@ def format_iops(value):
     except (ValueError, TypeError):
         return '—'
     if value >= 1_000_000:
-        return f'{value / 1_000_000:.1f}M'
+        return f'{number_format(value / 1_000_000, 1)}M'
     elif value >= 1_000:
-        return f'{value / 1_000:.1f}k'
-    return str(value)
+        return f'{number_format(value / 1_000, 1)}k'
+    return number_format(value, 0)
 
 
 @register.filter
@@ -322,7 +300,7 @@ def format_throughput_mb(value):
     if value is None:
         return '—'
     try:
-        return f'{float(value) / (1024 * 1024):.1f}'
+        return number_format(float(value) / (1024 * 1024), 1)
     except (ValueError, TypeError):
         return '—'
 
@@ -360,14 +338,14 @@ def format_bytes_total(value):
     except (ValueError, TypeError):
         return '—'
     if value >= 1_000_000_000_000:
-        return f'{value / 1_000_000_000_000:.1f} TB'
+        return f'{number_format(value / 1_000_000_000_000, 1)} TB'
     elif value >= 1_000_000_000:
-        return f'{value / 1_000_000_000:.1f} GB'
+        return f'{number_format(value / 1_000_000_000, 1)} GB'
     elif value >= 1_000_000:
-        return f'{value / 1_000_000:.1f} MB'
+        return f'{number_format(value / 1_000_000, 1)} MB'
     elif value >= 1_000:
-        return f'{value / 1_000:.1f} KB'
-    return f'{value:.0f} B'
+        return f'{number_format(value / 1_000, 1)} KB'
+    return f'{number_format(value, 0)} B'
 
 
 @register.filter

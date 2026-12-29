@@ -1,6 +1,7 @@
 import logging
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
+from django.utils.translation import get_language
 from datetime import timedelta, timezone as datetime_timezone
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -492,6 +493,7 @@ class ChartDataView(APIView):
             f'_{window_key}'
             f'_g{gpu_index}_{int(multi_gpu)}{int(multi_disk)}'
             f'{int(multi_iface)}{int(multi_mem)}'
+            f'_{get_language()}'
         )
 
         cached = cache.get(cache_key)

@@ -1,17 +1,19 @@
 {% extends "base.html" %}
-{% block title %}Transfer API Keys{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Transfer API Keys" %}{% endblock %}
 {% block content %}
+{% translate "Unnamed" as t_unnamed %}
 <div class="max-w-4xl mx-auto">
-    <h2 class="text-xl font-bold mb-4">Transfer API Keys</h2>
-    <p class="text-gray-300 mb-6">Transfer API keys and their enrolled rigs from one user to another.</p>
+    <h2 class="text-xl font-bold mb-4">{% translate "Transfer API Keys" %}</h2>
+    <p class="text-gray-300 mb-6">{% translate "Transfer API keys and their enrolled rigs from one user to another." %}</p>
 
     <!-- Step 1: Select Source User -->
     <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-4">
-        <h3 class="text-sm font-medium text-gray-200 mb-3">Step 1: Select Source User</h3>
+        <h3 class="text-sm font-medium text-gray-200 mb-3">{% translate "Step 1: Select Source User" %}</h3>
         <select name="source_user_id" required
                 class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-1.5 text-sm text-white-lg"
                 onchange="window.location.href='?source_user_id='+this.value">
-            <option value="">Select user...</option>
+            <option value="">{% translate "Select user..." %}</option>
             {% for u in all_users %}
             <option value="{{ u.id }}" {% if source_user and source_user.id == u.id %}selected{% endif %}>
                 {{ u.email }}
@@ -28,7 +30,7 @@
 
         <!-- Step 2: Select Keys -->
         <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-4">
-            <h3 class="text-sm font-medium text-gray-200 mb-3">Step 2: Select Key(s) from {{ source_user.email }}</h3>
+            <h3 class="text-sm font-medium text-gray-200 mb-3">{% blocktranslate with email=source_user.email %}Step 2: Select Key(s) from {{ email }}{% endblocktranslate %}</h3>
 
             {% if source_keys %}
             <div class="space-y-2 max-h-[400px] overflow-y-auto">
@@ -40,13 +42,13 @@
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center gap-2">
                                 <span class="font-medium">{{ key.name }}</span>
-                                <span class="text-gray-400 text-sm">{% if key.is_active %}🟢 Active{% else %}🔴 Revoked{% endif %}</span>
-                                <span class="text-xs text-gray-400">{{ key.rig_count }} rig{{ key.rig_count|pluralize }}</span>
+                                <span class="text-gray-400 text-sm">{% if key.is_active %}🟢 {% translate "Active" %}{% else %}🔴 {% translate "Revoked" %}{% endif %}</span>
+                                <span class="text-xs text-gray-400">{% blocktranslate count counter=key.rig_count trimmed %}{{ counter }} rig{% plural %}{{ counter }} rigs{% endblocktranslate %}</span>
                             </div>
-                            <div class="text-xs text-gray-400">Created: {{ key.created_at|date:"Y-m-d H:i" }}{% if key.revoked_at %} · Revoked: {{ key.revoked_at|date:"Y-m-d H:i" }}{% endif %}</div>
+                            <div class="text-xs text-gray-400">{% translate "Created" %}: {{ key.created_at|date:"Y-m-d H:i" }}{% if key.revoked_at %} · {% translate "Revoked" %}: {{ key.revoked_at|date:"Y-m-d H:i" }}{% endif %}</div>
                             {% if key.enrolled_rigs.all %}
                             <div class="mt-2 text-xs text-gray-400">
-                                Rigs: {% for rig in key.enrolled_rigs.all %}{{ rig.name|default:"Unnamed" }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                                {% translate "Rigs" %}: {% for rig in key.enrolled_rigs.all %}{{ rig.name|default:t_unnamed }}{% if not forloop.last %}, {% endif %}{% endfor %}
                             </div>
                             {% endif %}
                         </div>
@@ -55,19 +57,19 @@
                 {% endfor %}
             </div>
             {% else %}
-            <p class="text-gray-400">This user has no API keys.</p>
+            <p class="text-gray-400">{% translate "This user has no API keys." %}</p>
             {% endif %}
         </div>
 
         <!-- Step 3: Select Target and Confirm -->
         {% if source_keys %}
         <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-4">
-            <h3 class="text-sm font-medium text-gray-200 mb-3">Step 3: Select Target User</h3>
+            <h3 class="text-sm font-medium text-gray-200 mb-3">{% translate "Step 3: Select Target User" %}</h3>
 
             <div class="flex gap-3 mb-4">
                 <select name="target_user_id" required
                         class="flex-1 bg-gray-700 border border-gray-600 rounded px-3 py-1.5 text-sm text-white-lg">
-                    <option value="">Select target user...</option>
+                    <option value="">{% translate "Select target user..." %}</option>
                     {% for u in all_users %}
                     {% if u != source_user %}
                     <option value="{{ u.id }}">{{ u.email }}</option>
@@ -79,13 +81,15 @@
             <!-- Warning -->
             <div class="border p-4 py-3 rounded mb-4 "border p-4 py-3 rounded mb-4 bg-yellow-900/30 border-yellow-700 text-yellow-200 mb-4">
                 <p>
+                    {% blocktranslate trimmed %}
                     ⚠️ This will transfer the selected key(s) and all their enrolled rigs to the target user.
                     Rig tags will be cleared (tags are per-user). This action cannot be undone.
+                    {% endblocktranslate %}
                 </p>
             </div>
 
             <button type="submit" class="bg-yellow-600 hover:bg-yellow-700 text-white font-medium px-4 py-2 rounded transition-colors duration-150">
-                Transfer Selected Keys
+                {% translate "Transfer Selected Keys" %}
             </button>
         </div>
         {% endif %}

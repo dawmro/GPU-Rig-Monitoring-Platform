@@ -1,6 +1,6 @@
-{% load static %}
+{% load static %}{% load i18n %}{% get_current_language as LANGUAGE_CODE %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ LANGUAGE_CODE }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -23,25 +23,26 @@
     {% if user.is_authenticated %}
     <nav class="bg-gray-800 border-b border-gray-700 px-4 md:px-6 py-3 sticky top-0 z-50">
         <!-- Desktop nav: hidden on mobile -->
-        <div class="hidden md:flex items-center justify-between">
-            <div class="flex items-center gap-6">
-                <a href="{% url 'dashboard:rig-list' %}" class="text-lg font-bold">🖥️ GPU Rig Monitor</a>
-                <a href="{% url 'dashboard:rig-list' %}" class="text-gray-300 hover:text-white">Fleet</a>
-                <a href="{% url 'dashboard:add-rig' %}" class="text-green-400 hover:text-green-300 font-medium flex items-center gap-1">
+        <div class="hidden md:flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <a href="{% url 'dashboard:rig-list' %}" class="text-lg font-bold border border-gray-600 hover:border-gray-400 rounded px-2.5 py-1 transition-colors">🖥️ GPU Rig Monitor</a>
+                <a href="{% url 'dashboard:rig-list' %}" class="border rounded px-2.5 py-1 transition-colors {% if request.resolver_match.url_name == 'rig-list' or request.resolver_match.url_name == 'rig-detail' %}bg-gray-700 text-white border-blue-400{% else %}text-gray-300 hover:text-white border-gray-600 hover:border-gray-400{% endif %}">{% translate "Fleet" %}</a>
+                <a href="{% url 'dashboard:add-rig' %}" class="font-medium flex items-center gap-1 border rounded px-2.5 py-1 transition-colors {% if request.resolver_match.url_name == 'add-rig' %}bg-green-900/40 text-green-300 border-green-400{% else %}text-green-400 hover:text-green-300 border-green-700/60 hover:border-green-500{% endif %}">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                    Add Rig
+                    {% translate "Add Rig" %}
                 </a>
-                <a href="{% url 'accounts:tags' %}" class="text-gray-300 hover:text-white">Tags</a>
-                <a href="{% url 'accounts:api-keys' %}" class="text-gray-300 hover:text-white">API Keys</a>
-                <a href="{% url 'accounts:audit-log' %}" class="text-gray-300 hover:text-white">Activity</a>
+                <a href="{% url 'accounts:tags' %}" class="border rounded px-2.5 py-1 transition-colors {% if request.resolver_match.url_name == 'tags' %}bg-gray-700 text-white border-blue-400{% else %}text-gray-300 hover:text-white border-gray-600 hover:border-gray-400{% endif %}">{% translate "Tags" %}</a>
+                <a href="{% url 'accounts:api-keys' %}" class="border rounded px-2.5 py-1 transition-colors {% if request.resolver_match.url_name == 'api-keys' %}bg-gray-700 text-white border-blue-400{% else %}text-gray-300 hover:text-white border-gray-600 hover:border-gray-400{% endif %}">{% translate "API Keys" %}</a>
+                <a href="{% url 'accounts:audit-log' %}" class="border rounded px-2.5 py-1 transition-colors {% if request.resolver_match.url_name == 'audit-log' %}bg-gray-700 text-white border-blue-400{% else %}text-gray-300 hover:text-white border-gray-600 hover:border-gray-400{% endif %}">{% translate "Activity" %}</a>
                 {% if user.is_staff %}
-                <a href="{% url 'accounts:admin-transfer-keys' %}" class="text-gray-300 hover:text-white">Transfer Keys</a>
+                <a href="{% url 'accounts:admin-transfer-keys' %}" class="border rounded px-2.5 py-1 transition-colors {% if request.resolver_match.url_name == 'admin-transfer-keys' %}bg-gray-700 text-white border-blue-400{% else %}text-gray-300 hover:text-white border-gray-600 hover:border-gray-400{% endif %}">{% translate "Transfer Keys" %}</a>
                 {% endif %}
-                <a href="{% url 'vast_ai:report' %}" class="text-gray-300 hover:text-white">Vast.ai</a>
+                <a href="{% url 'vast_ai:report' %}" class="border rounded px-2.5 py-1 transition-colors {% if request.resolver_match.namespace == 'vast_ai' %}bg-gray-700 text-white border-blue-400{% else %}text-gray-300 hover:text-white border-gray-600 hover:border-gray-400{% endif %}">Vast.ai</a>
             </div>
-            <div class="flex items-center gap-4">
-                <a href="{% url 'accounts:profile' %}" class="text-gray-300 hover:text-white text-sm">{{ user.email }}</a>
-                <a href="{% url 'accounts:logout' %}" class="text-gray-300 hover:text-white text-sm">Logout</a>
+            <div class="flex items-center gap-2">
+                {% include 'partials/_language_selector.html' with selector_id='desktop' %}
+                <a href="{% url 'accounts:profile' %}" class="border rounded px-2.5 py-1 transition-colors text-sm max-w-[200px] truncate {% if request.resolver_match.url_name == 'profile' or request.resolver_match.url_name == 'change-password' %}bg-gray-700 text-white border-blue-400{% else %}text-gray-300 hover:text-white border-gray-600 hover:border-gray-400{% endif %}">{{ user.email }}</a>
+                <a href="{% url 'accounts:logout' %}" class="border border-gray-600 hover:border-gray-400 rounded px-2.5 py-1 transition-colors text-sm text-gray-300 hover:text-white">{% translate "Logout" %}</a>
             </div>
         </div>
 
@@ -50,7 +51,7 @@
             <a href="{% url 'dashboard:rig-list' %}" class="text-lg font-bold">🖥️ GPU Rig Monitor</a>
             <div class="flex items-center gap-3">
                 <a href="{% url 'accounts:profile' %}" class="text-gray-300 hover:text-white text-sm truncate max-w-[120px]">{{ user.email }}</a>
-                <button type="button" id="mobile-menu-btn" class="text-gray-300 hover:text-white p-1 rounded hover:bg-gray-700 transition-colors" aria-label="Menu">
+                <button type="button" id="mobile-menu-btn" class="text-gray-300 hover:text-white p-1 rounded hover:bg-gray-700 transition-colors" aria-label="{% translate "Menu" %}">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
                 </button>
             </div>
@@ -59,23 +60,28 @@
         <!-- Mobile dropdown menu -->
         <div id="mobile-menu" class="hidden md:hidden mt-3 pb-3 border-t border-gray-700 pt-3">
             <div class="flex flex-col gap-1">
-                <a href="{% url 'dashboard:rig-list' %}" class="text-gray-300 hover:text-white hover:bg-gray-700 rounded px-3 py-2 text-sm">Fleet</a>
-                <a href="{% url 'dashboard:add-rig' %}" class="text-green-400 hover:text-green-300 hover:bg-gray-700 rounded px-3 py-2 text-sm flex items-center gap-2">
+                <a href="{% url 'dashboard:rig-list' %}" class="border rounded px-3 py-2 text-sm transition-colors {% if request.resolver_match.url_name == 'rig-list' or request.resolver_match.url_name == 'rig-detail' %}bg-gray-700 text-white border-blue-400{% else %}text-gray-300 hover:text-white hover:bg-gray-700 border-gray-700 hover:border-gray-500{% endif %}">{% translate "Fleet" %}</a>
+                <a href="{% url 'dashboard:add-rig' %}" class="border rounded px-3 py-2 text-sm flex items-center gap-2 transition-colors {% if request.resolver_match.url_name == 'add-rig' %}bg-green-900/40 text-green-300 border-green-400{% else %}text-green-400 hover:text-green-300 hover:bg-gray-700 border-green-800/70 hover:border-green-500{% endif %}">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                    Add Rig
+                    {% translate "Add Rig" %}
                 </a>
-                <a href="{% url 'accounts:tags' %}" class="text-gray-300 hover:text-white hover:bg-gray-700 rounded px-3 py-2 text-sm">Tags</a>
-                <a href="{% url 'accounts:api-keys' %}" class="text-gray-300 hover:text-white hover:bg-gray-700 rounded px-3 py-2 text-sm">API Keys</a>
-                <a href="{% url 'accounts:audit-log' %}" class="text-gray-300 hover:text-white hover:bg-gray-700 rounded px-3 py-2 text-sm">Activity</a>
+                <a href="{% url 'accounts:tags' %}" class="border rounded px-3 py-2 text-sm transition-colors {% if request.resolver_match.url_name == 'tags' %}bg-gray-700 text-white border-blue-400{% else %}text-gray-300 hover:text-white hover:bg-gray-700 border-gray-700 hover:border-gray-500{% endif %}">{% translate "Tags" %}</a>
+                <a href="{% url 'accounts:api-keys' %}" class="border rounded px-3 py-2 text-sm transition-colors {% if request.resolver_match.url_name == 'api-keys' %}bg-gray-700 text-white border-blue-400{% else %}text-gray-300 hover:text-white hover:bg-gray-700 border-gray-700 hover:border-gray-500{% endif %}">{% translate "API Keys" %}</a>
+                <a href="{% url 'accounts:audit-log' %}" class="border rounded px-3 py-2 text-sm transition-colors {% if request.resolver_match.url_name == 'audit-log' %}bg-gray-700 text-white border-blue-400{% else %}text-gray-300 hover:text-white hover:bg-gray-700 border-gray-700 hover:border-gray-500{% endif %}">{% translate "Activity" %}</a>
                 {% if user.is_staff %}
-                <a href="{% url 'accounts:admin-transfer-keys' %}" class="text-gray-300 hover:text-white hover:bg-gray-700 rounded px-3 py-2 text-sm">Transfer Keys</a>
+                <a href="{% url 'accounts:admin-transfer-keys' %}" class="border rounded px-3 py-2 text-sm transition-colors {% if request.resolver_match.url_name == 'admin-transfer-keys' %}bg-gray-700 text-white border-blue-400{% else %}text-gray-300 hover:text-white hover:bg-gray-700 border-gray-700 hover:border-gray-500{% endif %}">{% translate "Transfer Keys" %}</a>
                 {% endif %}
-                <a href="{% url 'vast_ai:report' %}" class="text-gray-300 hover:text-white hover:bg-gray-700 rounded px-3 py-2 text-sm">Vast.ai</a>
+                <a href="{% url 'vast_ai:report' %}" class="border rounded px-3 py-2 text-sm transition-colors {% if request.resolver_match.namespace == 'vast_ai' %}bg-gray-700 text-white border-blue-400{% else %}text-gray-300 hover:text-white hover:bg-gray-700 border-gray-700 hover:border-gray-500{% endif %}">Vast.ai</a>
                 <hr class="border-gray-700 my-1">
-                <a href="{% url 'accounts:logout' %}" class="text-red-400 hover:text-red-300 hover:bg-gray-700 rounded px-3 py-2 text-sm">Logout</a>
+                {% include 'partials/_language_selector.html' with selector_id='mobile' %}
+                <a href="{% url 'accounts:logout' %}" class="border rounded px-3 py-2 text-sm transition-colors text-red-400 hover:text-red-300 hover:bg-gray-700 border-red-900/70 hover:border-red-500">{% translate "Logout" %}</a>
             </div>
         </div>
     </nav>
+    {% else %}
+    <div class="flex justify-end px-4 pt-4">
+        {% include 'partials/_language_selector.html' with selector_id='anon' %}
+    </div>
     {% endif %}
     <main class="p-6 flex-1">
         {% block content %}{% endblock %}
@@ -83,7 +89,7 @@
 
     <footer class="mt-auto border-t border-gray-800 py-4">
       <div class="max-w-[95%] mx-auto px-4 md:px-6 flex flex-col md:flex-row items-center justify-between gap-2 text-xs text-gray-500">
-        <span>GPU Rig Monitoring Platform</span>
+        <span>{% translate "GPU Rig Monitoring Platform" %}</span>
         <a href="https://github.com/dawmro/GPU-Rig-Monitoring-Platform" target="_blank" rel="noopener noreferrer" class="hover:text-gray-300 transition-colors flex items-center gap-1">
           <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/></svg>
           GitHub
@@ -91,7 +97,8 @@
       </div>
     </footer>
 
-    <script src="{% static 'js/app-base.js' %}?v=2"></script>
+    <script src="{% url 'javascript-catalog' %}"></script>
+    <script src="{% static 'js/app-base.js' %}?v=3"></script>
     <script>
     // Initialize the page utilities loaded from app-base.js
     window.GRM.AppBase.init();

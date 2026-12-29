@@ -1,13 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Activity Feed{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Activity Feed" %}{% endblock %}
 {% block content %}
 <div class="max-w-[95%] mx-auto">
-    <h2 class="text-xl font-bold mb-4">Activity Feed</h2>
+    <h2 class="text-xl font-bold mb-4">{% translate "Activity Feed" %}</h2>
 
     <!-- Filters -->
     <form class="flex flex-wrap gap-3 mb-4" method="get">
         <select name="action" class="bg-gray-700 border border-gray-600 rounded px-3 py-1.5 text-sm text-white">
-            <option value="">All Actions</option>
+            <option value="">{% translate "All Actions" %}</option>
             {% for action in actions %}
             <option value="{{ action }}" {% if action == action_filter %}selected{% endif %}>
                 {{ action }}
@@ -18,7 +19,7 @@
                class="bg-gray-700 border border-gray-600 rounded px-3 py-1.5 text-sm text-white">
         <input type="date" name="date_to" value="{{ date_to }}"
                class="bg-gray-700 border border-gray-600 rounded px-3 py-1.5 text-sm text-white">
-        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2 rounded transition-colors duration-150 "px-3 py-1.5 text-sm">Filter</button>
+        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2 rounded transition-colors duration-150 "px-3 py-1.5 text-sm">{% translate "Filter" %}</button>
     </form>
 
     <!-- Log entries -->
@@ -44,9 +45,9 @@
                         </span>
                         <!-- User who performed the action -->
                         {% if log.user %}
-                            <span class="text-xs text-gray-400">by user #{{ log.user.id }}</span>
+                            <span class="text-xs text-gray-400">{% blocktranslate with id=log.user.id %}by user #{{ id }}{% endblocktranslate %}</span>
                         {% else %}
-                            <span class="text-xs text-gray-400">by system</span>
+                            <span class="text-xs text-gray-400">{% translate "by system" %}</span>
                         {% endif %}
                     </div>
 
@@ -69,7 +70,7 @@
         </div>
         {% empty %}
         <div class="px-4 py-8 text-center text-gray-400">
-            No audit log entries found.
+            {% translate "No audit log entries found." %}
         </div>
         {% endfor %}
     </div>
@@ -79,12 +80,12 @@
     <div class="flex items-center justify-center gap-2 mt-4">
         {% if logs.has_previous %}
             <a href="?page={{ logs.previous_page_number }}&action={{ action_filter }}&date_from={{ date_from }}&date_to={{ date_to }}"
-               class="bg-gray-700 hover:bg-gray-600 px-3 py-1 rounded text-sm">← Prev</a>
+               class="bg-gray-700 hover:bg-gray-600 px-3 py-1 rounded text-sm">← {% translate "Prev" %}</a>
         {% endif %}
-        <span class="text-gray-300 text-sm">Page {{ logs.number }} of {{ logs.paginator.num_pages }}</span>
+        <span class="text-gray-300 text-sm">{% blocktranslate with number=logs.number total=logs.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktranslate %}</span>
         {% if logs.has_next %}
             <a href="?page={{ logs.next_page_number }}&action={{ action_filter }}&date_from={{ date_from }}&date_to={{ date_to }}"
-               class="bg-gray-700 hover:bg-gray-600 px-3 py-1 rounded text-sm">Next →</a>
+               class="bg-gray-700 hover:bg-gray-600 px-3 py-1 rounded text-sm">{% translate "Next" %} →</a>
         {% endif %}
     </div>
     {% endif %}

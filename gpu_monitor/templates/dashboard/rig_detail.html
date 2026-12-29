@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
+{% load i18n %}
 {% block title %}{{ rig.name }}{% endblock %}
 {% block content %}
 <div class="max-w-[95%] mx-auto">
@@ -11,13 +12,13 @@
                     <span id="rig-name-text">{{ rig.name }}</span>
                     <button id="rig-rename-btn"
                             class="opacity-0 group-hover:opacity-50 hover:!opacity-100 transition-opacity p-1 rounded hover:bg-gray-700/50"
-                            title="Rename rig"
+                            title="{% translate "Rename rig" %}"
                             onclick="toggleRenameForm()">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
                     </button>
                     <button id="rig-delete-btn"
                             class="opacity-0 group-hover:opacity-50 hover:!opacity-100 transition-opacity p-1 rounded hover:bg-red-900/30 text-red-400"
-                            title="Delete rig"
+                            title="{% translate "Delete rig" %}"
                             onclick="showDeleteModal()">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                     </button>
@@ -33,9 +34,9 @@
                                class="text-xl font-bold bg-gray-700 border border-gray-600 rounded px-3 py-1.5 text-sm text-white-lg w-64"
                                maxlength="128"
                                required>
-                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2 rounded transition-colors duration-150 "px-3 py-1 text-sm">Save</button>
-                        <button type="button" class="bg-gray-700 hover:bg-gray-600 text-gray-300 px-4 py-2 rounded transition-colors duration-150 "px-3 py-1 text-sm"
-                                onclick="toggleRenameForm()">Cancel</button>
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2 rounded transition-colors">{% translate "Save" %}</button>
+                        <button type="button" class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded transition-colors"
+                                onclick="toggleRenameForm()">{% translate "Cancel" %}</button>
                     </div>
                 </form>
             </div>
@@ -61,66 +62,90 @@
 
     <!-- Tab navigation -->
     <div class="border-b border-gray-700 mb-6">
-        <nav class="flex gap-1 md:gap-6 overflow-x-auto">
+        <nav class="flex gap-1 overflow-x-auto">
             <button onclick="switchTab('metrics')" id="tab-metrics"
-                    class="tab-btn pb-3 px-1 md:px-2 border-b-2 border-blue-400 text-blue-400 font-medium flex items-center gap-1 md:gap-2 whitespace-nowrap">
+                    class="tab-btn px-3 md:px-4 py-2 text-sm font-medium rounded-t-lg transition-colors flex items-center gap-1 md:gap-2 whitespace-nowrap bg-blue-600 hover:bg-blue-700 text-white">
                 <span class="md:hidden text-base">📊</span>
-                <span class="hidden md:inline">Live Metrics</span>
+                <span class="hidden md:inline">{% translate "Live Metrics" %}</span>
             </button>
             <button onclick="switchTab('charts')" id="tab-charts"
-                    class="tab-btn pb-3 px-1 md:px-2 border-b-2 border-transparent text-gray-300 hover:text-gray-200 flex items-center gap-1 md:gap-2 whitespace-nowrap">
+                    class="tab-btn px-3 md:px-4 py-2 text-sm font-medium rounded-t-lg transition-colors flex items-center gap-1 md:gap-2 whitespace-nowrap bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-white">
                 <span class="md:hidden text-base">📈</span>
-                <span class="hidden md:inline flex items-center gap-2">Historical Charts
+                <span class="hidden md:inline flex items-center gap-2">{% translate "Historical Charts" %}
                 <span class="text-xs text-gray-500 hover:text-gray-200 cursor-pointer"
                       onclick="event.stopPropagation(); loadCharts();"
-                      title="Reload charts">↻</span></span>
+                      title="{% translate "Reload charts" %}">↻</span></span>
             </button>
             <button onclick="switchTab('containers')" id="tab-containers"
-                    class="tab-btn pb-3 px-1 md:px-2 border-b-2 border-transparent text-gray-300 hover:text-gray-200 flex items-center gap-1 md:gap-2 whitespace-nowrap">
+                    class="tab-btn px-3 md:px-4 py-2 text-sm font-medium rounded-t-lg transition-colors flex items-center gap-1 md:gap-2 whitespace-nowrap bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-white">
                 <span class="md:hidden text-base">📦</span>
-                <span class="hidden md:inline">Containers</span>
+                <span class="hidden md:inline">{% translate "Containers" %}</span>
             </button>
             <button onclick="switchTab('errors')" id="tab-errors"
-                    class="tab-btn pb-3 px-1 md:px-2 border-b-2 border-transparent text-gray-300 hover:text-gray-200 flex items-center gap-1 md:gap-2 whitespace-nowrap">
+                    class="tab-btn px-3 md:px-4 py-2 text-sm font-medium rounded-t-lg transition-colors flex items-center gap-1 md:gap-2 whitespace-nowrap bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-white">
                 <span class="md:hidden text-base">⚠️</span>
-                <span class="hidden md:inline">Errors</span>
+                <span class="hidden md:inline">{% translate "Errors" %}</span>
             </button>
             <button onclick="switchTab('report')" id="tab-report"
-                    class="tab-btn pb-3 px-1 md:px-2 border-b-2 border-transparent text-gray-300 hover:text-gray-200 flex items-center gap-1 md:gap-2 whitespace-nowrap">
+                    class="tab-btn px-3 md:px-4 py-2 text-sm font-medium rounded-t-lg transition-colors flex items-center gap-1 md:gap-2 whitespace-nowrap bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-white">
                 <span class="md:hidden text-base">📋</span>
-                <span class="hidden md:inline">Report</span>
+                <span class="hidden md:inline">{% translate "Report" %}</span>
             </button>
             <div
                 id="chart-timeframe"
                 class="hidden flex items-center gap-1 ml-2"
             >
+              <div id="chart-range-group" class="hidden flex items-center gap-1">
+                <button
+                    type="button"
+                    onclick="setChartRange(24)"
+                    id="btn-range-24h"
+                    class="chart-range-btn px-3 py-2 rounded text-sm transition-colors
+                           bg-blue-600 hover:bg-blue-700 text-white">
+                    24h
+                </button>
 
-              <button
-                  type="button"
-                  onclick="setChartRange(24)"
-                  id="btn-range-24h"
-                  class="chart-range-btn px-2 py-0.5 rounded text-xs
-                         bg-blue-600 text-white">
-                  24h
-              </button>
+                <button
+                    type="button"
+                    onclick="setChartRange(168)"
+                    id="btn-range-7d"
+                    class="chart-range-btn px-3 py-2 rounded text-sm transition-colors
+                           bg-gray-700 hover:bg-gray-600 text-white">
+                    7d
+                </button>
 
-              <button
-                  type="button"
-                  onclick="setChartRange(168)"
-                  id="btn-range-7d"
-                  class="chart-range-btn px-2 py-0.5 rounded text-xs
-                         bg-gray-700 text-gray-300 hover:bg-gray-600">
-                  7d
-              </button>
-
-              <button
-                  type="button"
-                  onclick="setChartRange(720)"
-                  id="btn-range-30d"
-                  class="chart-range-btn px-2 py-0.5 rounded text-xs
-                         bg-gray-700 text-gray-300 hover:bg-gray-600">
-                  30d
-              </button>
+                <button
+                    type="button"
+                    onclick="setChartRange(720)"
+                    id="btn-range-30d"
+                    class="chart-range-btn px-3 py-2 rounded text-sm transition-colors
+                           bg-gray-700 hover:bg-gray-600 text-white">
+                    30d
+                </button>
+              </div>
+              <div id="report-range-group" class="hidden flex items-center gap-1">
+                <button hx-get="{% url 'dashboard:htmx-report' rig.uuid %}?range_hours=24"
+                        hx-target="#report-table-container"
+                        hx-swap="innerHTML"
+                        onclick="selectReportRange(24)"
+                        type="button"
+                        id="report-range-24"
+                        class="report-range-btn px-3 py-2 rounded text-sm transition-colors bg-blue-600 hover:bg-blue-700 text-white">{% translate "24h" %}</button>
+                <button hx-get="{% url 'dashboard:htmx-report' rig.uuid %}?range_hours=168"
+                        hx-target="#report-table-container"
+                        hx-swap="innerHTML"
+                        onclick="selectReportRange(168)"
+                        type="button"
+                        id="report-range-168"
+                        class="report-range-btn px-3 py-2 rounded text-sm transition-colors bg-gray-700 hover:bg-gray-600 text-white">{% translate "7d" %}</button>
+                <button hx-get="{% url 'dashboard:htmx-report' rig.uuid %}?range_hours=720"
+                        hx-target="#report-table-container"
+                        hx-swap="innerHTML"
+                        onclick="selectReportRange(720)"
+                        type="button"
+                        id="report-range-720"
+                        class="report-range-btn px-3 py-2 rounded text-sm transition-colors bg-gray-700 hover:bg-gray-600 text-white">{% translate "30d" %}</button>
+              </div>
           </div>
         </nav>
     </div>
@@ -133,7 +158,7 @@
              hx-target="#metrics-container"
              hx-swap="innerHTML"
              hx-indicator=".htmx-indicator">
-            <span class="htmx-indicator">⟳ Refreshing...</span>
+            <span class="htmx-indicator">⟳ {% translate "Refreshing..." %}</span>
         </div>
     </div>
 
@@ -142,7 +167,7 @@
     
         <div class="flex items-center justify-between mb-4">
             <p class="text-xs text-gray-400">
-                Historical telemetry
+                {% translate "Historical telemetry" %}
             </p>
 
             <p
@@ -151,101 +176,131 @@
                 role="status"
                 aria-live="polite"
             >
-                Charts not loaded
+                {% translate "Charts not loaded" %}
             </p>
         </div>
 
         <div class="space-y-6">
 
             <!-- GPU Temperature Chart (multi-GPU) -->
-            {% include "partials/_chart_card.html" with canvas_id="chartGpuTemp" title="GPU Temperature" %}
+            {% translate "GPU Temperature" as t_chartGpuTemp %}
+            {% include "partials/_chart_card.html" with canvas_id="chartGpuTemp" title=t_chartGpuTemp %}
 
             <!-- GPU Fan Speed Chart (multi-GPU) -->
-            {% include "partials/_chart_card.html" with canvas_id="chartGpuFan" title="GPU Fan Speed" %}
+            {% translate "GPU Fan Speed" as t_chartGpuFan %}
+            {% include "partials/_chart_card.html" with canvas_id="chartGpuFan" title=t_chartGpuFan %}
 
             <!-- GPU Utilization Chart (multi-GPU) -->
-            {% include "partials/_chart_card.html" with canvas_id="chartGpuUtil" title="GPU Utilization" %}
+            {% translate "GPU Utilization" as t_chartGpuUtil %}
+            {% include "partials/_chart_card.html" with canvas_id="chartGpuUtil" title=t_chartGpuUtil %}
 
             <!-- GPU Memory Controller Util Chart (multi-GPU) -->
-            {% include "partials/_chart_card.html" with canvas_id="chartGpuMemCtrlUtil" title="GPU Memory Controller Util" %}
+            {% translate "GPU Memory Controller Util" as t_chartGpuMemCtrlUtil %}
+            {% include "partials/_chart_card.html" with canvas_id="chartGpuMemCtrlUtil" title=t_chartGpuMemCtrlUtil %}
 
             <!-- GPU Power Draw Chart (multi-GPU) -->
-            {% include "partials/_chart_card.html" with canvas_id="chartGpuPower" title="GPU Power Draw" %}
+            {% translate "GPU Power Draw" as t_chartGpuPower %}
+            {% include "partials/_chart_card.html" with canvas_id="chartGpuPower" title=t_chartGpuPower %}
 
             <!-- GPU VRAM Usage Chart (multi-GPU) -->
-            {% include "partials/_chart_card.html" with canvas_id="chartGpuMem" title="GPU VRAM Usage" %}
+            {% translate "GPU VRAM Usage" as t_chartGpuMem %}
+            {% include "partials/_chart_card.html" with canvas_id="chartGpuMem" title=t_chartGpuMem %}
 
             <!-- GPU Core Clock Chart (multi-GPU) -->
-            {% include "partials/_chart_card.html" with canvas_id="chartGpuCoreClock" title="GPU Core Clock" %}
+            {% translate "GPU Core Clock" as t_chartGpuCoreClock %}
+            {% include "partials/_chart_card.html" with canvas_id="chartGpuCoreClock" title=t_chartGpuCoreClock %}
 
             <!-- GPU Memory Clock Chart (multi-GPU) -->
-            {% include "partials/_chart_card.html" with canvas_id="chartGpuMemClock" title="GPU Memory Clock" %}
+            {% translate "GPU Memory Clock" as t_chartGpuMemClock %}
+            {% include "partials/_chart_card.html" with canvas_id="chartGpuMemClock" title=t_chartGpuMemClock %}
 
             <!-- VRAM Bandwidth Saturation Index Chart (multi-GPU) -->
-            {% include "partials/_chart_card.html" with canvas_id="chartGpuVramSat" title="VRAM Bandwidth Saturation Index" %}
+            {% translate "VRAM Bandwidth Saturation Index" as t_chartGpuVramSat %}
+            {% include "partials/_chart_card.html" with canvas_id="chartGpuVramSat" title=t_chartGpuVramSat %}
 
             <!-- GPU Cooling Efficiency Index Chart (multi-GPU) -->
-            {% include "partials/_chart_card.html" with canvas_id="chartGpuCoolingEfficiency" title="GPU Cooling Efficiency" %}
+            {% translate "GPU Cooling Efficiency" as t_chartGpuCoolingEfficiency %}
+            {% include "partials/_chart_card.html" with canvas_id="chartGpuCoolingEfficiency" title=t_chartGpuCoolingEfficiency %}
 
             <!-- GPU Fan-Adjusted Cooling Response Chart (multi-GPU) -->
-            {% include "partials/_chart_card.html" with canvas_id="chartGpuFanAdjustedCooling" title="GPU Fan-Adjusted Cooling" %}
+            {% translate "GPU Fan-Adjusted Cooling" as t_chartGpuFanAdjustedCooling %}
+            {% include "partials/_chart_card.html" with canvas_id="chartGpuFanAdjustedCooling" title=t_chartGpuFanAdjustedCooling %}
 
             <!-- CPU Utilization Chart -->
-            {% include "partials/_chart_card.html" with canvas_id="chartCpuUtil" title="CPU Utilization" %}
+            {% translate "CPU Utilization" as t_chartCpuUtil %}
+            {% include "partials/_chart_card.html" with canvas_id="chartCpuUtil" title=t_chartCpuUtil %}
             
             <!-- CPU Utilization Per-Core Chart -->
-            {% include "partials/_chart_card.html" with canvas_id="chartCpuUtilPerCore" title="CPU Utilization Per Core" %}
+            {% translate "CPU Utilization Per Core" as t_chartCpuUtilPerCore %}
+            {% include "partials/_chart_card.html" with canvas_id="chartCpuUtilPerCore" title=t_chartCpuUtilPerCore %}
 
             <!-- CPU Temperature Chart -->
-            {% include "partials/_chart_card.html" with canvas_id="chartCpuTemp" title="CPU Temperature" %}
+            {% translate "CPU Temperature" as t_chartCpuTemp %}
+            {% include "partials/_chart_card.html" with canvas_id="chartCpuTemp" title=t_chartCpuTemp %}
             
             <!-- CPU Temperature Per-Core Chart -->
-            {% include "partials/_chart_card.html" with canvas_id="chartCpuTempPerCore" title="CPU Temperature Per Core" %}
+            {% translate "CPU Temperature Per Core" as t_chartCpuTempPerCore %}
+            {% include "partials/_chart_card.html" with canvas_id="chartCpuTempPerCore" title=t_chartCpuTempPerCore %}
 
             <!-- CPU Frequency Chart -->
-            {% include "partials/_chart_card.html" with canvas_id="chartCpuFreq" title="CPU Frequency" %}
+            {% translate "CPU Frequency" as t_chartCpuFreq %}
+            {% include "partials/_chart_card.html" with canvas_id="chartCpuFreq" title=t_chartCpuFreq %}
             
             <!-- CPU Frequency Per-Core Chart -->
-            {% include "partials/_chart_card.html" with canvas_id="chartCpuFreqPerCore" title="CPU Frequency Per Core" %}
+            {% translate "CPU Frequency Per Core" as t_chartCpuFreqPerCore %}
+            {% include "partials/_chart_card.html" with canvas_id="chartCpuFreqPerCore" title=t_chartCpuFreqPerCore %}
 
             <!-- CPU Power Chart -->
-            {% include "partials/_chart_card.html" with canvas_id="chartCpuPower" title="CPU Power" %}
+            {% translate "CPU Power" as t_chartCpuPower %}
+            {% include "partials/_chart_card.html" with canvas_id="chartCpuPower" title=t_chartCpuPower %}
 
             <!-- CPU Load Average Chart -->
-            {% include "partials/_chart_card.html" with canvas_id="chartCpuLoad" title="CPU Load Average" %}
+            {% translate "CPU Load Average" as t_chartCpuLoad %}
+            {% include "partials/_chart_card.html" with canvas_id="chartCpuLoad" title=t_chartCpuLoad %}
 
             <!-- Disk Usage Chart (multi-disk) -->
-            {% include "partials/_chart_card.html" with canvas_id="chartDiskUsage" title="Disk Usage" %}
+            {% translate "Disk Usage" as t_chartDiskUsage %}
+            {% include "partials/_chart_card.html" with canvas_id="chartDiskUsage" title=t_chartDiskUsage %}
 
             <!-- Disk Read/Write Throughput Chart (multi-disk) -->
-            {% include "partials/_chart_card.html" with canvas_id="chartDiskReadWriteThroughput" title="Disk Read/Write" %}
+            {% translate "Disk Read/Write" as t_chartDiskReadWriteThroughput %}
+            {% include "partials/_chart_card.html" with canvas_id="chartDiskReadWriteThroughput" title=t_chartDiskReadWriteThroughput %}
 
             <!-- Disk Read/Write IOPS Chart (multi-disk) -->
-            {% include "partials/_chart_card.html" with canvas_id="chartDiskReadWriteIops" title="Disk Read/Write IOPS" %}
+            {% translate "Disk Read/Write IOPS" as t_chartDiskReadWriteIops %}
+            {% include "partials/_chart_card.html" with canvas_id="chartDiskReadWriteIops" title=t_chartDiskReadWriteIops %}
 
             <!-- Disk Utilization Chart (multi-disk) -->
-            {% include "partials/_chart_card.html" with canvas_id="chartDiskUtilization" title="Disk Utilization" %}
+            {% translate "Disk Utilization" as t_chartDiskUtilization %}
+            {% include "partials/_chart_card.html" with canvas_id="chartDiskUtilization" title=t_chartDiskUtilization %}
 
             <!-- Total System Power Chart -->
-            {% include "partials/_chart_card.html" with canvas_id="chartTotalPower" title="Total System Power" %}
+            {% translate "Total System Power" as t_chartTotalPower %}
+            {% include "partials/_chart_card.html" with canvas_id="chartTotalPower" title=t_chartTotalPower %}
 
             <!-- CPU-to-GPU Power Ratio Chart -->
-            {% include "partials/_chart_card.html" with canvas_id="chartCpuGpuPowerRatio" title="CPU/GPU Power Ratio" %}
+            {% translate "CPU/GPU Power Ratio" as t_chartCpuGpuPowerRatio %}
+            {% include "partials/_chart_card.html" with canvas_id="chartCpuGpuPowerRatio" title=t_chartCpuGpuPowerRatio %}
 
             <!-- Memory & Swap Combined Chart -->
-            {% include "partials/_chart_card.html" with canvas_id="chartMemSwap" title="Memory & Swap" %}
+            {% translate "Memory & Swap" as t_chartMemSwap %}
+            {% include "partials/_chart_card.html" with canvas_id="chartMemSwap" title=t_chartMemSwap %}
 
             <!-- Network Traffic Chart (multi-interface, combined RX/TX/Errors) -->
-            {% include "partials/_chart_card.html" with canvas_id="chartNetCombined" title="Network Traffic" height="tall" %}
+            {% translate "Network Traffic" as t_chartNetCombined %}
+            {% include "partials/_chart_card.html" with canvas_id="chartNetCombined" title=t_chartNetCombined height="tall" %}
 
             <!-- Uptime Chart -->
-            {% include "partials/_chart_card.html" with canvas_id="chartUptime" title="Uptime" %}
+            {% translate "Uptime" as t_chartUptime %}
+            {% include "partials/_chart_card.html" with canvas_id="chartUptime" title=t_chartUptime %}
 
             <!-- Error Frequency Chart -->
-            {% include "partials/_chart_card.html" with canvas_id="chartErrorFreq" title="Error Frequency" %}
+            {% translate "Error Frequency" as t_chartErrorFreq %}
+            {% include "partials/_chart_card.html" with canvas_id="chartErrorFreq" title=t_chartErrorFreq %}
 
             <!-- Job Status Chart (Active / Not Active, 0-1) -->
-            {% include "partials/_chart_card.html" with canvas_id="chartActiveJob" title="Job Status" %}
+            {% translate "Job Status" as t_chartActiveJob %}
+            {% include "partials/_chart_card.html" with canvas_id="chartActiveJob" title=t_chartActiveJob %}
 
         </div>
     </div>
@@ -254,9 +309,9 @@
     <div id="tab-content-containers" class="tab-content hidden">
         <div class="bg-gray-800 border border-gray-700 rounded-lg p-4">
             <div class="flex items-center justify-between mb-4">
-                <h3 class="text-sm font-medium text-gray-200">Container History</h3>
+                <h3 class="text-sm font-medium text-gray-200">{% translate "Container History" %}</h3>
                 {% if container_history %}
-                <span class="text-xs text-gray-500">{{ container_history|length }} state changes</span>
+                <span class="text-xs text-gray-500">{% blocktranslate count counter=container_history|length trimmed %}{{ counter }} state change{% plural %}{{ counter }} state changes{% endblocktranslate %}</span>
                 {% endif %}
             </div>
             {% if container_history %}
@@ -273,19 +328,19 @@
                         {% else %}
                         <span class="text-xs px-2 py-0.5 rounded bg-gray-700 text-gray-200">{{ c.status }}</span>
                         {% endif %}
-                        <span class="text-sm text-gray-200 font-medium">{{ c.name|default:"unnamed" }}</span>
+                        <span class="text-sm text-gray-200 font-medium">{{ c.name|default:_("unnamed") }}</span>
                         <span class="text-xs text-gray-600 font-mono">{{ c.container_id|default:""|truncatechars:12 }}</span>
                     </div>
                     <div class="flex items-center gap-2 text-xs text-gray-500">
-                        <span class="font-mono break-all">{{ c.image|default:"N/A" }}</span>
+                        <span class="font-mono break-all">{{ c.image|default:_("N/A") }}</span>
                         {% if c.status_text %}<span>{{ c.status_text }}</span>{% endif %}
-                        <span title="{{ c.received_at|default:'' }}">{{ c.received_at|default:c.created|default:"unknown" }}</span>
+                        <span title="{{ c.received_at|default:'' }}">{{ c.received_at|default:c.created|default:_("unknown") }}</span>
                     </div>
                 </div>
                 {% endfor %}
             </div>
             {% else %}
-            <p class="text-green-400 text-sm">✓ No container history recorded.</p>
+            <p class="text-green-400 text-sm">✓ {% translate "No container history recorded." %}</p>
             {% endif %}
         </div>
     </div>
@@ -294,9 +349,9 @@
     <div id="tab-content-errors" class="tab-content hidden">
         <div class="bg-gray-800 border border-gray-700 rounded-lg p-4">
             <div class="flex items-center justify-between mb-4">
-                <h3 class="text-sm font-medium text-gray-200">Error History</h3>
+                <h3 class="text-sm font-medium text-gray-200">{% translate "Error History" %}</h3>
                 {% if error_history %}
-                <span class="text-xs text-gray-500">{{ error_history|length }} errors</span>
+                <span class="text-xs text-gray-500">{% blocktranslate count counter=error_history|length trimmed %}{{ counter }} error{% plural %}{{ counter }} errors{% endblocktranslate %}</span>
                 {% endif %}
             </div>
             {% if error_history %}
@@ -305,10 +360,10 @@
                 <div class="py-2 border-b border-gray-700/50 last:border-0">
                     <div class="flex items-center gap-2 mb-1">
                         <span class="text-xs px-2 py-0.5 rounded bg-red-900/50 text-red-300">
-                            {{ err.source|default:"unknown" }}
+                            {{ err.source|default:_("unknown") }}
                         </span>
                         <span class="text-xs text-gray-500" title="{{ err.received_at|default:'' }}">
-                            {{ err.timestamp|default:err.received_at|default:"unknown"|truncatechars:30 }}
+                            {{ err.timestamp|default:err.received_at|default:_("unknown")|truncatechars:30 }}
                         </span>
                     </div>
                     <p class="text-sm text-gray-300 font-mono break-all">{{ err.message|truncatechars:300 }}</p>
@@ -316,7 +371,7 @@
                 {% endfor %}
             </div>
             {% else %}
-                <p class="text-green-400 text-sm">✓ No errors recorded.</p>
+                <p class="text-green-400 text-sm">✓ {% translate "No errors recorded." %}</p>
             {% endif %}
         </div>
     </div>
@@ -324,29 +379,6 @@
     <!-- Tab: Report -->
     <div id="tab-content-report" class="tab-content hidden">
         <div class="bg-gray-800 border border-gray-700 rounded-lg p-4">
-            <!-- Time range selector -->
-            <div class="flex items-center gap-2 mb-4">
-                <span class="text-xs text-gray-300">Range:</span>
-                <button hx-get="{% url 'dashboard:htmx-report' rig.uuid %}?range_hours=24"
-                        hx-target="#report-table-container"
-                        hx-swap="innerHTML"
-                        onclick="selectReportRange(24)"
-                        id="report-range-24"
-                        class="report-range-btn px-3 py-1 rounded text-xs bg-blue-600 text-white">24h</button>
-                <button hx-get="{% url 'dashboard:htmx-report' rig.uuid %}?range_hours=168"
-                        hx-target="#report-table-container"
-                        hx-swap="innerHTML"
-                        onclick="selectReportRange(168)"
-                        id="report-range-168"
-                        class="report-range-btn px-3 py-1 rounded text-xs bg-gray-700 text-gray-300 hover:bg-gray-600">7d</button>
-                <button hx-get="{% url 'dashboard:htmx-report' rig.uuid %}?range_hours=720"
-                        hx-target="#report-table-container"
-                        hx-swap="innerHTML"
-                        onclick="selectReportRange(720)"
-                        id="report-range-720"
-                        class="report-range-btn px-3 py-1 rounded text-xs bg-gray-700 text-gray-300 hover:bg-gray-600">30d</button>
-            </div>
-
             <!-- Report table container: only load when tab is opened -->
             <div id="report-table-container">
                 <div class="animate-pulse space-y-3">
@@ -377,15 +409,15 @@ window.GRM.RigState = {
 </script>
 
 {# Chart.js is already loaded in base.html. #}
-<script src="{% static 'js/chart-base.js' %}?v=4"></script>
+<script src="{% static 'js/chart-base.js' %}?v=5"></script>
 
-<script src="{% static 'js/chart-colors.js' %}?v=4"></script>
+<script src="{% static 'js/chart-colors.js' %}?v=5"></script>
 
-<script src="{% static 'js/chart-loaders.js' %}?v=4"></script>
+<script src="{% static 'js/chart-loaders.js' %}?v=5"></script>
 
-<script src="{% static 'js/chart-registry.js' %}?v=4"></script>
+<script src="{% static 'js/chart-registry.js' %}?v=5"></script>
 
-<script src="{% static 'js/chart-runtime.js' %}?v=4"></script>
+<script src="{% static 'js/chart-runtime.js' %}?v=6"></script>
 
 {# Compatibility bridges between chart-runtime.js and rig-detail.js #}
 <script>
@@ -396,7 +428,7 @@ window.loadCharts = function () {
 };
 </script>
 
-<script src="{% static 'js/rig-detail.js' %}?v=3"></script>
+<script src="{% static 'js/rig-detail.js' %}?v=5"></script>
 
 
 {% endblock %}
@@ -408,25 +440,25 @@ window.loadCharts = function () {
             <div class="flex-shrink-0 w-10 h-10 rounded-full bg-red-900/30 flex items-center justify-center">
                 <svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z"/></svg>
             </div>
-            <h3 class="text-lg font-semibold text-white">Delete Rig</h3>
+            <h3 class="text-lg font-semibold text-white">{% translate "Delete Rig" %}</h3>
         </div>
         <p class="text-gray-200 mb-2">
-            Are you sure you want to delete <strong id="delete-modal-rig-name" class="text-white">{{ rig.name }}</strong>?
+            {% blocktranslate trimmed with rig_name=rig.name %}Are you sure you want to delete <strong id="delete-modal-rig-name" class="text-white">{{ rig_name }}</strong>?{% endblocktranslate %}
         </p>
         <p class="text-red-400 text-sm mb-6">
-            ⚠ This action will permanently remove the rig and all associated data from the database. This cannot be undone.
+            {% blocktranslate trimmed %}⚠ This action will permanently remove the rig and all associated data from the database. This cannot be undone.{% endblocktranslate %}
         </p>
         <form id="delete-form" method="post" action="{% url 'dashboard:rig-delete' rig.uuid %}">
             {% csrf_token %}
             <div class="flex items-center justify-end gap-3">
                 <button type="button"
                         onclick="hideDeleteModal()"
-                        class="bg-gray-700 hover:bg-gray-600 text-gray-300 px-4 py-2 rounded transition-colors duration-150">
-                    Cancel
+                        class="bg-gray-700 hover:bg-gray-600 text-white px-4 py-2 rounded transition-colors">
+                    {% translate "Cancel" %}
                 </button>
                 <button type="submit"
                         class="bg-red-600 hover:bg-red-700 text-white font-medium px-4 py-2 rounded transition-colors duration-150">
-                    Delete Permanently
+                    {% translate "Delete Permanently" %}
                 </button>
             </div>
         </form>

@@ -46,13 +46,16 @@
         // Reset navigation buttons.
         document.querySelectorAll('.tab-btn').forEach(function (el) {
             el.classList.remove(
-                'border-blue-400',
-                'grm-text-blue'
+                'bg-blue-600',
+                'hover:bg-blue-700',
+                'text-white'
             );
 
             el.classList.add(
-                'border-transparent',
-                'grm-text-gray'
+                'bg-gray-800',
+                'text-gray-300',
+                'hover:bg-gray-700',
+                'hover:text-white'
             );
         });
 
@@ -72,17 +75,20 @@
 
         if (btn) {
             btn.classList.remove(
-                'border-transparent',
-                'grm-text-gray'
+                'bg-gray-800',
+                'text-gray-300',
+                'hover:bg-gray-700',
+                'hover:text-white'
             );
 
             btn.classList.add(
-                'border-blue-400',
-                'grm-text-blue'
+                'bg-blue-600',
+                'hover:bg-blue-700',
+                'text-white'
             );
         }
 
-        // Show or hide chart range controls.
+        // Show range controls for Charts and Report tabs, switching the group.
         var timeframe = document.getElementById(
             'chart-timeframe'
         );
@@ -90,8 +96,29 @@
         if (timeframe) {
             timeframe.classList.toggle(
                 'hidden',
-                tabName !== 'charts'
+                tabName !== 'charts' && tabName !== 'report'
             );
+
+            var chartGroup = document.getElementById(
+                'chart-range-group'
+            );
+            var reportGroup = document.getElementById(
+                'report-range-group'
+            );
+
+            if (chartGroup) {
+                chartGroup.classList.toggle(
+                    'hidden',
+                    tabName !== 'charts'
+                );
+            }
+
+            if (reportGroup) {
+                reportGroup.classList.toggle(
+                    'hidden',
+                    tabName !== 'report'
+                );
+            }
         }
 
         // Initialize charts only once, after their container becomes visible.
@@ -120,7 +147,13 @@
         // Lazy-load report data.
         if (tabName === 'report') {
 
-            selectReportRange(24);
+            var activeReportBtn = document.querySelector(
+                '.report-range-btn.bg-blue-600'
+            );
+            var reportHours = activeReportBtn
+                ? parseInt(activeReportBtn.id.replace('report-range-', ''), 10)
+                : 24;
+            selectReportRange(reportHours);
 
             if (!window.GRM.RigState.reportLoaded) {
 
@@ -144,11 +177,11 @@
             var btn = document.getElementById('report-range-' + ranges[i]);
             if (!btn) continue;
             if (ranges[i] === hours) {
-                btn.classList.remove('bg-gray-700', 'grm-text-gray', 'hover:bg-gray-600');
-                btn.classList.add('bg-blue-600', 'text-white');
+                btn.classList.remove('bg-gray-700', 'hover:bg-gray-600');
+                btn.classList.add('bg-blue-600', 'hover:bg-blue-700');
             } else {
-                btn.classList.remove('bg-blue-600', 'text-white');
-                btn.classList.add('bg-gray-700', 'grm-text-gray', 'hover:bg-gray-600');
+                btn.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+                btn.classList.add('bg-gray-700', 'hover:bg-gray-600');
             }
         }
     }

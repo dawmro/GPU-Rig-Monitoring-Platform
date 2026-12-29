@@ -12,7 +12,7 @@
 
     if (!Base || !Loaders || !Loaders.registry) {
         throw new Error(
-            'Chart dependencies are not initialized.'
+            gettext('Chart dependencies are not initialized.')
         );
     }
 
@@ -59,12 +59,13 @@
 
                 button.classList.remove(
                     'bg-blue-600',
-                    'text-white'
+                    'hover:bg-blue-700'
                 );
 
                 button.classList.add(
                     'bg-gray-700',
-                    'text-gray-300'
+                    'hover:bg-gray-600',
+                    'text-white'
                 );
             });
 
@@ -75,11 +76,12 @@
         if (activeButton) {
             activeButton.classList.remove(
                 'bg-gray-700',
-                'text-gray-300'
+                'hover:bg-gray-600'
             );
 
             activeButton.classList.add(
                 'bg-blue-600',
+                'hover:bg-blue-700',
                 'text-white'
             );
         }
@@ -144,7 +146,7 @@
         );
 
         if (!uuid) {
-            console.error('Cannot load charts: missing rig UUID.');
+            console.error(gettext('Cannot load charts: missing rig UUID.'));
 
             return Promise.resolve({
                 status: 'error'
@@ -179,12 +181,12 @@
             Base.setStatus(
                 entry.id,
                 'loading',
-                'Loading chart data...'
+                gettext('Loading chart data...')
             );
         });
 
         updateLoadSummary(
-            'Loading ' + total + ' charts...'
+            interpolate(ngettext('Loading %s chart...', 'Loading %s charts...', total), [total], false)
         );
 
         var stats = {
@@ -254,7 +256,7 @@
                     }
 
                     console.error(
-                        'Unexpected chart loader failure:',
+                        gettext('Unexpected chart loader failure:'),
                         entry.id,
                         error
                     );
@@ -264,7 +266,7 @@
                     Base.setStatus(
                         entry.id,
                         'error',
-                        'Unable to load chart data.'
+                        gettext('Unable to load chart data.')
                     );
                 })
 
@@ -299,10 +301,15 @@
 
             state.lastSummary = stats;
 
-            var summary =
-                stats.success + ' charts loaded · ' +
-                stats.empty + ' without data · ' +
-                stats.error + ' failed';
+            var summary = interpolate(
+                ngettext(
+                    '%s chart loaded · %s without data · %s failed',
+                    '%s charts loaded · %s without data · %s failed',
+                    stats.success
+                ),
+                [stats.success, stats.empty, stats.error],
+                false
+            );
 
             updateLoadSummary(summary);
 
@@ -323,7 +330,7 @@
 
         if (!isValidRange(rangeHours)) {
             console.error(
-                'Unsupported chart range:',
+                gettext('Unsupported chart range:'),
                 rangeHours
             );
 

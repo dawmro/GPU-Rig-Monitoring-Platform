@@ -10,7 +10,7 @@
     var Loaders = window.GRM.ChartLoaders;
 
     if (!Loaders) {
-        throw new Error('ChartLoaders is not initialized.');
+        throw new Error(gettext('ChartLoaders is not initialized.'));
     }
 
     var registry = [
@@ -84,7 +84,7 @@
             loader: function (uuid, range, options) {
                 return Loaders.loadChartMultiGpu(
                     'chartGpuCoreClock', 'gpu_core_clock_mhz',
-                    uuid, range, ' MHz', options
+                    uuid, range, ' ' + gettext('MHz'), options
                 );
             }
         },
@@ -94,7 +94,7 @@
             loader: function (uuid, range, options) {
                 return Loaders.loadChartMultiGpu(
                     'chartGpuMemClock', 'gpu_mem_clock_mhz',
-                    uuid, range, ' MHz', options
+                    uuid, range, ' ' + gettext('MHz'), options
                 );
             }
         },
@@ -188,7 +188,7 @@
             loader: function (uuid, range, options) {
                 return Loaders.loadChart(
                     'chartCpuFreq', 'cpu_freq_current_mhz',
-                    uuid, range, ' MHz',
+                    uuid, range, ' ' + gettext('MHz'),
                     'rgba(59, 130, 246, 0.8)',
                     'rgba(59, 130, 246, 0.15)',
                     'line', options
@@ -203,7 +203,7 @@
                 return Loaders.loadChartMultiCore(
                     'chartCpuFreqPerCore',
                     'cpu_freq_per_core_current_mhz',
-                    uuid, range, ' MHz', options
+                    uuid, range, ' ' + gettext('MHz'), options
                 );
             }
         },
@@ -266,7 +266,7 @@
                     'chartDiskReadWriteIops',
                     'disk_read_iops_delta',
                     'disk_write_iops_delta',
-                    uuid, range, ' IOPS', 'multi_disk',
+                    uuid, range, ' ' + gettext('IOPS'), 'multi_disk',
                     'rgba(59, 130, 246, 0.8)',
                     'rgba(16, 185, 129, 0.8)',
                     options
@@ -337,7 +337,7 @@
             loader: function (uuid, range, options) {
                 return Loaders.loadChart(
                     'chartUptime', 'uptime_s',
-                    uuid, range, ' days',
+                    uuid, range, ' ' + gettext('days'),
                     'rgba(168, 85, 247, 0.8)',
                     'rgba(168, 85, 247, 0.15)',
                     'line', options

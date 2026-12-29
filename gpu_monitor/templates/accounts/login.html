@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Sign In{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Sign In" %}{% endblock %}
 {% block content %}
 <div class="flex items-center justify-center min-h-[60vh]">
     <div class="bg-gray-800 border border-gray-700 rounded-lg p-6 "shadow-lg w-full max-w-md">
@@ -12,25 +13,25 @@
         <form method="post" class="space-y-4">
             {% csrf_token %}
             <div>
-                <label class="block text-sm text-gray-300 mb-1">Email</label>
+                <label class="block text-sm text-gray-300 mb-1">{% translate "Email" %}</label>
                 <input type="email" name="email" required
                     class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white">
             </div>
             <div>
                 <div class="flex items-center justify-between">
-                    <label class="block text-sm text-gray-300 mb-1">Password</label>
-                    <a href="{% url 'accounts:password-reset' %}" class="text-xs text-blue-400 hover:text-blue-300">Forgot password?</a>
+                    <label class="block text-sm text-gray-300 mb-1">{% translate "Password" %}</label>
+                    <a href="{% url 'accounts:password-reset' %}" class="text-xs text-blue-400 hover:text-blue-300">{% translate "Forgot password?" %}</a>
                 </div>
                 <input type="password" name="password" required
                     class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 text-white">
             </div>
             <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2 rounded transition-colors duration-150 py-2">
-                Sign In
+                {% translate "Sign In" %}
             </button>
         </form>
         <p class="text-center text-gray-300 text-sm mt-6">
-            Don't have an account?
-            <a href="{% url 'accounts:register' %}" class="text-blue-400 hover:text-blue-300">Create Account</a>
+            {% translate "Don't have an account?" %}
+            <a href="{% url 'accounts:register' %}" class="text-blue-400 hover:text-blue-300">{% translate "Create Account" %}</a>
         </p>
     </div>
 </div>

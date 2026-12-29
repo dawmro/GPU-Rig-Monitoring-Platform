@@ -1,6 +1,6 @@
 {# Live Metrics — Detailed Display #}
 {# Polled every 30s via HTMX #}
-{% load gpu_filters %}
+{% load gpu_filters %}{% load i18n %}{% translate "Unknown" as t_unknown %}{% translate "Unknown GPU" as t_unknown_gpu %}
 
 {# Color threshold specs (Phase 0.3). #}
 {# These map a numeric value to a color name via the #}
@@ -21,13 +21,13 @@ Phase 1.3: "Hardware summary" bar — a single thin row at the top of
 Live Metrics that gives the user a quick read of the rig's hardware
 configuration. Sits above the first card (CPU) and below the page
 header. Shows only the pieces of info that are useful at a glance:
-  - CPU cores
+  - CPU {% translate "cores" %}
   - GPU count
   - Disk count
 
 We deliberately omit:
   - Disk max utilization: visible per-disk in the Storage card below
-  - Recent error count: visible in the Latest Errors section below
+  - Recent error count: visible in the {% translate "Latest Errors" %} section below
   - Stale/live indicator: already shown in the rig status badge in
     the page header (right side)
 The summary bar should only show what isn't already visible lower
@@ -36,47 +36,47 @@ on the page. This keeps the bar from being noise.
 {% if snapshot %}
 <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 flex flex-wrap items-center gap-x-6 gap-y-2 mb-4 text-sm">
     <div class="flex items-center gap-2">
-        <span class="text-gray-400">CPUs:</span>
+        <span class="text-gray-400">{% translate "CPUs:" %}</span>
         <span class="font-medium">{{ snapshot.cpu_physical_cores|default:"?" }}</span>
-        <span class="text-gray-400 text-xs">cores</span>
+        <span class="text-gray-400 text-xs">{% translate "cores" %}</span>
     </div>
     <div class="flex items-center gap-2">
-        <span class="text-gray-400">GPUs:</span>
+        <span class="text-gray-400">{% translate "GPUs:" %}</span>
         <span class="font-medium">{{ snapshot.gpu_count|default:0 }}</span>
     </div>
     <div class="flex items-center gap-2">
-        <span class="text-gray-400">Disks:</span>
+        <span class="text-gray-400">{% translate "Disks:" %}</span>
         <span class="font-medium">{{ snapshot.storage_count|default:0 }}</span>
     </div>
 </div>
 {% endif %}
 <!-- ═══════════════════════════════════════════════════════════════ -->
-<!-- Software / OS -->
+<!-- {% translate "Software" %} / OS -->
 <!-- ═══════════════════════════════════════════════════════════════ -->
 {% if snapshot.software_json %}
 <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-4">
-    <h3 class="text-gray-300 text-sm font-medium mb-2">Software</h3>
+    <h3 class="text-gray-300 text-sm font-medium mb-2">{% translate "Software" %}</h3>
     <div class="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
-        <div class="text-gray-500">Hostname:</div>
+        <div class="text-gray-500">{% translate "Hostname:" %}</div>
         <div class="text-gray-200">{{ snapshot.software_json.hostname|default:"—" }}</div>
-        <div class="text-gray-500">OS:</div>
+        <div class="text-gray-500">{% translate "OS:" %}</div>
         <div class="text-gray-200 truncate" title="{{ snapshot.software_json.os_distro }}">{{ snapshot.software_json.os_distro|default:"—" }}</div>
-        <div class="text-gray-500">Kernel:</div>
+        <div class="text-gray-500">{% translate "Kernel:" %}</div>
         <div class="text-gray-200">{{ snapshot.software_json.kernel|default:"—" }}</div>
         {% if snapshot.software_json.uptime_s %}
-        <div class="text-gray-500">Uptime:</div>
+        <div class="text-gray-500">{% translate "Uptime:" %}</div>
         <div class="text-gray-200">{{ snapshot.software_json.uptime_s|time_since }}</div>
         {% endif %}
         {% if snapshot.software_json.nvidia_driver %}
-        <div class="text-gray-500">NVIDIA Driver:</div>
+        <div class="text-gray-500">{% translate "NVIDIA Driver:" %}</div>
         <div class="text-gray-200">{{ snapshot.software_json.nvidia_driver }}</div>
         {% endif %}
         {% if snapshot.software_json.docker_version %}
-        <div class="text-gray-500">Docker:</div>
+        <div class="text-gray-500">{% translate "Docker:" %}</div>
         <div class="text-gray-200">{{ snapshot.software_json.docker_version }}</div>
         {% endif %}
         {% if snapshot.agent_version %}
-        <div class="text-gray-500">Agent:</div>
+        <div class="text-gray-500">{% translate "Agent:" %}</div>
         <div class="text-gray-200">{{ snapshot.agent_version }}</div>
         {% endif %}
     </div>
@@ -88,23 +88,23 @@ on the page. This keeps the bar from being noise.
 <!-- ════════════════════════════════════════════════════════════════ -->
 <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-4">
     <h3 class="text-gray-300 text-sm font-medium mb-2">
-        CPU
+        {% translate "CPU" %}
         {% if is_data_stale %}
-        <span class="text-xs text-yellow-400 ml-1">(stale)</span>
+        <span class="text-xs text-yellow-400 ml-1">{% translate "(stale)" %}</span>
         {% endif %}
     </h3>
     {% if snapshot.cpu_model %}
     <div class="text-lg font-bold text-white mb-1">
-        {{ snapshot.cpu_model|default:"Unknown" }}
+        {{ snapshot.cpu_model|default:t_unknown }}
     </div>
     <div class="text-sm text-gray-300 mb-2">
-        {{ snapshot.cpu_physical_cores|default:"?" }} cores / {{ snapshot.cpu_logical_cores|default:"?" }} threads
+        {{ snapshot.cpu_physical_cores|default:"?" }} {% translate "cores" %} / {{ snapshot.cpu_logical_cores|default:"?" }} {% translate "threads" %}
     </div>
 
     <!-- Temp / Freq / Load (moved here for readability) -->
     <div class="flex items-center gap-4 text-xs text-gray-500 mb-3">
         <span>
-            Temp:
+            {% translate "Temp:" %}
             {% if snapshot.cpu_temp_c != None %}
                 <span class="{{ snapshot.cpu_temp_c|tier_text:cpu_temp_t }}">
                     {{ snapshot.cpu_temp_c|floatformat:1 }}°C
@@ -113,7 +113,7 @@ on the page. This keeps the bar from being noise.
         </span>
         {% if snapshot.cpu_freq_current_mhz != None %}
         <span>
-            Freq:
+            {% translate "Freq:" %}
             <span class="text-cyan-400">
                 {{ snapshot.cpu_freq_current_mhz|floatformat:0 }} MHz
             </span>
@@ -126,7 +126,7 @@ on the page. This keeps the bar from being noise.
         {% endif %}
         {% if snapshot.cpu_load_avg_json %}
         <span>
-            Load:
+            {% translate "Load:" %}
             {% for val in snapshot.cpu_load_avg_json %}
                 <span class="text-gray-300">{{ val|floatformat:2 }}</span>{% if not forloop.last %} / {% endif %}
             {% endfor %}
@@ -153,13 +153,13 @@ on the page. This keeps the bar from being noise.
     {% if snapshot.cpu_utilization_per_core_json %}
     <details class="mb-2 group" open>
         <summary class="cursor-pointer text-xs text-gray-400 hover:text-gray-200 flex items-center gap-1">
-            <span>Per-Core Utilization ({{ snapshot.cpu_logical_cores }} logical cores)</span>
+            <span>{% blocktranslate with count=snapshot.cpu_logical_cores %}Per-Core Utilization ({{ count }} logical cores){% endblocktranslate %}</span>
             <svg class="w-4 h-4 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
         </summary>
         <div class="mt-2 space-y-1">
             {% for core_val in snapshot.cpu_utilization_per_core_json %}
             <div class="flex items-center gap-2 text-xs whitespace-nowrap">
-                <span class="font-mono text-gray-400 w-14 text-right">Core {{ forloop.counter0 }}:</span>
+                <span class="font-mono text-gray-400 w-14 text-right">{% blocktranslate with core=forloop.counter0 %}Core {{ core }}:{% endblocktranslate %}</span>
                 <div class="flex-1 bg-gray-700 rounded-full h-1.5 overflow-hidden">
                     <div class="h-full rounded-full transition-all duration-200 ease-out {{ core_val|tier_fill:cpu_util_t|default:"bg-gray-400" }}"
                          style="width: {% if core_val != None %}{{ core_val }}{% else %}0{% endif %}%"></div>
@@ -177,13 +177,13 @@ on the page. This keeps the bar from being noise.
     {% if snapshot.cpu_temp_per_core_json %}
     <details class="mb-2 group" open>
         <summary class="cursor-pointer text-xs text-gray-400 hover:text-gray-200 flex items-center gap-1">
-            <span>Per-Core Temperature ({{ snapshot.cpu_logical_cores }} logical cores)</span>
+            <span>{% blocktranslate with count=snapshot.cpu_logical_cores %}Per-Core Temperature ({{ count }} logical cores){% endblocktranslate %}</span>
             <svg class="w-4 h-4 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
         </summary>
         <div class="mt-2 space-y-1">
             {% for core_temp in snapshot.cpu_temp_per_core_json %}
             <div class="flex items-center gap-2 text-xs whitespace-nowrap">
-                <span class="font-mono text-gray-400 w-14 text-right">Core {{ forloop.counter0 }}:</span>
+                <span class="font-mono text-gray-400 w-14 text-right">{% blocktranslate with core=forloop.counter0 %}Core {{ core }}:{% endblocktranslate %}</span>
                 <div class="flex-1 bg-gray-700 rounded-full h-1.5 overflow-hidden">
                     <div class="h-full rounded-full transition-all duration-200 ease-out {{ core_temp|tier_fill:cpu_temp_t|default:'bg-gray-400' }}"
                          style="width: {% if core_temp != None %}{{ core_temp|cpu_temp_bar_width }}{% else %}0{% endif %}%"></div>
@@ -201,13 +201,13 @@ on the page. This keeps the bar from being noise.
     {% if snapshot.cpu_freq_per_core_json %}
     <details class="mb-2 group" open>
         <summary class="cursor-pointer text-xs text-gray-400 hover:text-gray-200 flex items-center gap-1">
-            <span>Per-Core Frequency ({{ snapshot.cpu_logical_cores }} logical cores)</span>
+            <span>{% blocktranslate with count=snapshot.cpu_logical_cores %}Per-Core Frequency ({{ count }} logical cores){% endblocktranslate %}</span>
             <svg class="w-4 h-4 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
         </summary>
         <div class="mt-2 space-y-1">
             {% for freq_obj in snapshot.cpu_freq_per_core_json %}
             <div class="flex items-center gap-2 text-xs whitespace-nowrap">
-                <span class="font-mono text-gray-400 w-14 text-right">Core {{ forloop.counter0 }}:</span>
+                <span class="font-mono text-gray-400 w-14 text-right">{% blocktranslate with core=forloop.counter0 %}Core {{ core }}:{% endblocktranslate %}</span>
                 {% if freq_obj %}
                     {% if freq_obj.current_mhz %}
                         <!-- Old format: object with current_mhz, min_mhz, max_mhz -->
@@ -239,12 +239,12 @@ on the page. This keeps the bar from being noise.
 
     {% elif snapshot %}
     <div class="text-sm text-gray-300 mb-2">
-        Utilization: {% if snapshot.cpu_utilization_pct != None %}
+        {% translate "Utilization:" %} {% if snapshot.cpu_utilization_pct != None %}
         <span class="{{ snapshot.cpu_utilization_pct|tier_text:cpu_util_t }}">{{ snapshot.cpu_utilization_pct|floatformat:1 }}%</span>
         {% else %}—{% endif %}
     </div>
     {% else %}
-    <div class="text-gray-500">No data</div>
+    <div class="text-gray-500">{% translate "No data" %}</div>
     {% endif %}
 </div>
 
@@ -253,9 +253,9 @@ on the page. This keeps the bar from being noise.
 <!-- ════════════════════════════════════════════════════════════════ -->
 <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-4">
     <h3 class="text-gray-300 text-sm font-medium mb-2">
-        Power Consumption
+        {% translate "Power Consumption" %}
         {% if is_data_stale %}
-        <span class="text-xs text-yellow-400 ml-1">(stale)</span>
+        <span class="text-xs text-yellow-400 ml-1">{% translate "(stale)" %}</span>
         {% endif %}
     </h3>
     {% if snapshot.power_total_w != None %}
@@ -264,35 +264,35 @@ on the page. This keeps the bar from being noise.
     </div>
     <div class="grid grid-cols-3 gap-2 text-xs mb-2">
         <div class="bg-gray-700/50 rounded p-2 text-center">
-            <div class="text-gray-500">GPU</div>
+            <div class="text-gray-500">{% translate "GPU" %}</div>
             <div class="text-white font-medium">{{ snapshot.power_gpu_w|floatformat:0|default:"—" }}W</div>
         </div>
         <div class="bg-gray-700/50 rounded p-2 text-center">
-            <div class="text-gray-500">CPU</div>
+            <div class="text-gray-500">{% translate "CPU" %}</div>
             <div class="text-white font-medium">{{ snapshot.power_cpu_w|floatformat:0|default:"—" }}W</div>
         </div>
         <div class="bg-gray-700/50 rounded p-2 text-center">
-            <div class="text-gray-500">Other</div>
+            <div class="text-gray-500">{% translate "Other" %}</div>
             <div class="text-white font-medium">{{ snapshot.power_other_w|floatformat:0|default:"—" }}W</div>
-            <div class="text-[10px] text-gray-500">est.</div>
+            <div class="text-[10px] text-gray-500">{% translate "est." %}</div>
         </div>
     </div>
     {% if user.electricity_rate_kwh %}
     <div class="pt-2 border-t border-gray-700/50">
         <div class="flex items-center justify-between text-xs mb-1">
-            <span class="text-gray-500">Cost:</span>
+            <span class="text-gray-500">{% translate "Cost:" %}</span>
             <span class="text-green-400 font-medium">${{ snapshot.power_total_w|multiply:user.electricity_rate_kwh|divide:1000|floatformat:4 }}/hr</span>
         </div>
         <div class="flex items-center justify-between text-xs text-gray-500">
-            <span>Est. daily:</span>
+            <span>{% translate "Est. daily:" %}</span>
             <span>${{ snapshot.power_total_w|multiply:user.electricity_rate_kwh|divide:1000|multiply:24|floatformat:2 }}</span>
         </div>
     </div>
     {% endif %}
     {% elif snapshot %}
-    <div class="text-sm text-gray-300">No power data</div>
+    <div class="text-sm text-gray-300">{% translate "No power data" %}</div>
     {% else %}
-    <div class="text-gray-500">No data</div>
+    <div class="text-gray-500">{% translate "No data" %}</div>
     {% endif %}
 </div>
 
@@ -300,9 +300,9 @@ on the page. This keeps the bar from being noise.
 <!-- Memory -->
 <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-4">
     <h3 class="text-gray-300 text-sm font-medium mb-2">
-        Memory
+        {% translate "Memory" %}
         {% if is_data_stale %}
-        <span class="text-xs text-yellow-400 ml-1">(stale)</span>
+        <span class="text-xs text-yellow-400 ml-1">{% translate "(stale)" %}</span>
         {% endif %}
     </h3>
     {% if snapshot.mem_total_bytes %}
@@ -318,18 +318,18 @@ on the page. This keeps the bar from being noise.
         <span class="text-sm font-mono text-gray-200 w-14 text-right">{{ mem_pct }}%</span>
     </div>
     <div class="grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-gray-300">
-        <span>Used: <span class="text-gray-200">{{ snapshot.mem_used_bytes|filesizeformat }}</span></span>
-        <span>Total: <span class="text-gray-200">{{ snapshot.mem_total_bytes|filesizeformat }}</span></span>
+        <span>{% translate "Used:" %} <span class="text-gray-200">{{ snapshot.mem_used_bytes|filesizeformat }}</span></span>
+        <span>{% translate "Total:" %} <span class="text-gray-200">{{ snapshot.mem_total_bytes|filesizeformat }}</span></span>
         {% if snapshot.mem_free_bytes %}
-        <span>Free: <span class="text-gray-200">{{ snapshot.mem_free_bytes|filesizeformat }}</span></span>
+        <span>{% translate "Free:" %} <span class="text-gray-200">{{ snapshot.mem_free_bytes|filesizeformat }}</span></span>
         {% endif %}
         {% if snapshot.mem_cached_bytes %}
-        <span>Cached: <span class="text-gray-200">{{ snapshot.mem_cached_bytes|filesizeformat }}</span></span>
+        <span>{% translate "Cached:" %} <span class="text-gray-200">{{ snapshot.mem_cached_bytes|filesizeformat }}</span></span>
         {% endif %}
     </div>
     {% if snapshot.swap_total_bytes %}
     <div class="mt-1 pt-1 border-t border-gray-700/50 text-xs text-gray-500">
-        Swap:
+        {% translate "Swap:" %}
         <span class="text-gray-300">{{ snapshot.swap_used_bytes|filesizeformat }}</span> /
         <span class="text-gray-300">{{ snapshot.swap_total_bytes|filesizeformat }}</span>
         {% widthratio snapshot.swap_used_bytes snapshot.swap_total_bytes 100 as swap_pct %}
@@ -337,23 +337,23 @@ on the page. This keeps the bar from being noise.
     </div>
     {% endif %}
     {% else %}
-    <div class="text-gray-500">No data</div>
+    <div class="text-gray-500">{% translate "No data" %}</div>
     {% endif %}
 </div>
 
 <!-- ════════════════════════════════════════════════════════════════ -->
-<!-- Motherboard -->
+<!-- {% translate "Motherboard" %} -->
 <!-- ═══════════════════════════════════════════════════════════════ -->
 {% if snapshot.motherboard_json %}
 <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-4">
-    <h3 class="text-gray-300 text-sm font-medium mb-2">Motherboard</h3>
+    <h3 class="text-gray-300 text-sm font-medium mb-2">{% translate "Motherboard" %}</h3>
     <div class="text-sm text-gray-200">
         {{ snapshot.motherboard_json.manufacturer|default:"—" }}
     </div>
     <div class="text-sm text-gray-300">
         {{ snapshot.motherboard_json.model|default:"—" }}
         {% if snapshot.motherboard_json.bios_version %}
-        <span class="text-gray-600"> · BIOS: {{ snapshot.motherboard_json.bios_version }}</span>
+        <span class="text-gray-600"> · {% translate "BIOS:" %} {{ snapshot.motherboard_json.bios_version }}</span>
         {% endif %}
     </div>
 </div>
@@ -364,9 +364,9 @@ on the page. This keeps the bar from being noise.
 <!-- ════════════════════════════════════════════════════════════════ -->
 <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-4">
     <h3 class="text-gray-300 text-sm font-medium mb-2">
-        Storage ({{ storage_metrics|length }})
+        {% blocktranslate with count=storage_metrics|length %}Storage ({{ count }}){% endblocktranslate %}
         {% if is_data_stale %}
-        <span class="text-xs text-yellow-400 ml-1">(stale)</span>
+        <span class="text-xs text-yellow-400 ml-1">{% translate "(stale)" %}</span>
         {% endif %}
     </h3>
     {% if storage_metrics %}
@@ -380,13 +380,13 @@ on the page. This keeps the bar from being noise.
 {% if disk.model or disk.vendor or disk.serial or disk.wwn %}
             <div class="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-gray-500 mb-1">
                 {% if disk.model_label %}
-                <span>Model: <span class="text-gray-300">{{ disk.model_label }}</span></span>
+                <span>{% translate "Model:" %} <span class="text-gray-300">{{ disk.model_label }}</span></span>
                 {% endif %}
                 {% if disk.serial %}
-                <span>Serial: <span class="text-gray-300 font-mono">{{ disk.serial }}</span></span>
+                <span>{% translate "Serial:" %} <span class="text-gray-300 font-mono">{{ disk.serial }}</span></span>
                 {% endif %}
                 {% if disk.wwn %}
-                <span>WWN: <span class="text-gray-300 font-mono">{{ disk.wwn }}</span></span>
+                <span>{% translate "WWN:" %} <span class="text-gray-300 font-mono">{{ disk.wwn }}</span></span>
                 {% endif %}
             </div>
 {% endif %}
@@ -404,21 +404,21 @@ on the page. This keeps the bar from being noise.
             </div>
             <div class="flex items-center gap-4 text-xs text-gray-500">
                 {% if disk.capacity_bytes %}
-                <span>Capacity: {{ disk.capacity_bytes|filesizeformat }}</span>
+                <span>{% translate "Capacity:" %} {{ disk.capacity_bytes|filesizeformat }}</span>
                 {% with used_bytes=disk.capacity_bytes|default:0|multiply:disk.usage_pct|default:0|divide:100 %}
-                <span>Used: {{ used_bytes|filesizeformat }}</span>
+                <span>{% translate "Used:" %} {{ used_bytes|filesizeformat }}</span>
                 {% endwith %}
                 {% with used_for_subtract=disk.capacity_bytes|default:0|multiply:disk.usage_pct|default:0|divide:100 %}
                 {% with free_bytes=disk.capacity_bytes|default:0|subtract:used_for_subtract %}
-                <span>Free: {{ free_bytes|filesizeformat }}</span>
+                <span>{% translate "Free:" %} {{ free_bytes|filesizeformat }}</span>
                 {% endwith %}
                 {% endwith %}
                 {% endif %}
                 {% if disk.temp_c != None %}
-                <span>Temp: {{ disk.temp_c|floatformat:1 }}°C</span>
+                <span>{% translate "Temp:" %} {{ disk.temp_c|floatformat:1 }}°C</span>
                 {% endif %}
                 {% if disk.smart_health %}
-                <span>SMART: <span class="{% if disk.smart_health == 'OK' %}text-green-400{% elif disk.smart_health == 'FAILING' %}text-red-400{% else %}text-gray-300{% endif %}">{{ disk.smart_health }}</span></span>
+                <span>{% translate "SMART:" %} <span class="{% if disk.smart_health == 'OK' %}text-green-400{% elif disk.smart_health == 'FAILING' %}text-red-400{% else %}text-gray-300{% endif %}">{{ disk.smart_health }}</span></span>
                 {% endif %}
             </div>
             {# Disk I/O metrics row: total (cumulative) and delta (since last update) #}
@@ -427,26 +427,26 @@ on the page. This keeps the bar from being noise.
                 {# Cumulative totals since boot #}
                 {% if disk.read_bytes_total != None or disk.write_bytes_total != None %}
                 <span class="text-gray-500">
-                    Total: Read <span class="text-gray-200">{{ disk.read_bytes_total|format_bytes_total }}</span>
-                    · Write <span class="text-gray-200">{{ disk.write_bytes_total|format_bytes_total }}</span>
+                    {% translate "Total:" %} {% translate "Read" %} <span class="text-gray-200">{{ disk.read_bytes_total|format_bytes_total }}</span>
+                    · {% translate "Write" %} <span class="text-gray-200">{{ disk.write_bytes_total|format_bytes_total }}</span>
                 </span>
                 {% endif %}
                 {# Deltas since last update + IOPS + utilization #}
                 <div class="flex items-center gap-3">
                     {% if disk.read_bytes_delta != None or disk.write_bytes_delta != None %}
                     <span class="text-gray-300">
-                        Since last update — Read: <span class="text-gray-200">{{ disk.read_bytes_delta|format_throughput_mb }} MB</span>
-                        · Write: <span class="text-gray-200">{{ disk.write_bytes_delta|format_throughput_mb }} MB</span>
+                        {% translate "Since last update" %} — {% translate "Read:" %} <span class="text-gray-200">{{ disk.read_bytes_delta|format_throughput_mb }} MB</span>
+                        · {% translate "Write:" %} <span class="text-gray-200">{{ disk.write_bytes_delta|format_throughput_mb }} MB</span>
                     </span>
                     {% endif %}
                     {% if disk.read_iops_delta != None or disk.write_iops_delta != None %}
                     <span class="text-gray-300">
-                        IOPS: <span class="text-gray-200">{{ disk.read_iops_delta|format_iops }} / {{ disk.write_iops_delta|format_iops }}</span>
+                        {% translate "IOPS:" %} <span class="text-gray-200">{{ disk.read_iops_delta|format_iops }} / {{ disk.write_iops_delta|format_iops }}</span>
                     </span>
                     {% endif %}
                     {% if disk.utilization_pct != None %}
                     <span class="text-gray-300">
-                        Util:
+                        {% translate "Util:" %}
                         <span class="{{ disk.utilization_pct|tier_text:disk_util_t }}">
                             {{ disk.utilization_pct|floatformat:1 }}%
                         </span>
@@ -458,7 +458,7 @@ on the page. This keeps the bar from being noise.
         </div>
         {% endfor %}
     {% else %}
-    <div class="text-gray-500">No data</div>
+    <div class="text-gray-500">{% translate "No data" %}</div>
     {% endif %}
 </div>
 
@@ -467,9 +467,9 @@ on the page. This keeps the bar from being noise.
 <!-- ════════════════════════════════════════════════════════════════ -->
 <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-4">
     <h3 class="text-gray-300 text-sm font-medium mb-2">
-        GPU ({{ gpu_metrics|length }})
+        {% blocktranslate with count=gpu_metrics|length %}GPU ({{ count }}){% endblocktranslate %}
         {% if is_data_stale %}
-        <span class="text-xs text-yellow-400 ml-1">(stale)</span>
+        <span class="text-xs text-yellow-400 ml-1">{% translate "(stale)" %}</span>
         {% endif %}
     </h3>
     {% if gpu_metrics %}
@@ -478,7 +478,7 @@ on the page. This keeps the bar from being noise.
             <div class="flex items-center justify-between mb-1">
                 <span class="text-sm font-medium text-gray-200">
                     <span class="text-gray-500">GPU{{ gpu.gpu_index }}</span> 
-                    {{ gpu.model|default:"Unknown GPU" }}
+                    {{ gpu.model|default:t_unknown_gpu }}
                 </span>
                 {% if gpu.gpu_uuid %}
                 <span class="text-[10px] text-gray-500 font-mono break-all" title="{{ gpu.gpu_uuid }}">{{ gpu.gpu_uuid }}</span>
@@ -487,60 +487,60 @@ on the page. This keeps the bar from being noise.
             {# AIB Board Part Number (e.g., ASUS Astral, MSI Suprim) + Subvendor #}
             {% if gpu.gpu_board_part_number %}
             <div class="text-xs text-gray-500 mb-1">
-                Board: <span class="text-gray-300 font-mono">{{ gpu.gpu_board_part_number }}</span>
+                {% translate "Board:" %} <span class="text-gray-300 font-mono">{{ gpu.gpu_board_part_number }}</span>
             </div>
             {% endif %}
             {% if gpu.gpu_subvendor %}
             <div class="text-xs text-gray-500 mb-1">
-                Subvendor: <span class="text-gray-300 font-mono">{{ gpu.gpu_subvendor }}</span>
+                {% translate "Subvendor:" %} <span class="text-gray-300 font-mono">{{ gpu.gpu_subvendor }}</span>
             </div>
             {% endif %}
              {# Phase 2 static GPU identifiers #}
              {% if gpu.gpu_vbios %}
              <div class="text-xs text-gray-500 mb-1">
-                 VBIOS: <span class="text-gray-300 font-mono">{{ gpu.gpu_vbios }}</span>
+                 {% translate "VBIOS:" %} <span class="text-gray-300 font-mono">{{ gpu.gpu_vbios }}</span>
              </div>
              {% endif %}
              {% if gpu.pci_bus_id %}
              <div class="text-xs text-gray-500 mb-1">
-                 PCI Bus: <span class="text-gray-300 font-mono">{{ gpu.pci_bus_id }}</span>
+                 {% translate "PCI Bus:" %} <span class="text-gray-300 font-mono">{{ gpu.pci_bus_id }}</span>
              </div>
              {% endif %}
              {% if gpu.gpu_architecture %}
              <div class="text-xs text-gray-500 mb-1">
-                 Arch: <span class="text-gray-300 font-mono">{{ gpu.gpu_architecture }}</span>
+                 {% translate "Arch:" %} <span class="text-gray-300 font-mono">{{ gpu.gpu_architecture }}</span>
              </div>
              {% endif %}
              {% if gpu.gpu_bus_type %}
              <div class="text-xs text-gray-500 mb-1">
-                 Bus: <span class="text-gray-300 font-mono">{{ gpu.gpu_bus_type }}</span>
+                 {% translate "Bus:" %} <span class="text-gray-300 font-mono">{{ gpu.gpu_bus_type }}</span>
              </div>
              {% endif %}
              {% if gpu.gpu_board_id and gpu.gpu_board_id != 0 %}
              <div class="text-xs text-gray-500 mb-1">
-                 Board ID: <span class="text-gray-300 font-mono">{{ gpu.gpu_board_id }}</span>
+                 {% translate "Board ID:" %} <span class="text-gray-300 font-mono">{{ gpu.gpu_board_id }}</span>
              </div>
              {% endif %}
              {% if gpu.gpu_serial %}
              <div class="text-xs text-gray-500 mb-1">
-                 Serial: <span class="text-gray-300 font-mono">{{ gpu.gpu_serial }}</span>
+                 {% translate "Serial:" %} <span class="text-gray-300 font-mono">{{ gpu.gpu_serial }}</span>
              </div>
              {% endif %}
              {% if gpu.gpu_pci_subsystem %}
              <div class="text-xs text-gray-500 mb-1">
-                 PCI Subsystem: <span class="text-gray-300 font-mono">{{ gpu.gpu_pci_subsystem }}</span>
+                 {% translate "PCI Subsystem:" %} <span class="text-gray-300 font-mono">{{ gpu.gpu_pci_subsystem }}</span>
              </div>
              {% endif %}
              {% if gpu.gpu_inforom %}
                          <div class="text-xs text-gray-500 mb-1">
-                             INFOROM: <span class="text-gray-300 font-mono">{{ gpu.gpu_inforom }}</span>
+                             {% translate "INFOROM:" %} <span class="text-gray-300 font-mono">{{ gpu.gpu_inforom }}</span>
                          </div>
                          {% endif %}
                          {% if gpu.gpu_thermal_thresholds %}
                          <div class="text-xs text-gray-500 mb-1">
-                             Thermal: <span class="text-gray-300 font-mono">
+                             {% translate "Thermal:" %} <span class="text-gray-300 font-mono">
                                  {% with t=gpu.gpu_thermal_thresholds %}
-                                 shutdown={{ t.shutdown_c|default:"?" }}°C slowdown={{ t.slowdown_c|default:"?" }}°C mem_max={{ t.mem_max_c|default:"?" }}°C
+                                 {% translate "shutdown" %}={{ t.shutdown_c|default:"?" }}°C {% translate "slowdown" %}={{ t.slowdown_c|default:"?" }}°C {% translate "mem_max" %}={{ t.mem_max_c|default:"?" }}°C
                                  {% endwith %}
                              </span>
                          </div>
@@ -548,36 +548,36 @@ on the page. This keeps the bar from being noise.
 
                          {% if gpu.gpu_max_clocks %}
                          <div class="text-xs text-gray-500 mb-1">
-                             Max clocks: <span class="text-gray-300 font-mono">
-                                 Gfx={{ gpu.gpu_max_clocks.graphics_mhz|default:"?" }}
-                                 Mem={{ gpu.gpu_max_clocks.mem_mhz|default:"?" }}
-                                 SM={{ gpu.gpu_max_clocks.sm_mhz|default:"?" }} MHz
+                             {% translate "Max clocks:" %} <span class="text-gray-300 font-mono">
+                                 {% translate "Gfx" %}={{ gpu.gpu_max_clocks.graphics_mhz|default:"?" }}
+                                 {% translate "Mem" %}={{ gpu.gpu_max_clocks.mem_mhz|default:"?" }}
+                                 {% translate "SM" %}={{ gpu.gpu_max_clocks.sm_mhz|default:"?" }} MHz
                              </span>
                          </div>
                          {% endif %}
 
                          {% if gpu.gpu_pstates_util %}
                          <div class="text-xs text-gray-500 mb-1">
-                             P-states: <span class="text-gray-300 font-mono"
+                             {% translate "P-states:" %} <span class="text-gray-300 font-mono"
                                  title="{{ gpu.gpu_pstates_util.util }}">{{ gpu.gpu_pstates_util.flags }}</span>
                          </div>
                          {% endif %}
 
                          {% if gpu.gpu_mig_mode == 1 %}
                          <div class="text-xs text-gray-500 mb-1">
-                             MIG: <span class="text-yellow-300 font-mono">ENABLED</span>
+                             {% translate "MIG:" %} <span class="text-yellow-300 font-mono">{% translate "ENABLED" %}</span>
                          </div>
                          {% endif %}
 
                          {% if gpu.gpu_bar1_mb %}
                          <div class="text-xs text-gray-500 mb-1">
-                             BAR1: <span class="text-gray-300 font-mono">
+                             {% translate "BAR1:" %} <span class="text-gray-300 font-mono">
                                  {{ gpu.gpu_bar1_mb.used_mb }}/{{ gpu.gpu_bar1_mb.total_mb }} MB
                              </span>
                          </div>
                          {% endif %}
                         <div class="flex items-center gap-3 mb-1">
-                <span class="text-xs text-gray-500 w-16 text-right">Core</span>
+                <span class="text-xs text-gray-500 w-16 text-right">{% translate "Core" %}</span>
                 <div class="flex-1">
                     <div class="w-full bg-gray-700 rounded-full h-2 overflow-hidden">
                         <div class="h-full rounded-full transition-all duration-200 ease-out {{ gpu.gpu_util_pct|tier_fill:cpu_util_t|default:"bg-gray-400" }}"
@@ -590,7 +590,7 @@ on the page. This keeps the bar from being noise.
                 </span>
             </div>
             <div class="flex items-center gap-3 mb-1">
-                <span class="text-xs text-gray-500 w-16 text-right">Mem</span>
+                <span class="text-xs text-gray-500 w-16 text-right">{% translate "Mem" %}</span>
                 <div class="flex-1">
                                 <div class="w-full bg-gray-700 rounded-full h-2 overflow-hidden">
                                     <div class="h-full rounded-full transition-all duration-200 ease-out {{ gpu.mem_controller_util_pct|tier_fill:cpu_util_t|default:"bg-gray-400" }}"
@@ -604,7 +604,7 @@ on the page. This keeps the bar from being noise.
                         </div>
             <div class="flex items-center gap-8 text-xs text-gray-500 mb-1">
                 <span>
-                    Temp:
+                    {% translate "Temp:" %}
                     {% if gpu.gpu_temp_c != None %}
                         <span class="{{ gpu.gpu_temp_c|tier_text:gpu_temp_t }}">
                             {{ gpu.gpu_temp_c|floatformat:1 }}°C
@@ -612,13 +612,13 @@ on the page. This keeps the bar from being noise.
                     {% else %}—{% endif %}
                 </span>
                 {% if gpu.fan_speed_pct != None %}
-                <span>Fan: {{ gpu.fan_speed_pct|floatformat:0 }}%</span>
+                <span>{% translate "Fan:" %} {{ gpu.fan_speed_pct|floatformat:0 }}%</span>
                 {% endif %}
                 {% if gpu.gpu_core_clock_mhz != None %}
-                <span>Core: {{ gpu.gpu_core_clock_mhz }} MHz</span>
+                <span>{% translate "Core:" %} {{ gpu.gpu_core_clock_mhz }} MHz</span>
                 {% endif %}
                 {% if gpu.gpu_mem_clock_mhz != None %}
-                <span>Mem: {{ gpu.gpu_mem_clock_mhz }} MHz</span>
+                <span>{% translate "Mem:" %} {{ gpu.gpu_mem_clock_mhz }} MHz</span>
                 {% endif %}
             </div>
             {% if gpu.mem_used_mb != None and gpu.mem_total_mb %}
@@ -636,12 +636,12 @@ on the page. This keeps the bar from being noise.
                 </div>
                 {% if gpu.mem_free_mb != None or gpu.power_draw_w != None or gpu.pcie_current_gen != None %}
                 <div class="flex items-center gap-8 text-xs text-gray-500 mb-1">
-                    {% if gpu.mem_free_mb != None %}<span>Free: {{ gpu.mem_free_mb }} MB</span>{% endif %}
+                    {% if gpu.mem_free_mb != None %}<span>{% translate "Free:" %} {{ gpu.mem_free_mb }} MB</span>{% endif %}
                     {% if gpu.power_draw_w != None %}
-                    <span>Power: {{ gpu.power_draw_w|floatformat:1 }}W{% if gpu.power_limit_w %} / {{ gpu.power_limit_w|floatformat:0 }}W{% endif %}</span>
+                    <span>{% translate "Power:" %} {{ gpu.power_draw_w|floatformat:1 }}W{% if gpu.power_limit_w %} / {{ gpu.power_limit_w|floatformat:0 }}W{% endif %}</span>
                     {% endif %}
                     {% if gpu.pcie_current_gen != None and gpu.pcie_current_width != None %}
-                    <span>PCIe: {% if gpu.pcie_current_gen < gpu.pcie_max_gen or gpu.pcie_current_width < gpu.pcie_max_width %}<span class="text-red-400" title="Max: Gen{{ gpu.pcie_max_gen }} x{{ gpu.pcie_max_width }}">Gen{{ gpu.pcie_current_gen }} x{{ gpu.pcie_current_width }} ⚠</span>{% else %}<span class="text-green-400">Gen{{ gpu.pcie_current_gen }} x{{ gpu.pcie_current_width }} ✓</span>{% endif %}</span>
+                    <span>{% translate "PCIe:" %} {% if gpu.pcie_current_gen < gpu.pcie_max_gen or gpu.pcie_current_width < gpu.pcie_max_width %}<span class="text-red-400" title="Max: Gen{{ gpu.pcie_max_gen }} x{{ gpu.pcie_max_width }}">Gen{{ gpu.pcie_current_gen }} x{{ gpu.pcie_current_width }} ⚠</span>{% else %}<span class="text-green-400">Gen{{ gpu.pcie_current_gen }} x{{ gpu.pcie_current_width }} ✓</span>{% endif %}</span>
                     {% endif %}
                 </div>
                 {% endif %}
@@ -649,7 +649,7 @@ on the page. This keeps the bar from being noise.
         </div>
         {% endfor %}
     {% else %}
-    <div class="text-gray-500">No GPU</div>
+    <div class="text-gray-500">{% translate "No GPU" %}</div>
     {% endif %}
 </div>
 
@@ -659,9 +659,9 @@ on the page. This keeps the bar from being noise.
 {% if gpu_processes %}
 <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-4">
     <h3 class="text-gray-300 text-sm font-medium mb-2">
-        GPU Processes ({{ gpu_processes|length }})
+        {% blocktranslate with count=gpu_processes|length %}GPU Processes ({{ count }}){% endblocktranslate %}
         {% if is_data_stale %}
-        <span class="text-xs text-yellow-400 ml-1">(stale)</span>
+        <span class="text-xs text-yellow-400 ml-1">{% translate "(stale)" %}</span>
         {% endif %}
     </h3>
     <div class="space-y-1">
@@ -696,23 +696,23 @@ on the page. This keeps the bar from being noise.
 {% if top_cpu_processes or top_mem_processes %}
 <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-4">
     <h3 class="text-gray-300 text-sm font-medium mb-2">
-        Top Processes{% if process_count %} ({{ process_count }} total){% endif %}
+        {% if process_count %}{% blocktranslate with total=process_count %}Top Processes ({{ total }} total){% endblocktranslate %}{% else %}{% translate "Top Processes" %}{% endif %}
         {% if is_data_stale %}
-        <span class="text-xs text-yellow-400 ml-1">(stale)</span>
+        <span class="text-xs text-yellow-400 ml-1">{% translate "(stale)" %}</span>
         {% endif %}
     </h3>
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {% if top_cpu_processes %}
         <div>
-            <h4 class="text-xs text-gray-500 font-medium mb-1">By CPU</h4>
+            <h4 class="text-xs text-gray-500 font-medium mb-1">{% translate "By CPU" %}</h4>
             <table class="w-full text-xs">
                 <thead class="text-gray-500 border-b border-gray-700">
                     <tr>
-                        <th class="text-left pb-1 pr-3 font-medium">PID</th>
-                        <th class="text-left pb-1 pr-3 font-medium">Process</th>
-                        <th class="text-right pb-1 pr-3 font-medium">CPU%</th>
-                        <th class="text-right pb-1 pr-3 font-medium">Mem%</th>
-                        <th class="text-left pb-1 font-medium">User</th>
+                        <th class="text-left pb-1 pr-3 font-medium">{% translate "PID" %}</th>
+                        <th class="text-left pb-1 pr-3 font-medium">{% translate "Process" %}</th>
+                        <th class="text-right pb-1 pr-3 font-medium">{% translate "CPU%" %}</th>
+                        <th class="text-right pb-1 pr-3 font-medium">{% translate "Mem%" %}</th>
+                        <th class="text-left pb-1 font-medium">{% translate "User" %}</th>
                     </tr>
                 </thead>
                 <tbody class="text-gray-300">
@@ -731,15 +731,15 @@ on the page. This keeps the bar from being noise.
         {% endif %}
         {% if top_mem_processes %}
         <div>
-            <h4 class="text-xs text-gray-500 font-medium mb-1">By Memory</h4>
+            <h4 class="text-xs text-gray-500 font-medium mb-1">{% translate "By Memory" %}</h4>
             <table class="w-full text-xs">
                 <thead class="text-gray-500 border-b border-gray-700">
                     <tr>
-                        <th class="text-left pb-1 pr-3 font-medium">PID</th>
-                        <th class="text-left pb-1 pr-3 font-medium">Process</th>
-                        <th class="text-right pb-1 pr-3 font-medium">CPU%</th>
-                        <th class="text-right pb-1 pr-3 font-medium">Mem%</th>
-                        <th class="text-left pb-1 font-medium">User</th>
+                        <th class="text-left pb-1 pr-3 font-medium">{% translate "PID" %}</th>
+                        <th class="text-left pb-1 pr-3 font-medium">{% translate "Process" %}</th>
+                        <th class="text-right pb-1 pr-3 font-medium">{% translate "CPU%" %}</th>
+                        <th class="text-right pb-1 pr-3 font-medium">{% translate "Mem%" %}</th>
+                        <th class="text-left pb-1 font-medium">{% translate "User" %}</th>
                     </tr>
                 </thead>
                 <tbody class="text-gray-300">
@@ -765,15 +765,15 @@ on the page. This keeps the bar from being noise.
 {% if process_details %}
 <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-4">
     <h3 class="text-gray-300 text-sm font-medium mb-2">
-        Process Details
-        {% if is_data_stale %}<span class="text-xs text-yellow-400 ml-1">(stale)</span>{% endif %}
+        {% translate "Process Details" %}
+        {% if is_data_stale %}<span class="text-xs text-yellow-400 ml-1">{% translate "(stale)" %}</span>{% endif %}
     </h3>
     <table class="w-full text-xs">
         <thead class="text-gray-500 border-b border-gray-700">
             <tr>
-                <th class="text-left pb-1 pr-3 font-medium">PID</th>
-                <th class="text-left pb-1 pr-3 font-medium">Name</th>
-                <th class="text-left pb-1 font-medium">Command</th>
+                <th class="text-left pb-1 pr-3 font-medium">{% translate "PID" %}</th>
+                <th class="text-left pb-1 pr-3 font-medium">{% translate "Name" %}</th>
+                <th class="text-left pb-1 font-medium">{% translate "Command" %}</th>
             </tr>
         </thead>
         <tbody class="text-gray-200">
@@ -793,9 +793,9 @@ on the page. This keeps the bar from being noise.
 <!-- ════════════════════════════════════════════════════════════════ -->
 <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-4">
     <h3 class="text-gray-300 text-sm font-medium mb-2">
-        Network ({{ network_metrics|length }})
+        {% blocktranslate with count=network_metrics|length %}Network ({{ count }}){% endblocktranslate %}
         {% if is_data_stale %}
-        <span class="text-xs text-yellow-400 ml-1">(stale)</span>
+        <span class="text-xs text-yellow-400 ml-1">{% translate "(stale)" %}</span>
         {% endif %}
     </h3>
     {% if network_metrics %}
@@ -803,12 +803,12 @@ on the page. This keeps the bar from being noise.
         <table class="w-full text-xs">
             <thead class="text-gray-500 border-b border-gray-700">
                 <tr>
-                    <th class="text-left pb-1 font-medium">Interface</th>
-                    <th class="text-left pb-1 font-medium">IPv4</th>
-                    <th class="text-right pb-1 font-medium">Speed</th>
-                    <th class="text-right pb-1 font-medium">RX</th>
-                    <th class="text-right pb-1 font-medium">TX</th>
-                    <th class="text-right pb-1 font-medium">Errors</th>
+                    <th class="text-left pb-1 font-medium">{% translate "Interface" %}</th>
+                    <th class="text-left pb-1 font-medium">{% translate "IPv4" %}</th>
+                    <th class="text-right pb-1 font-medium">{% translate "Speed" %}</th>
+                    <th class="text-right pb-1 font-medium">{% translate "RX" %}</th>
+                    <th class="text-right pb-1 font-medium">{% translate "TX" %}</th>
+                    <th class="text-right pb-1 font-medium">{% translate "Errors" %}</th>
                 </tr>
             </thead>
             <tbody class="text-gray-300">
@@ -834,7 +834,7 @@ on the page. This keeps the bar from being noise.
         </table>
     </div>
     {% else %}
-    <div class="text-gray-500">No data</div>
+    <div class="text-gray-500">{% translate "No data" %}</div>
     {% endif %}
 </div>
 
@@ -848,12 +848,12 @@ on the page. This keeps the bar from being noise.
         <table class="w-full text-xs">
             <thead>
                 <tr class="text-gray-500 border-b border-gray-700">
-                    <th class="text-left py-1 pr-2">Status</th>
-                    <th class="text-left py-1 pr-2">Name</th>
-                    <th class="text-left py-1 pr-2">Image</th>
-                    <th class="text-left py-1 pr-2">Container ID</th>
-                    <th class="text-left py-1 pr-2">Created</th>
-                    <th class="text-left py-1">Status</th>
+                    <th class="text-left py-1 pr-2">{% translate "Status" %}</th>
+                    <th class="text-left py-1 pr-2">{% translate "Name" %}</th>
+                    <th class="text-left py-1 pr-2">{% translate "Image" %}</th>
+                    <th class="text-left py-1 pr-2">{% translate "Container ID" %}</th>
+                    <th class="text-left py-1 pr-2">{% translate "Created" %}</th>
+                    <th class="text-left py-1">{% translate "Status" %}</th>
                 </tr>
             </thead>
             <tbody>
@@ -871,108 +871,108 @@ on the page. This keeps the bar from being noise.
         </table>
     </div>
     {% else %}
-    <div class="text-gray-500 text-xs">No containers</div>
+    <div class="text-gray-500 text-xs">{% translate "No containers" %}</div>
     {% endif %}
 </div>
 
 <!-- ════════════════════════════════════════════════════════════════ -->
-    <!-- Container Details (manifest + logs for RUNNING containers)      -->
+    <!-- {% translate "Container Details" %} (manifest + logs for RUNNING containers)      -->
     <!-- ════════════════════════════════════════════════════════════════ -->
     {% with running_containers=docker_metrics|filter_running %}
     {% if running_containers %}
     <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-4">
         <h3 class="text-gray-300 text-sm font-medium mb-2">
-            Container Details ({{ running_containers|length }} running)
-            {% if is_data_stale %}<span class="text-xs text-yellow-400 ml-1">(stale)</span>{% endif %}
+            {% translate "Container Details" %} {% blocktranslate with count=running_containers|length %}({{ count }} running){% endblocktranslate %}
+            {% if is_data_stale %}<span class="text-xs text-yellow-400 ml-1">{% translate "(stale)" %}</span>{% endif %}
         </h3>
         <div class="space-y-4">
             {% for c in running_containers %}
             <div class="border border-gray-700 rounded p-3">
                 <!-- Container header -->
                 <div class="flex items-center gap-2 mb-2">
-                    <span class="text-xs px-2 py-0.5 rounded bg-green-900/50 text-green-300">Running</span>
+                    <span class="text-xs px-2 py-0.5 rounded bg-green-900/50 text-green-300">{% translate "Running" %}</span>
                     <span class="text-sm text-gray-200 font-medium">{{ c.name|default:"unnamed" }}</span>
                     <span class="text-xs text-gray-500 font-mono">{{ c.container_id|truncatechars:12 }}</span>
                 </div>
             
                 <!-- Manifest -->
                 <div class="space-y-2 text-xs">
-                    <div class="text-gray-500 font-medium border-b border-gray-700 pb-1">Manifest</div>
+                    <div class="text-gray-500 font-medium border-b border-gray-700 pb-1">{% translate "Manifest" %}</div>
                     
                     {% if c.manifest %}
                     <dl class="space-y-1">
-                        {% if c.manifest.image_tag %}
+                        {% if c.manifestimage_tag %}
                         <div class="flex gap-2">
-                            <dt class="text-gray-500 w-20 flex-shrink-0">Image:</dt>
-                            <dd class="text-gray-200 break-words min-w-0">{{ c.manifest.image_tag }}</dd>
+                            <dt class="text-gray-500 w-20 flex-shrink-0">{% translate "Image:" %}</dt>
+                            <dd class="text-gray-200 break-words min-w-0">{{ c.manifestimage_tag }}</dd>
                         </div>
                         {% endif %}
                         
-                        {% if c.manifest.digest %}
+                        {% if c.manifestdigest %}
                         <div class="flex gap-2">
-                            <dt class="text-gray-500 w-20 flex-shrink-0">Digest:</dt>
-                            <dd class="text-gray-300 font-mono break-words min-w-0" title="{{ c.manifest.digest }}">{{ c.manifest.digest }}</dd>
+                            <dt class="text-gray-500 w-20 flex-shrink-0">{% translate "Digest:" %}</dt>
+                            <dd class="text-gray-300 font-mono break-words min-w-0" title="{{ c.manifestdigest }}">{{ c.manifestdigest }}</dd>
                         </div>
                         {% endif %}
                         
-                        {% if c.manifest.platform %}
+                        {% if c.manifestplatform %}
                         <div class="flex gap-2">
-                            <dt class="text-gray-500 w-20 flex-shrink-0">Platform:</dt>
+                            <dt class="text-gray-500 w-20 flex-shrink-0">{% translate "Platform:" %}</dt>
                             <dd class="text-gray-200 min-w-0 break-words">
-                                {{ c.manifest.platform.architecture }}/{{ c.manifest.platform.os }}
+                                {{ c.manifestplatform.architecture }}/{{ c.manifestplatform.os }}
                             </dd>
                         </div>
                         {% endif %}
                         
-                        {% if c.manifest.state %}
+                        {% if c.manifeststate %}
                         <div class="flex gap-2">
-                            <dt class="text-gray-500 w-20 flex-shrink-0">State:</dt>
+                            <dt class="text-gray-500 w-20 flex-shrink-0">{% translate "State:" %}</dt>
                             <dd class="text-gray-200">
-                                Started {{ c.manifest.state.started_at|default:"?" }}
-                                {% if c.manifest.state.oom_killed %}<span class="text-red-400 ml-1">OOM</span>{% endif %}
-                                {% if c.manifest.state.exit_code != 0 %}<span class="text-yellow-400 ml-1">Exit {{ c.manifest.state.exit_code }}</span>{% endif %}
+                                {% translate "Started" %} {{ c.manifeststate.started_at|default:"?" }}
+                                {% if c.manifeststate.oom_killed %}<span class="text-red-400 ml-1">{% translate "OOM" %}</span>{% endif %}
+                                {% if c.manifeststate.exit_code != 0 %}<span class="text-yellow-400 ml-1">{% translate "Exit" %} {{ c.manifeststate.exit_code }}</span>{% endif %}
                             </dd>
                         </div>
                         {% endif %}
                         
-                        {% if c.manifest.mounts %}
+                        {% if c.manifestmounts %}
                         <div class="flex gap-2">
-                            <dt class="text-gray-500 w-20 flex-shrink-0">Mounts:</dt>
+                            <dt class="text-gray-500 w-20 flex-shrink-0">{% translate "Mounts:" %}</dt>
                             <dd class="text-gray-200 min-w-0">
-                                {% for m in c.manifest.mounts %}
-                                <div class="break-words">{{ m.source }} → {{ m.destination }} ({{ m.type }}{% if m.rw %}, rw{% endif %})</div>
+                                {% for m in c.manifestmounts %}
+                                <div class="break-words">{{ m.source }} → {{ m.destination }} ({{ m.type }}{% if m.rw %}, {% translate "rw" %}{% endif %})</div>
                                 {% endfor %}
                             </dd>
                         </div>
                         {% endif %}
                         
-                        {% if c.manifest.networks %}
+                        {% if c.manifestnetworks %}
                         <div class="flex gap-2">
-                            <dt class="text-gray-500 w-20 flex-shrink-0">Networks:</dt>
+                            <dt class="text-gray-500 w-20 flex-shrink-0">{% translate "Networks:" %}</dt>
                             <dd class="text-gray-200 min-w-0">
-                                {% for net_name, net_info in c.manifest.networks.items %}
-                                <div class="break-words">{{ net_name }}: {{ net_info.ip }}{% if net_info.gateway %} via {{ net_info.gateway }}{% endif %}</div>
+                                {% for net_name, net_info in c.manifestnetworks.items %}
+                                <div class="break-words">{{ net_name }}: {{ net_info.ip }}{% if net_info.gateway %} {% translate "via" %} {{ net_info.gateway }}{% endif %}</div>
                                 {% endfor %}
                             </dd>
                         </div>
                         {% endif %}
                         
-                        {% if c.manifest.labels %}
+                        {% if c.manifestlabels %}
                         <div class="flex gap-2">
-                            <dt class="text-gray-500 w-20 flex-shrink-0">Labels:</dt>
+                            <dt class="text-gray-500 w-20 flex-shrink-0">{% translate "Labels:" %}</dt>
                             <dd class="text-gray-200 min-w-0">
-                                {% for k, v in c.manifest.labels.items %}
+                                {% for k, v in c.manifestlabels.items %}
                                 <div class="break-words">{{ k }}: {{ v }}</div>
                                 {% endfor %}
                             </dd>
                         </div>
                         {% endif %}
                         
-                        {% if c.manifest.annotations %}
+                        {% if c.manifestannotations %}
                         <div class="flex gap-2">
-                            <dt class="text-gray-500 w-20 flex-shrink-0">Annotations:</dt>
+                            <dt class="text-gray-500 w-20 flex-shrink-0">{% translate "Annotations:" %}</dt>
                             <dd class="text-gray-200 min-w-0">
-                                {% for k, v in c.manifest.annotations.items %}
+                                {% for k, v in c.manifestannotations.items %}
                                 <div class="break-words">{{ k|cut:"org.opencontainers.image."|cut:"com.docker." }}: {{ v }}</div>
                                 {% endfor %}
                             </dd>
@@ -980,143 +980,143 @@ on the page. This keeps the bar from being noise.
                         {% endif %}
                     </dl>
                     {% else %}
-                    <div class="text-gray-500">No manifest data</div>
+                    <div class="text-gray-500">{% translate "No manifest data" %}</div>
                     {% endif %}
                 </div>
                 
                 <!-- Extended Manifest Fields -->
                 <div class="space-y-2 text-xs mt-4 pt-4 border-t border-gray-700">
-                    <div class="text-gray-500 font-medium border-b border-gray-700 pb-1">Extended Details</div>
+                    <div class="text-gray-500 font-medium border-b border-gray-700 pb-1">{% translate "Extended Details" %}</div>
                     
-                    {% if c.manifest.port_bindings %}
+                    {% if c.manifestport_bindings %}
                     <div class="flex gap-2">
-                        <dt class="text-gray-500 w-20 flex-shrink-0">Port Bindings:</dt>
+                        <dt class="text-gray-500 w-20 flex-shrink-0">{% translate "Port Bindings:" %}</dt>
                         <dd class="text-gray-200 min-w-0">
-                            {% for host_port, bindings in c.manifest.port_bindings.items %}
+                            {% for host_port, bindings in c.manifestport_bindings.items %}
                             <div class="break-words">{{ host_port }} → {% for b in bindings %}{{ b.HostIp }}:{{ b.HostPort }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
                             {% endfor %}
                         </dd>
                     </div>
                     {% endif %}
                     
-                    {% if c.manifest.resource_limits %}
+                    {% if c.manifestresource_limits %}
                     <div class="flex gap-2">
-                        <dt class="text-gray-500 w-20 flex-shrink-0">Resources:</dt>
+                        <dt class="text-gray-500 w-20 flex-shrink-0">{% translate "Resources:" %}</dt>
                         <dd class="text-gray-200 min-w-0">
-                            {% for k, v in c.manifest.resource_limits.items %}
+                            {% for k, v in c.manifestresource_limits.items %}
                             <div class="break-words">{{ k }}: {{ v }}</div>
                             {% endfor %}
                         </dd>
                     </div>
                     {% endif %}
                     
-                    {% if c.manifest.restart_policy %}
+                    {% if c.manifestrestart_policy %}
                     <div class="flex gap-2">
-                        <dt class="text-gray-500 w-20 flex-shrink-0">Restart:</dt>
+                        <dt class="text-gray-500 w-20 flex-shrink-0">{% translate "Restart:" %}</dt>
                         <dd class="text-gray-200">
-                            {{ c.manifest.restart_policy.name }}{% if c.manifest.restart_policy.max_retry > 0 %} (max {{ c.manifest.restart_policy.max_retry }}){% endif %}
+                            {{ c.manifestrestart_policy.name }}{% if c.manifestrestart_policy.max_retry > 0 %} {% blocktranslate with max=c.manifestrestart_policy.max_retry %}(max {{ max }}){% endblocktranslate %}{% endif %}
                         </dd>
                     </div>
                     {% endif %}
                     
-                    {% if c.manifest.resource_reservations %}
+                    {% if c.manifestresource_reservations %}
                     <div class="flex gap-2">
-                        <dt class="text-gray-500 w-20 flex-shrink-0">Reservations:</dt>
+                        <dt class="text-gray-500 w-20 flex-shrink-0">{% translate "Reservations:" %}</dt>
                         <dd class="text-gray-200 min-w-0">
-                            {% for k, v in c.manifest.resource_reservations.items %}
+                            {% for k, v in c.manifestresource_reservations.items %}
                             <div class="break-words">{{ k }}: {{ v }}</div>
                             {% endfor %}
                         </dd>
                     </div>
                     {% endif %}
                     
-                    {% if c.manifest.restart_count is not none %}
+                    {% if c.manifestrestart_count is not none %}
                     <div class="flex gap-2">
-                        <dt class="text-gray-500 w-20 flex-shrink-0">Restarts:</dt>
-                        <dd class="text-gray-200 min-w-0 break-words">{{ c.manifest.restart_count }}</dd>
+                        <dt class="text-gray-500 w-20 flex-shrink-0">{% translate "Restarts:" %}</dt>
+                        <dd class="text-gray-200 min-w-0 break-words">{{ c.manifestrestart_count }}</dd>
                     </div>
                     {% endif %}
                     
-                    {% if c.manifest.created %}
+                    {% if c.manifestcreated %}
                     <div class="flex gap-2">
-                        <dt class="text-gray-500 w-20 flex-shrink-0">Created:</dt>
-                        <dd class="text-gray-200 min-w-0 break-words">{{ c.manifest.created }}</dd>
+                        <dt class="text-gray-500 w-20 flex-shrink-0">{% translate "Created:" %}</dt>
+                        <dd class="text-gray-200 min-w-0 break-words">{{ c.manifestcreated }}</dd>
                     </div>
                     {% endif %}
                     
-                    {% if c.manifest.exposed_ports %}
+                    {% if c.manifestexposed_ports %}
                     <div class="flex gap-2">
-                        <dt class="text-gray-500 w-20 flex-shrink-0">Exposed:</dt>
+                        <dt class="text-gray-500 w-20 flex-shrink-0">{% translate "Exposed:" %}</dt>
                         <dd class="text-gray-200 min-w-0 break-words">
-                            {% for port in c.manifest.exposed_ports %}
+                            {% for port in c.manifestexposed_ports %}
                             <span class="text-gray-200 mr-1">{{ port }}</span>
                             {% endfor %}
                         </dd>
                     </div>
                     {% endif %}
                     
-                    {% if c.manifest.working_dir %}
+                    {% if c.manifestworking_dir %}
                     <div class="flex gap-2">
-                        <dt class="text-gray-500 w-20 flex-shrink-0">Workdir:</dt>
-                        <dd class="text-gray-200 break-words min-w-0">{{ c.manifest.working_dir }}</dd>
+                        <dt class="text-gray-500 w-20 flex-shrink-0">{% translate "Workdir:" %}</dt>
+                        <dd class="text-gray-200 break-words min-w-0">{{ c.manifestworking_dir }}</dd>
                     </div>
                     {% endif %}
                     
-                    {% if c.manifest.entrypoint %}
+                    {% if c.manifestentrypoint %}
                     <div class="flex gap-2">
-                        <dt class="text-gray-500 w-20 flex-shrink-0">Entrypoint:</dt>
-                        <dd class="text-gray-200 break-words min-w-0">{{ c.manifest.entrypoint|join:" " }}</dd>
+                        <dt class="text-gray-500 w-20 flex-shrink-0">{% translate "Entrypoint:" %}</dt>
+                        <dd class="text-gray-200 break-words min-w-0">{{ c.manifestentrypoint|join:" " }}</dd>
                     </div>
                     {% endif %}
                     
-                    {% if c.manifest.cmd %}
+                    {% if c.manifestcmd %}
                     <div class="flex gap-2">
-                        <dt class="text-gray-500 w-20 flex-shrink-0">Cmd:</dt>
-                        <dd class="text-gray-200 break-words min-w-0">{{ c.manifest.cmd|join:" " }}</dd>
+                        <dt class="text-gray-500 w-20 flex-shrink-0">{% translate "Cmd:" %}</dt>
+                        <dd class="text-gray-200 break-words min-w-0">{{ c.manifestcmd|join:" " }}</dd>
                     </div>
                     {% endif %}
                     
-                    {% if c.manifest.user %}
+                    {% if c.manifestuser %}
                     <div class="flex gap-2">
-                        <dt class="text-gray-500 w-20 flex-shrink-0">User:</dt>
-                        <dd class="text-gray-200 min-w-0 break-words">{{ c.manifest.user }}</dd>
+                        <dt class="text-gray-500 w-20 flex-shrink-0">{% translate "User:" %}</dt>
+                        <dd class="text-gray-200 min-w-0 break-words">{{ c.manifestuser }}</dd>
                     </div>
                     {% endif %}
                     
-                    {% if c.manifest.healthcheck %}
+                    {% if c.manifesthealthcheck %}
                     <div class="flex gap-2">
-                        <dt class="text-gray-500 w-20 flex-shrink-0">Healthcheck:</dt>
-                        <dd class="text-gray-200 min-w-0 break-words">{{ c.manifest.healthcheck.Test|join:" " }}</dd>
+                        <dt class="text-gray-500 w-20 flex-shrink-0">{% translate "Healthcheck:" %}</dt>
+                        <dd class="text-gray-200 min-w-0 break-words">{{ c.manifesthealthcheck.Test|join:" " }}</dd>
                     </div>
                     {% endif %}
                     
-                    {% if c.manifest.security %}
+                    {% if c.manifestsecurity %}
                     <div class="flex gap-2">
-                        <dt class="text-gray-500 w-20 flex-shrink-0">Security:</dt>
+                        <dt class="text-gray-500 w-20 flex-shrink-0">{% translate "Security:" %}</dt>
                         <dd class="text-gray-200 min-w-0">
-                            {% for k, v in c.manifest.security.items %}
+                            {% for k, v in c.manifestsecurity.items %}
                             <div class="break-words">{{ k }}: {{ v }}</div>
                             {% endfor %}
                         </dd>
                     </div>
                     {% endif %}
                     
-                    {% if c.manifest.dns %}
+                    {% if c.manifestdns %}
                     <div class="flex gap-2">
-                        <dt class="text-gray-500 w-20 flex-shrink-0">DNS:</dt>
+                        <dt class="text-gray-500 w-20 flex-shrink-0">{% translate "DNS:" %}</dt>
                         <dd class="text-gray-200 min-w-0">
-                            {% for k, v in c.manifest.dns.items %}
+                            {% for k, v in c.manifestdns.items %}
                             <div class="break-words">{{ k }}: {{ v }}</div>
                             {% endfor %}
                         </dd>
                     </div>
                     {% endif %}
                     
-                    {% if c.manifest.env %}
+                    {% if c.manifestenv %}
                     <div class="flex gap-2">
-                        <dt class="text-gray-500 w-20 flex-shrink-0">Env:</dt>
+                        <dt class="text-gray-500 w-20 flex-shrink-0">{% translate "Env:" %}</dt>
                         <dd class="text-gray-200 max-w-full min-w-0">
-                            {% for k, v in c.manifest.env.items %}
+                            {% for k, v in c.manifestenv.items %}
                             <div class="break-words"><span class="text-gray-500">{{ k }}</span>=<span class="text-green-300">{{ v }}</span></div>
                             {% endfor %}
                         </dd>
@@ -1126,7 +1126,7 @@ on the page. This keeps the bar from being noise.
                 
                 <!-- Logs -->
                 <div class="space-y-2 text-xs mt-4 pt-4 border-t border-gray-700">
-                    <div class="text-gray-500 font-medium border-b border-gray-700 pb-1">Logs (last 100 lines)</div>
+                    <div class="text-gray-500 font-medium border-b border-gray-700 pb-1">{% translate "Logs (last 100 lines)" %}</div>
                     {% if c.logs %}
                     <div class="bg-gray-800 rounded-lg p-3 font-mono text-[11px] leading-snug text-gray-200">
                         {% for line in c.logs %}
@@ -1136,7 +1136,7 @@ on the page. This keeps the bar from being noise.
                         {% endfor %}
                     </div>
                     {% else %}
-                    <div class="bg-gray-800 rounded-lg p-3 text-center text-gray-500 text-xs">No logs (non-json-file driver or unreadable)</div>
+                    <div class="bg-gray-800 rounded-lg p-3 text-center text-gray-500 text-xs">{% translate "No logs (non-json-file driver or unreadable)" %}</div>
                     {% endif %}
                 </div>
             </div>
@@ -1145,21 +1145,21 @@ on the page. This keeps the bar from being noise.
     </div>
     {% else %}
     <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-4">
-        <h3 class="text-gray-300 text-sm font-medium mb-2">Container Details</h3>
-        <div class="text-gray-500 text-xs">No running containers</div>
+        <h3 class="text-gray-300 text-sm font-medium mb-2">{% translate "Container Details" %}</h3>
+        <div class="text-gray-500 text-xs">{% translate "No running containers" %}</div>
     </div>
     {% endif %}
     {% endwith %}
 
     <!-- ════════════════════════════════════════════════════════════════ -->
-    <!-- Latest Errors (from Rig.latest_errors_json) -->
+    <!-- {% translate "Latest Errors" %} (from Rig.latest_errors_json) -->
     <!-- ════════════════════════════════════════════════════════════════ -->
     <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-4 mt-4 max-w-full">
-    <h3 class="text-gray-300 text-sm font-medium mb-2">Latest Errors</h3>
+    <h3 class="text-gray-300 text-sm font-medium mb-2">{% translate "Latest Errors" %}</h3>
     {% if recent_errors %}
     <div class="flex items-center justify-between mb-2">
         <div class="text-2xl font-bold text-red-400">{{ recent_errors|length }}</div>
-        <span class="text-xs text-gray-500">Last 5 shown</span>
+        <span class="text-xs text-gray-500">{% translate "Last 5 shown" %}</span>
     </div>
     <div class="space-y-2">
         {% for err in recent_errors|slice:":5" %}
@@ -1173,6 +1173,6 @@ on the page. This keeps the bar from being noise.
         {% endfor %}
     </div>
     {% else %}
-    <div class="text-green-400">✓ No errors</div>
+    <div class="text-green-400">✓ {% translate "No errors" %}</div>
     {% endif %}
 </div>

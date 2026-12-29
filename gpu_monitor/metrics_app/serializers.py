@@ -4,6 +4,7 @@ from rest_framework import serializers, status
 from django.db import transaction
 from django.utils import timezone
 from django.core.cache import cache
+from django.conf import settings
 from .models import MetricSnapshot, GPUMetric, StorageMetric, NetworkMetric, LatestDockerContainer, LatestSnapshot, RigStatusEvent
 from rigs.models import Rig
 from dashboard.views import _json_get
@@ -14,6 +15,14 @@ logger = logging.getLogger(__name__)
 # (chart_v_{rig_uuid}) in the serializer. The view's cache key embeds
 # this version, so old keys become unreachable. No need for explicit
 # per-metric / per-range cache.delete() calls.
+
+
+def invalidate_report_caches(rig_uuid):
+    """Drop cached report HTML for every range and every active language."""
+    for hours in (24, 168, 720):
+        cache.delete_many(
+            [f'report_{rig_uuid}_{hours}_{lang}' for lang, _ in settings.LANGUAGES]
+        )
 
 
 class IngestSerializer(serializers.Serializer):
@@ -774,9 +783,8 @@ def process_ingest(rig_uuid, data, owner_id, rig=None, enrolled_by_key_changed=F
             )
             # Invalidate cached snapshot so next read gets fresh data
             cache.delete(f'lsnap_{rig_uuid}')
-            # Invalidate report caches for all ranges
-            for hours in (24, 168, 720):
-                cache.delete(f'report_{rig_uuid}_{hours}')
+            # Invalidate report caches for all ranges and all languages
+            invalidate_report_caches(rig_uuid)
             # Invalidate ALL chart caches for this rig by bumping a version counter.
             # The ChartDataView cache key embeds the current version, so bumping
             # it makes all old keys unreachable. This is O(1) instead of

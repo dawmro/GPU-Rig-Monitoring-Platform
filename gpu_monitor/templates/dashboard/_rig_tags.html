@@ -1,3 +1,4 @@
+{% load i18n %}
 <div class="flex flex-wrap gap-2 items-center" id="rig-tags">
     {% for tag in rig.tags.all %}
     <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs"
@@ -5,7 +6,7 @@
         {{ tag.name }}
         <form method="post" action="{% url 'dashboard:rig-toggle-tag' rig.uuid tag.id %}" class="inline">
             {% csrf_token %}
-            <button type="submit" class="hover:text-white text-[10px] leading-none ml-0.5" title="Remove tag">×</button>
+            <button type="submit" class="hover:text-white text-[10px] leading-none ml-0.5" title="{% translate "Remove tag" %}">×</button>
         </form>
     </span>
     {% endfor %}
@@ -16,7 +17,7 @@
     <div class="relative">
         <button onclick="document.getElementById('tag-add-menu-{{ rig.uuid }}').classList.toggle('hidden')"
                 class="text-xs text-gray-400 hover:text-gray-200 px-2 py-0.5 rounded border border-dashed border-gray-600 hover:border-gray-400">
-            + Add tag
+            + {% translate "Add tag" %}
         </button>
         <div id="tag-add-menu-{{ rig.uuid }}" class="hidden absolute top-full left-0 mt-1 bg-gray-800 border border-gray-700 rounded-lg p-4 z-10 min-w-40 max-h-48 overflow-y-auto p-0">
             {% for tag in user_tags %}

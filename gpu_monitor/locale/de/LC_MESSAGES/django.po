@@ -1,0 +1,3932 @@
+# Django translations for gpu_monitor.
+msgid ""
+msgstr ""
+"Project-Id-Version: gpu_monitor\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-29 00:00+0000\n"
+"PO-Revision-Date: 2026-12-29 00:00+0000\n"
+"Last-Translator: GPU Rig Monitor\n"
+"Language-Team: de\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+# Translators: base.html nav
+msgid "Fleet"
+msgstr "Flotte"
+
+# Translators: base.html nav
+msgid "Add Rig"
+msgstr "Rig hinzufügen"
+
+# Translators: base.html nav; dashboard/_rig_table.html th
+msgid "Tags"
+msgstr "Tags"
+
+# Translators: base.html nav
+msgid "API Keys"
+msgstr "API-Schlüssel"
+
+# Translators: base.html nav
+msgid "Activity"
+msgstr "Aktivität"
+
+# Translators: base.html nav
+msgid "Transfer Keys"
+msgstr "Schlüssel übertragen"
+
+# Translators: base.html nav
+msgid "Logout"
+msgstr "Abmelden"
+
+# Translators: base.html mobile menu aria-label
+msgid "Menu"
+msgstr "Menü"
+
+# Translators: base.html footer
+msgid "GPU Rig Monitoring Platform"
+msgstr "GPU Rig Monitoring Platform"
+
+# Translators: base.html language selector label
+msgid "Language"
+msgstr "Sprache"
+
+# Translators: base.html language submit (sr-only)
+msgid "Switch language"
+msgstr "Sprache wechseln"
+
+# Translators: accounts/login.html button+h1
+msgid "Sign In"
+msgstr "Anmelden"
+
+# Translators: accounts/login.html label
+msgid "Password"
+msgstr "Passwort"
+
+# Translators: accounts/login.html label
+msgid "Email"
+msgstr "E-Mail"
+
+# Translators: accounts/login.html link
+msgid "Forgot password?"
+msgstr "Passwort vergessen?"
+
+# Translators: accounts/login.html link
+msgid "Don't have an account? Create Account"
+msgstr "Du hast kein Konto? Konto erstellen"
+
+# Translators: accounts/register.html button+h1
+msgid "Create Account"
+msgstr "Konto erstellen"
+
+# Translators: accounts/register.html h1
+msgid "Create your account"
+msgstr "Erstelle dein Konto"
+
+# Translators: accounts/register.html label
+msgid "Confirm Password"
+msgstr "Passwort bestätigen"
+
+# Translators: accounts/register.html help
+msgid "Minimum 8 characters"
+msgstr "Mindestens 8 Zeichen"
+
+# Translators: accounts/register.html link
+msgid "Already have an account? Sign In"
+msgstr "Du hast schon ein Konto? Anmelden"
+
+# Translators: accounts/password_reset.html title
+msgid "GPU Rig Monitor - Reset Password"
+msgstr "GPU Rig Monitor - Passwort zurücksetzen"
+
+# Translators: accounts/password_reset.html h1
+msgid "Reset your password"
+msgstr "Setze dein Passwort zurück"
+
+# Translators: accounts/password_reset.html
+msgid "Please correct the errors below."
+msgstr "Bitte korrigiere die folgenden Fehler."
+
+# Translators: accounts/password_reset.html label
+msgid "Email address"
+msgstr "E-Mail-Adresse"
+
+# Translators: accounts/password_reset.html button
+msgid "Send Reset Link"
+msgstr "Reset-Link senden"
+
+# Translators: accounts/password_reset.html link
+msgid "← Back to Sign In"
+msgstr "← Zurück zur Anmeldung"
+
+# Translators: accounts/password_reset_complete.html title
+msgid "GPU Rig Monitor - Password Reset Complete"
+msgstr "GPU Rig Monitor - Passwort zurückgesetzt"
+
+# Translators: accounts/password_reset_complete.html h1
+msgid "Password reset complete"
+msgstr "Passwort zurückgesetzt"
+
+# Translators: accounts/password_reset_complete.html
+msgid "Your password has been set. You can now sign in with your new password."
+msgstr "Dein Passwort wurde gesetzt. Du kannst dich jetzt mit deinem neuen Passwort anmelden."
+
+# Translators: accounts/password_reset_confirm.html title
+msgid "GPU Rig Monitor - Set New Password"
+msgstr "GPU Rig Monitor - Neues Passwort festlegen"
+
+# Translators: accounts/password_reset_confirm.html h1
+msgid "Set your new password"
+msgstr "Lege dein neues Passwort fest"
+
+# Translators: accounts/password_reset_confirm.html label
+msgid "New Password"
+msgstr "Neues Passwort"
+
+# Translators: accounts/password_reset_confirm.html button
+msgid "Set New Password"
+msgstr "Neues Passwort festlegen"
+
+# Translators: accounts/password_reset_confirm.html
+msgid "This password reset link is invalid or has expired. Please request a new one."
+msgstr "Dieser Link zum Zurücksetzen des Passworts ist ungültig oder abgelaufen. Fordere einen neuen an."
+
+# Translators: accounts/password_reset_confirm.html link
+msgid "Request new reset link"
+msgstr "Neuen Reset-Link anfordern"
+
+# Translators: accounts/password_reset_done.html title
+msgid "GPU Rig Monitor - Reset Email Sent"
+msgstr "GPU Rig Monitor - Reset-E-Mail gesendet"
+
+# Translators: accounts/password_reset_done.html h1
+msgid "Check your email"
+msgstr "Prüfe deine E-Mails"
+
+# Translators: accounts/password_reset_done.html
+msgid "We've sent you a password reset link. Check your email inbox (and spam folder)."
+msgstr "Wir haben dir einen Link zum Zurücksetzen des Passworts geschickt. Prüfe deinen Posteingang (und den Spam-Ordner)."
+
+# Translators: accounts/password_reset_done.html
+msgid "Didn't receive the email? Make sure you entered the correct email address, or try again."
+msgstr "E-Mail nicht erhalten? Stelle sicher, dass du die richtige E-Mail-Adresse eingegeben hast, oder versuche es erneut."
+
+# Translators: accounts/password_reset_email.html body
+msgid "You're receiving this email because you requested a password reset for your account at GPU Rig Monitor."
+msgstr "Du erhältst diese E-Mail, weil du ein Zurücksetzen des Passworts für dein Konto bei GPU Rig Monitor angefordert hast."
+
+# Translators: accounts/password_reset_email.html
+msgid "Please go to the following page and choose a new password:"
+msgstr "Bitte gehe auf die folgende Seite und wähle ein neues Passwort:"
+
+# Translators: accounts/password_reset_email.html
+msgid "Your email address:"
+msgstr "Deine E-Mail-Adresse:"
+
+# Translators: accounts/password_reset_email.html
+msgid "Thanks for using GPU Rig Monitor!"
+msgstr "Danke, dass du GPU Rig Monitor verwendest!"
+
+# Translators: accounts/password_reset_email.html
+msgid "The GPU Rig Monitor team"
+msgstr "Das GPU Rig Monitor Team"
+
+# Translators: accounts/profile.html h1+title
+msgid "Profile"
+msgstr "Profil"
+
+# Translators: accounts/profile.html section
+msgid "Account Information"
+msgstr "Kontoinformationen"
+
+# Translators: accounts/profile.html
+msgid "Email:"
+msgstr "E-Mail:"
+
+# Translators: accounts/profile.html
+msgid "Role:"
+msgstr "Rolle:"
+
+# Translators: accounts/profile.html role value
+msgid "Admin"
+msgstr "Administrator"
+
+# Translators: accounts/profile.html role value; dashboard/_metrics_cards.html th
+msgid "User"
+msgstr "Benutzer"
+
+# Translators: accounts/profile.html; accounts/admin_transfer_keys.html
+msgid "Rigs:"
+msgstr "Rigs:"
+
+# Translators: accounts/profile.html
+msgid "API Keys:"
+msgstr "API-Schlüssel:"
+
+# Translators: accounts/profile.html section
+msgid "Power Settings"
+msgstr "Energieeinstellungen"
+
+# Translators: accounts/profile.html
+msgid "Configure your electricity rate to estimate power consumption costs per rig."
+msgstr "Konfiguriere dein Stromtarif, um die Stromkosten pro Rig zu schätzen."
+
+# Translators: accounts/profile.html label
+msgid "Electricity Rate ($/kWh)"
+msgstr "Stromtarif ($/kWh)"
+
+# Translators: accounts/profile.html help
+msgid "Your local electricity cost per kilowatt-hour. Used to estimate running costs."
+msgstr "Deine lokalen Stromkosten pro Kilowattstunde. Wird zur Schätzung der Betriebskosten verwendet."
+
+# Translators: accounts/profile.html button
+msgid "Save Power Settings"
+msgstr "Energieeinstellungen speichern"
+
+# Translators: accounts/profile.html section
+msgid "Vast.ai Integration"
+msgstr "Vast.ai-Integration"
+
+# Translators: accounts/profile.html
+msgid "Connect your Vast.ai account to view your machines, earnings and invoices. On the Vast.ai site, open the API Keys page and create a token with Read permissions and no 2FA for Users, Machines and Billing/Earnings."
+msgstr "Verbinde dein Vast.ai-Konto, um deine Maschinen, Einnahmen und Rechnungen zu sehen. Öffne auf der Vast.ai-Seite die Seite API Keys und erstelle ein Token mit Leserechten und ohne 2FA für Users, Machines und Billing/Earnings."
+
+# Translators: accounts/profile.html img alt
+msgid "Vast.ai API key permission settings"
+msgstr "Vast.ai API-Schlüssel-Berechtigungen"
+
+# Translators: accounts/profile.html img caption
+msgid "Example of the required Vast.ai API key permissions."
+msgstr "Beispiel der erforderlichen Vast.ai API-Schlüssel-Berechtigungen."
+
+# Translators: accounts/profile.html status
+msgid "Credential stored"
+msgstr "Anmeldedaten gespeichert"
+
+# Translators: accounts/profile.html status
+msgid "Reconnect required"
+msgstr "Erneute Verbindung erforderlich"
+
+# Translators: accounts/profile.html status
+msgid "Server configuration issue"
+msgstr "Serverkonfigurationsproblem"
+
+# Translators: accounts/profile.html status
+msgid "Not connected"
+msgstr "Nicht verbunden"
+
+# Translators: accounts/profile.html
+msgid "Last successfully validated:"
+msgstr "Zuletzt erfolgreich validiert:"
+
+# Translators: accounts/profile.html label
+msgid "Vast.ai API token"
+msgstr "Vast.ai API-Token"
+
+# Translators: accounts/profile.html placeholder
+msgid "Enter a new Vast.ai API token"
+msgstr "Neuen Vast.ai API-Token eingeben"
+
+# Translators: accounts/profile.html help
+msgid "The saved token is never displayed. Enter a new token to replace it. The monitoring-agent API keys listed elsewhere in this profile are unrelated."
+msgstr "Der gespeicherte Token wird nie angezeigt. Gib einen neuen Token ein, um ihn zu ersetzen. Die an anderer Stelle in diesem Profil aufgeführten API-Schlüssel des Monitoring-Agents sind nicht related."
+
+# Translators: accounts/profile.html button
+msgid "Validate and save Vast.ai token"
+msgstr "Vast.ai-Token validieren und speichern"
+
+# Translators: accounts/profile.html button
+msgid "Remove Vast.ai connection"
+msgstr "Vast.ai-Verbindung entfernen"
+
+# Translators: accounts/profile.html section+button
+msgid "Change Password"
+msgstr "Passwort ändern"
+
+# Translators: accounts/profile.html label
+msgid "Current Password"
+msgstr "Aktuelles Passwort"
+
+# Translators: accounts/profile.html label
+msgid "Confirm New Password"
+msgstr "Neues Passwort bestätigen"
+
+# Translators: accounts/api_keys.html intro
+msgid "API keys are used by the monitoring agent to authenticate with the server. Each key should ideally be used by only one rig for better security. A key can be used by multiple rigs, but this is not recommended — if the key is compromised, all rigs using it are affected."
+msgstr "API-Schlüssel werden vom Monitoring-Agent zur Authentifizierung beim Server verwendet. Idealerweise sollte jeder Schlüssel aus Sicherheitsgründen nur von einem Rig verwendet werden. Ein Schlüssel kann von mehreren Rigs verwendet werden, davon ist aber abzuraten — wird der Schlüssel kompromittiert, sind alle Rigs betroffen, die ihn verwenden."
+
+# Translators: accounts/api_keys.html
+msgid "To transfer a rig to another user, the admin can transfer the API key (and all rigs enrolled by it) via the Transfer Keys page. The agent keeps working with the same key — no reconfiguration needed."
+msgstr "Um ein Rig auf einen anderen Benutzer zu übertragen, kann der Admin den API-Schlüssel (und alle damit registrierten Rigs) über die Seite „Schlüssel übertragen“ übertragen. Der Agent arbeitet weiterhin mit demselben Schlüssel — keine Neukonfiguration nötig."
+
+# Translators: accounts/api_keys.html placeholder
+msgid "Key name (e.g., rig-farm-1)"
+msgstr "Schlüsselname (z. B. rig-farm-1)"
+
+# Translators: accounts/api_keys.html button
+msgid "Create Key"
+msgstr "Schlüssel erstellen"
+
+# Translators: accounts/_key_row.html status
+msgid "🟢 Active"
+msgstr "🟢 Aktiv"
+
+# Translators: accounts/_key_row.html status
+msgid "🔴 Revoked"
+msgstr "🔴 Widerrufen"
+
+# Translators: accounts/_key_row.html button
+msgid "Revoke"
+msgstr "Widerrufen"
+
+# Translators: accounts/_key_row.html button
+msgid "Reactivate"
+msgstr "Reaktivieren"
+
+# Translators: accounts/_key_row.html button
+msgid "Delete"
+msgstr "Löschen"
+
+# Translators: accounts/_key_row.html; vast_ai/report.html
+msgid "ID:"
+msgstr "ID:"
+
+# Translators: accounts/_key_row.html
+msgid "Base name:"
+msgstr "Basisname:"
+
+# Translators: accounts/_key_row.html
+msgid "Created:"
+msgstr "Erstellt:"
+
+# Translators: accounts/_key_row.html
+msgid "Revoked:"
+msgstr "Widerrufen:"
+
+# Translators: accounts/_key_row.html
+msgid "Last used:"
+msgstr "Zuletzt verwendet:"
+
+# Translators: accounts/_key_row.html last used fallback; gpu_filters.py last_seen_short fallback
+msgid "Never"
+msgstr "Nie"
+
+# Translators: accounts/_key_row.html
+msgid "Enrolled rigs:"
+msgstr "Registrierte Rigs:"
+
+# Translators: accounts/_key_reveal.html
+msgid "✅ Key \"%(name)s\" created! Copy it now — it won't be shown again."
+msgstr "✅ Schlüssel „%(name)s“ erstellt! Kopiere ihn jetzt — er wird nicht erneut angezeigt."
+
+# Translators: accounts/_key_row.html count-pair
+msgid "Transferred %(counter)s time"
+msgid_plural "Transferred %(counter)s times"
+msgstr[0] "%(counter)s Mal übertragen"
+msgstr[1] "%(counter)s Mal übertragen"
+
+# Translators: accounts/_key_row.html; accounts/tags.html count-pair
+msgid "%(counter)s rig"
+msgid_plural "%(counter)s rigs"
+msgstr[0] "%(counter)s Rig"
+msgstr[1] "%(counter)s Rigs"
+
+# Translators: accounts/_key_row.html count-pair
+msgid "⚠️ This key is used by %(counter)s rigs. For better security, use a unique key per rig."
+msgid_plural "⚠️ This key is used by %(counter)s rigs. For better security, use a unique key per rig."
+msgstr[0] "⚠️ Dieser Schlüssel wird von %(counter)s Rig verwendet. Verwende für mehr Sicherheit einen eigenen Schlüssel pro Rig."
+msgstr[1] "⚠️ Dieser Schlüssel wird von %(counter)s Rigs verwendet. Verwende für mehr Sicherheit einen eigenen Schlüssel pro Rig."
+
+# Translators: accounts/_key_row.html
+msgid "✓ Unique key — only one rig uses this key."
+msgstr "✓ Eindeutiger Schlüssel — nur ein Rig verwendet diesen Schlüssel."
+
+# Translators: accounts/api_keys.html empty
+msgid "No API keys yet. Create one above."
+msgstr "Noch keine API-Schlüssel. Erstelle oben einen."
+
+# Translators: accounts/admin_transfer_keys.html h1+title
+msgid "Transfer API Keys"
+msgstr "API-Schlüssel übertragen"
+
+# Translators: accounts/admin_transfer_keys.html intro
+msgid "Transfer API keys and their enrolled rigs from one user to another."
+msgstr "Übertrage API-Schlüssel und die damit registrierten Rigs von einem Benutzer zu einem anderen."
+
+# Translators: accounts/admin_transfer_keys.html
+msgid "Step 1: Select Source User"
+msgstr "Schritt 1: Quellbenutzer auswählen"
+
+# Translators: accounts/admin_transfer_keys.html option
+msgid "Select user..."
+msgstr "Benutzer auswählen..."
+
+# Translators: accounts/admin_transfer_keys.html
+msgid "Step 2: Select Key(s) from %(email)s"
+msgstr "Schritt 2: Schlüssel von %(email)s auswählen"
+
+# Translators: accounts/admin_transfer_keys.html
+msgid "Step 3: Select Target User"
+msgstr "Schritt 3: Zielbenutzer auswählen"
+
+# Translators: accounts/admin_transfer_keys.html
+msgid "Select target user..."
+msgstr "Zielbenutzer auswählen..."
+
+# Translators: accounts/admin_transfer_keys.html warning
+msgid "⚠️ This will transfer the selected key(s) and all their enrolled rigs to the target user. Rig tags will be cleared (tags are per-user). This action cannot be undone."
+msgstr "⚠️ Dies überträgt die ausgewählten Schlüssel und alle damit registrierten Rigs auf den Zielbenutzer. Rig-Tags werden gelöscht (Tags sind benutzerbezogen). Diese Aktion kann nicht rückgängig gemacht werden."
+
+# Translators: accounts/admin_transfer_keys.html button
+msgid "Transfer Selected Keys"
+msgstr "Ausgewählte Schlüssel übertragen"
+
+# Translators: accounts/admin_transfer_keys.html empty
+msgid "This user has no API keys."
+msgstr "Dieser Benutzer hat keine API-Schlüssel."
+
+# Translators: accounts/tags.html intro
+msgid "Tags help you organize and filter your rigs in the fleet overview."
+msgstr "Tags helfen dir, deine Rigs in der Flottenübersicht zu organisieren und zu filtern."
+
+# Translators: accounts/tags.html label
+msgid "Tag Name"
+msgstr "Tag-Name"
+
+# Translators: accounts/tags.html placeholder
+msgid "e.g., production, farm-01, a100-gpus"
+msgstr "z. B. production, farm-01, a100-gpus"
+
+# Translators: accounts/tags.html label
+msgid "Color"
+msgstr "Farbe"
+
+# Translators: accounts/tags.html button
+msgid "Create"
+msgstr "Erstellen"
+
+# Translators: accounts/tags.html button
+msgid "Edit"
+msgstr "Bearbeiten"
+
+# Translators: accounts/tags.html button
+msgid "Save"
+msgstr "Speichern"
+
+# Translators: accounts/tags.html button
+msgid "Cancel"
+msgstr "Abbrechen"
+
+# Translators: accounts/tags.html table header; dashboard/_metrics_cards.html th
+msgid "Name"
+msgstr "Name"
+
+# Translators: accounts/tags.html empty
+msgid "No tags yet. Create one above."
+msgstr "Noch keine Tags. Erstelle oben einen."
+
+# Translators: audit/audit_log.html h1+title
+msgid "Activity Feed"
+msgstr "Aktivitätsprotokoll"
+
+# Translators: audit/audit_log.html filter
+msgid "All Actions"
+msgstr "Alle Aktionen"
+
+# Translators: audit/audit_log.html button
+msgid "Filter"
+msgstr "Filtern"
+
+# Translators: audit/audit_log.html
+msgid "by user #%(id)s"
+msgstr "von Benutzer #%(id)s"
+
+# Translators: audit/audit_log.html
+msgid "by system"
+msgstr "vom System"
+
+# Translators: audit/audit_log.html empty
+msgid "No audit log entries found."
+msgstr "Keine Aktivitätsprotokoll-Einträge gefunden."
+
+# Translators: audit/audit_log.html pager
+msgid "← Prev Page"
+msgstr "← Vorherige Seite"
+
+# Translators: audit/audit_log.html pager
+msgid "Next →"
+msgstr "Weiter →"
+
+# Translators: audit/audit_log.html pager
+msgid "Page %(number)s of %(total)s"
+msgstr "Seite %(number)s von %(total)s"
+
+# Translators: audit/_log_description.html
+msgid "Created API key \"%(name)s\""
+msgstr "API-Schlüssel „%(name)s“ erstellt"
+
+# Translators: audit/_log_description.html
+msgid "Revoked API key \"%(name)s\""
+msgstr "API-Schlüssel „%(name)s“ widerrufen"
+
+# Translators: audit/_log_description.html
+msgid "Reactivated API key \"%(name)s\""
+msgstr "API-Schlüssel „%(name)s“ reaktiviert"
+
+# Translators: audit/_log_description.html
+msgid "Deleted API key \"%(name)s\""
+msgstr "API-Schlüssel „%(name)s“ gelöscht"
+
+# Translators: audit/_log_description.html
+msgid "Transferred API key \"%(name)s\" from %(from)s to %(to)s"
+msgstr "API-Schlüssel „%(name)s“ von %(from)s an %(to)s übertragen"
+
+# Translators: audit/_log_description.html
+msgid "Transferred API key \"%(name)s\" from user #%(from_id)s to user #%(to_id)s"
+msgstr "API-Schlüssel „%(name)s“ von Benutzer #%(from_id)s an Benutzer #%(to_id)s übertragen"
+
+# Translators: audit/_log_description.html count-pair
+msgid "(%(counter)s rig affected)"
+msgid_plural "(%(counter)s rigs affected)"
+msgstr[0] "(%(counter)s Rig betroffen)"
+msgstr[1] "(%(counter)s Rigs betroffen)"
+
+# Translators: audit/_log_description.html
+msgid "Transferred rig ownership \"%(name)s\" from user #%(from_id)s to user #%(to_id)s"
+msgstr "Rig-Eigentum „%(name)s“ von Benutzer #%(from_id)s auf Benutzer #%(to_id)s übertragen"
+
+# Translators: audit/_log_description.html
+msgid "New rig enrolled \"%(name)s\""
+msgstr "Neues Rig „%(name)s“ registriert"
+
+# Translators: audit/_log_description.html
+msgid "(agent v%(version)s)"
+msgstr "(Agent v%(version)s)"
+
+# Translators: audit/_log_description.html
+msgid "Renamed rig \"%(old)s\" to \"%(new)s\""
+msgstr "Rig „%(old)s“ in „%(new)s“ umbenannt"
+
+# Translators: audit/_log_description.html
+msgid "Deleted rig \"%(name)s\""
+msgstr "Rig „%(name)s“ gelöscht"
+
+# Translators: audit/_log_description.html
+msgid "Created tag \"%(name)s\""
+msgstr "Tag „%(name)s“ erstellt"
+
+# Translators: audit/_log_description.html
+msgid "Updated tag \"%(name)s\""
+msgstr "Tag „%(name)s“ aktualisiert"
+
+# Translators: audit/_log_description.html
+msgid "Deleted tag \"%(name)s\""
+msgstr "Tag „%(name)s“ gelöscht"
+
+# Translators: audit/_log_description.html
+msgid "Added tag \"%(tag)s\" to rig \"%(rig)s\""
+msgstr "Tag „%(tag)s“ zum Rig „%(rig)s“ hinzugefügt"
+
+# Translators: audit/_log_description.html
+msgid "Removed tag \"%(tag)s\" from rig \"%(rig)s\""
+msgstr "Tag „%(tag)s“ vom Rig „%(rig)s“ entfernt"
+
+# Translators: audit/_log_description.html
+msgid "Logged in (IP: %(ip)s)"
+msgstr "Angemeldet (IP: %(ip)s)"
+
+# Translators: audit/_log_description.html
+msgid "Logged out"
+msgstr "Abgemeldet"
+
+# Translators: audit/_log_description.html
+msgid "Failed login attempt for %(email)s"
+msgstr "Fehlgeschlagener Anmeldeversuch für %(email)s"
+
+# Translators: audit/_log_description.html
+msgid "New user registered %(email)s"
+msgstr "Neuer Benutzer %(email)s registriert"
+
+# Translators: audit/_log_description.html
+msgid "(admin)"
+msgstr "(Admin)"
+
+# Translators: audit/_log_description.html
+msgid "Password changed"
+msgstr "Passwort geändert"
+
+# Translators: audit/_log_description.html
+msgid "Access denied (attempted: %(action)s)"
+msgstr "Zugriff verweigert (versucht: %(action)s)"
+
+# Translators: accounts/views.py
+msgid "Email and password are required"
+msgstr "E-Mail und Passwort sind erforderlich"
+
+# Translators: accounts/views.py
+msgid "Passwords do not match"
+msgstr "Passwörter stimmen nicht überein"
+
+# Translators: accounts/views.py
+msgid "Password must be at least 8 characters"
+msgstr "Passwort muss mindestens 8 Zeichen lang sein"
+
+# Translators: accounts/views.py
+msgid "An account with this email already exists"
+msgstr "Ein Konto mit dieser E-Mail existiert bereits"
+
+# Translators: accounts/views.py
+msgid "Account created successfully!"
+msgstr "Konto erfolgreich erstellt!"
+
+# Translators: accounts/views.py
+msgid "Invalid email or password"
+msgstr "Ungültige E-Mail oder ungültiges Passwort"
+
+# Translators: accounts/views.py
+msgid "Key name is required"
+msgstr "Schlüsselname ist erforderlich"
+
+# Translators: accounts/views.py
+msgid "Key \"%(name)s\" revoked"
+msgstr "Schlüssel „%(name)s“ widerrufen"
+
+# Translators: accounts/views.py
+msgid "Cannot delete an active key. Revoke it first."
+msgstr "Ein aktiver Schlüssel kann nicht gelöscht werden. Widerrufe ihn zuerst."
+
+# Translators: accounts/views.py
+msgid "Key \"%(name)s\" deleted permanently"
+msgstr "Schlüssel „%(name)s“ endgültig gelöscht"
+
+# Translators: accounts/views.py
+msgid "Only staff users can transfer API keys."
+msgstr "Nur Staff-Benutzer können API-Schlüssel übertragen."
+
+# Translators: accounts/views.py
+msgid "Select at least one key to transfer."
+msgstr "Wähle mindestens einen Schlüssel zum Übertragen aus."
+
+# Translators: accounts/views.py
+msgid "Select a target user."
+msgstr "Wähle einen Zielbenutzer."
+
+# Translators: accounts/views.py
+msgid "Cannot transfer to the same user."
+msgstr "Übertragung an denselben Benutzer nicht möglich."
+
+# Translators: accounts/views.py
+msgid "Transferred %(count)s key(s) from %(from)s to %(to)s"
+msgstr "%(count)s Schlüssel von %(from)s an %(to)s übertragen"
+
+# Translators: accounts/views.py
+msgid "Key is already active."
+msgstr "Der Schlüssel ist bereits aktiv."
+
+# Translators: accounts/views.py
+msgid "Key \"%(name)s\" reactivated"
+msgstr "Schlüssel „%(name)s“ reaktiviert"
+
+# Translators: accounts/views.py
+msgid "Current password is incorrect"
+msgstr "Das aktuelle Passwort ist falsch"
+
+# Translators: accounts/views.py
+msgid "New passwords do not match"
+msgstr "Die neuen Passwörter stimmen nicht überein"
+
+# Translators: accounts/views.py
+msgid "Password changed successfully"
+msgstr "Passwort erfolgreich geändert"
+
+# Translators: accounts/views.py
+msgid "Electricity rate must be between 0 and 10 $/kWh"
+msgstr "Das Stromtarif muss zwischen 0 und 10 $/kWh liegen"
+
+# Translators: accounts/views.py
+msgid "Power settings updated successfully"
+msgstr "Energieeinstellungen erfolgreich aktualisiert"
+
+# Translators: accounts/views.py
+msgid "Power settings reset to default (0.3300 $/kWh)"
+msgstr "Energieeinstellungen auf Standard zurückgesetzt (0.3300 $/kWh)"
+
+# Translators: accounts/views.py
+msgid "Invalid electricity rate format — please enter a number (e.g. 0.12)"
+msgstr "Ungültiges Stromtarif-Format — bitte eine Zahl eingeben (z. B. 0.12)"
+
+# Translators: accounts/views.py
+msgid "Enter a Vast.ai API token. Leave the field empty only when you do not intend to replace the saved token."
+msgstr "Gib einen Vast.ai API-Token ein. Lasse das Feld nur leer, wenn du den gespeicherten Token nicht ersetzen willst."
+
+# Translators: accounts/views.py
+msgid "Vast.ai account connected successfully."
+msgstr "Vast.ai-Konto erfolgreich verbunden."
+
+# Translators: accounts/views.py
+msgid "Vast.ai rejected this token. The existing saved token was not changed."
+msgstr "Vast.ai hat diesen Token abgelehnt. Der gespeicherte Token wurde nicht geändert."
+
+# Translators: accounts/views.py
+msgid "Could not validate the token with Vast.ai. Please try again later."
+msgstr "Der Token konnte nicht mit Vast.ai validiert werden. Bitte später erneut versuchen."
+
+# Translators: accounts/views.py
+msgid "Vast.ai credential encryption is not configured on this server."
+msgstr "Die Verschlüsselung der Vast.ai-Anmeldedaten ist auf diesem Server nicht konfiguriert."
+
+# Translators: accounts/views.py
+msgid "Vast.ai connection removed."
+msgstr "Vast.ai-Verbindung entfernt."
+
+# Translators: accounts/views.py
+msgid "Tag name is required"
+msgstr "Tag-Name ist erforderlich"
+
+# Translators: accounts/views.py
+msgid "Invalid color format"
+msgstr "Ungültiges Farformat"
+
+# Translators: accounts/views.py
+msgid "Tag \"%(name)s\" created"
+msgstr "Tag „%(name)s“ erstellt"
+
+# Translators: accounts/views.py
+msgid "Tag \"%(name)s\" already exists"
+msgstr "Tag „%(name)s“ existiert bereits"
+
+# Translators: accounts/views.py
+msgid "Tag \"%(name)s\" updated"
+msgstr "Tag „%(name)s“ aktualisiert"
+
+# Translators: accounts/views.py
+msgid "Tag \"%(name)s\" deleted"
+msgstr "Tag „%(name)s“ gelöscht"
+
+# Translators: accounts/admin.py
+msgid "API key not found."
+msgstr "API-Schlüssel nicht gefunden."
+
+# Translators: accounts/admin.py
+msgid "Target user not found."
+msgstr "Zielbenutzer nicht gefunden."
+
+# Translators: accounts/admin.py
+msgid "Key \"%(name)s\" transferred from %(from)s to %(to)s. %(count)s rig(s) affected."
+msgstr "Schlüssel „%(name)s“ von %(from)s an %(to)s übertragen. %(count)s Rig(s) betroffen."
+
+# Translators: vast_ai/views.py
+msgid "Connect your Vast.ai account in your profile to view this dashboard."
+msgstr "Verbinde dein Vast.ai-Konto im Profil, um dieses Dashboard zu sehen."
+
+# Translators: vast_ai/views.py report_error
+msgid "Vast.ai credential encryption is not configured on the server."
+msgstr "Die Verschlüsselung der Vast.ai-Anmeldedaten ist auf dem Server nicht konfiguriert."
+
+# Translators: vast_ai/views.py report_error
+msgid "Your saved Vast.ai credential needs to be entered again in your profile."
+msgstr "Deine gespeicherten Vast.ai-Anmeldedaten müssen im Profil erneut eingegeben werden."
+
+# Translators: vast_ai/views.py report_error
+msgid "Vast.ai rejected the saved token. Re-enter it in your profile."
+msgstr "Vast.ai hat den gespeicherten Token abgelehnt. Gib ihn im Profil erneut ein."
+
+# Translators: vast_ai/views.py report_error
+msgid "Your Vast.ai token does not have permission to read all required account data. Check Users, Machines and Billing/Earnings permissions."
+msgstr "Dein Vast.ai-Token hat keine Berechtigung, alle erforderlichen Kontodaten zu lesen. Prüfe die Berechtigungen Users, Machines und Billing/Earnings."
+
+# Translators: vast_ai/views.py report_error
+msgid "Vast.ai is rate limiting requests. Wait briefly before refreshing."
+msgstr "Vast.ai begrenzt die Anfragen. Warte kurz, bevor du aktualisierst."
+
+# Translators: vast_ai/views.py report_error
+msgid "Vast.ai is temporarily unavailable. Try again later."
+msgstr "Vast.ai ist vorübergehend nicht verfügbar. Versuche es später erneut."
+
+# Translators: vast_ai/views.py report_error
+msgid "Vast.ai returned an unexpected response. Try again later."
+msgstr "Vast.ai hat eine unerwartete Antwort zurückgegeben. Versuche es später erneut."
+
+# Translators: dashboard/views.py 429 text
+msgid "Rate limit exceeded. Please slow down."
+msgstr "Rate-Limit überschritten. Bitte langsamer."
+
+# Translators: dashboard/views.py reason (cached)
+msgid "Conditional distributions require raw GPUMetric samples; 7d/30d data contains compacted bucket averages."
+msgstr "Bedingte Verteilungen erfordern rohe GPUMetric-Samples; 7d/30d-Daten enthalten kompaktierte Bucket-Durchschnitte."
+
+# Translators: dashboard/views.py reason (cached)
+msgid "No valid GPU temperature samples in this reporting period."
+msgstr "Keine gültigen GPU-Temperatur-Samples in diesem Berichtszeitraum."
+
+# Translators: dashboard/rig_list.html h1+title
+msgid "Fleet Overview"
+msgstr "Flottenübersicht"
+
+# Translators: dashboard/rig_list.html counters
+msgid "%(count)s online"
+msgstr "%(count)s online"
+
+# Translators: dashboard/rig_list.html counters
+msgid "%(count)s stale"
+msgstr "%(count)s veraltet"
+
+# Translators: dashboard/rig_list.html counters
+msgid "%(count)s offline"
+msgstr "%(count)s offline"
+
+# Translators: dashboard/rig_list.html title attr
+msgid "Toggle owner email visibility for all rows"
+msgstr "Sichtbarkeit der Besitzer-E-Mails für alle Zeilen umschalten"
+
+# Translators: dashboard/rig_list.html + app-base.js
+msgid "Show emails"
+msgstr "E-Mails anzeigen"
+
+# Translators: app-base.js
+msgid "Hide emails"
+msgstr "E-Mails verbergen"
+
+# Translators: dashboard/rig_list.html placeholder
+msgid "Search rigs..."
+msgstr "Rigs suchen..."
+
+# Translators: dashboard/rig_list.html filter
+msgid "All Status"
+msgstr "Alle Status"
+
+# Translators: dashboard/rig_list.html filter+badge
+msgid "Online"
+msgstr "Online"
+
+# Translators: dashboard/rig_list.html filter+badge
+msgid "Stale"
+msgstr "Veraltet"
+
+# Translators: dashboard/rig_list.html filter+badge
+msgid "Offline"
+msgstr "Offline"
+
+# Translators: dashboard/rig_list.html filter
+msgid "All Tags"
+msgstr "Alle Tags"
+
+# Translators: dashboard/rig_list.html indicator
+msgid "⟳ Refreshing..."
+msgstr "⟳ Aktualisierung..."
+
+# Translators: dashboard/_rig_table.html th
+msgid "Rig Name"
+msgstr "Rig-Name"
+
+# Translators: dashboard/_rig_table.html th; dashboard/_metrics_cards.html th
+msgid "Status"
+msgstr "Status"
+
+# Translators: dashboard/_rig_table.html th
+msgid "Job"
+msgstr "Job"
+
+# Translators: dashboard/_rig_table.html th
+msgid "Last Seen"
+msgstr "Zuletzt gesehen"
+
+# Translators: dashboard/_rig_table.html th
+msgid "Uptime"
+msgstr "Betriebszeit"
+
+# Translators: dashboard/_rig_table.html th; dashboard/_metrics_cards.html power split; vast_ai/report.html th
+msgid "GPU"
+msgstr "GPU"
+
+# Translators: dashboard/_rig_table.html th
+msgid "GPU Temp [°C]"
+msgstr "GPU-Temp. [°C]"
+
+# Translators: dashboard/_rig_table.html th
+msgid "GPU Fan [%%]"
+msgstr "GPU-Lüfter [%%]"
+
+# Translators: dashboard/_rig_table.html th
+msgid "GPU Util [%%]"
+msgstr "GPU-Auslast. [%%]"
+
+# Translators: dashboard/_rig_table.html th
+msgid "CPU Temp [°C]"
+msgstr "CPU-Temp. [°C]"
+
+# Translators: dashboard/_rig_table.html th
+msgid "CPU [%%]"
+msgstr "CPU [%%]"
+
+# Translators: dashboard/_rig_table.html th
+msgid "Disk Util [%%]"
+msgstr "Festplatten-Auslast. [%%]"
+
+# Translators: dashboard/_rig_table.html th
+msgid "Power [W]"
+msgstr "Leistung [W]"
+
+# Translators: dashboard/_rig_table.html th
+msgid "Agent"
+msgstr "Agent"
+
+# Translators: dashboard/_rig_table.html title attr; chart-base.js tooltip
+msgid "Active job"
+msgstr "Aktiver Job"
+
+# Translators: dashboard/_rig_table.html title attr; chart-base.js tooltip
+msgid "No active job"
+msgstr "Kein aktiver Job"
+
+# Translators: dashboard/_rig_table.html empty
+msgid "No rigs found. Deploy the monitoring agent to enroll your first rig."
+msgstr "Keine Rigs gefunden. Stelle den Monitoring-Agent bereit, um dein erstes Rig zu registrieren."
+
+# Translators: dashboard/_rig_status_badge.html
+msgid "Last payload: %(time)s ago"
+msgstr "Letzte Daten: vor %(time)s"
+
+# Translators: dashboard/_rig_status_badge.html
+msgid "No payload"
+msgstr "Keine Daten"
+
+# Translators: dashboard/_rig_tags.html title attr
+msgid "Remove tag"
+msgstr "Tag entfernen"
+
+# Translators: dashboard/_rig_tags.html button
+msgid "+ Add tag"
+msgstr "+ Tag hinzufügen"
+
+# Translators: dashboard/rig_detail.html title attr
+msgid "Rename rig"
+msgstr "Rig umbenennen"
+
+# Translators: dashboard/rig_detail.html title attr
+msgid "Delete rig"
+msgstr "Rig löschen"
+
+# Translators: dashboard/rig_detail.html tab
+msgid "📊 Live Metrics"
+msgstr "📊 Live-Metriken"
+
+# Translators: dashboard/rig_detail.html title attr
+msgid "Reload charts"
+msgstr "Diagramme neu laden"
+
+# Translators: dashboard/rig_detail.html tab
+msgid "📈 Historical Charts ↻"
+msgstr "📈 Historische Diagramme ↻"
+
+# Translators: dashboard/rig_detail.html tab
+msgid "📦 Containers"
+msgstr "📦 Container"
+
+# Translators: dashboard/rig_detail.html tab
+msgid "⚠️ Errors"
+msgstr "⚠️ Fehler"
+
+# Translators: dashboard/rig_detail.html tab
+msgid "📋 Report"
+msgstr "📋 Bericht"
+
+# Translators: dashboard/rig_detail.html
+msgid "Historical telemetry"
+msgstr "Historische Telemetrie"
+
+# Translators: dashboard/rig_detail.html
+msgid "Charts not loaded"
+msgstr "Diagramme nicht geladen"
+
+# Translators: dashboard/rig_detail.html section
+msgid "Container History"
+msgstr "Container-Verlauf"
+
+# Translators: dashboard/rig_detail.html count-pair
+msgid "%(counter)s state change"
+msgid_plural "%(counter)s state changes"
+msgstr[0] "%(counter)s Zustandswechsel"
+msgstr[1] "%(counter)s Zustandswechsel"
+
+# Translators: dashboard/rig_detail.html empty
+msgid "✓ No container history recorded."
+msgstr "✓ Kein Container-Verlauf aufgezeichnet."
+
+# Translators: dashboard/rig_detail.html section
+msgid "Error History"
+msgstr "Fehlerverlauf"
+
+# Translators: dashboard/rig_detail.html count-pair
+msgid "%(counter)s error"
+msgid_plural "%(counter)s errors"
+msgstr[0] "%(counter)s Fehler"
+msgstr[1] "%(counter)s Fehler"
+
+# Translators: dashboard/rig_detail.html empty
+msgid "✓ No errors recorded."
+msgstr "✓ Keine Fehler aufgezeichnet."
+
+# Translators: dashboard/rig_detail.html
+msgid "Range:"
+msgstr "Zeitraum:"
+
+# Translators: dashboard/rig_detail.html button
+msgid "Delete Rig"
+msgstr "Rig löschen"
+
+# Translators: dashboard/rig_detail.html modal
+msgid "Are you sure you want to delete \"%(name)s\"?"
+msgstr "Bist du sicher, dass du „%(name)s“ löschen willst?"
+
+# Translators: dashboard/rig_detail.html modal
+msgid "⚠ This action will permanently remove the rig and all associated data from the database. This cannot be undone."
+msgstr "⚠ Diese Aktion entfernt das Rig und alle zugehörigen Daten dauerhaft aus der Datenbank. Sie kann nicht rückgängig gemacht werden."
+
+# Translators: dashboard/rig_detail.html modal button
+msgid "Delete Permanently"
+msgstr "Endgültig löschen"
+
+# Translators: dashboard/_rig_deleted_notice.html
+msgid "Rig \"%(name)s\" has been permanently deleted."
+msgstr "Rig „%(name)s“ wurde endgültig gelöscht."
+
+# Translators: dashboard/_rig_deleted_notice.html
+msgid "Redirecting to fleet overview..."
+msgstr "Weiterleitung zur Flottenübersicht..."
+
+# Translators: dashboard/add_rig.html h1+title
+msgid "Add New Rig"
+msgstr "Neues Rig hinzufügen"
+
+# Translators: dashboard/add_rig.html intro
+msgid "Follow these steps on each GPU rig you want to monitor. The agent collects hardware metrics every 60 seconds via cron and sends them to this server."
+msgstr "Führe diese Schritte auf jedem GPU-Rig aus, das du überwachen willst. Der Agent sammelt alle 60 Sekunden per Cron Hardware-Metriken und sendet sie an diesen Server."
+
+# Translators: dashboard/add_rig.html h3
+msgid "Transfer Agent Files to the Rig"
+msgstr "Agent-Dateien auf das Rig übertragen"
+
+# Translators: dashboard/add_rig.html li
+msgid "Clone the repository on the rig and navigate to the agent directory."
+msgstr "Klone das Repository auf dem Rig und wechsle ins Agent-Verzeichnis."
+
+# Translators: dashboard/add_rig.html (path stays)
+msgid "Suggested path: ~/workspace/GPU-Rig-Monitoring-Platform/agent"
+msgstr "Vorgeschlagener Pfad: ~/workspace/GPU-Rig-Monitoring-Platform/agent"
+
+# Translators: dashboard/add_rig.html h3
+msgid "Run the Installer"
+msgstr "Installer ausführen"
+
+# Translators: dashboard/add_rig.html li
+msgid "The installer creates the monitoring user, directories, virtualenv, config, sudoers, cron job, and auto-update check."
+msgstr "Der Installer erstellt den Monitoring-Benutzer, Verzeichnisse, Virtualenv, Konfiguration, Sudoers, Cron-Job und die Auto-Update-Prüfung."
+
+# Translators: dashboard/add_rig.html summary
+msgid "Ubuntu 22.04 (Python 3.10) — click to expand"
+msgstr "Ubuntu 22.04 (Python 3.10) — zum Aufklappen klicken"
+
+# Translators: dashboard/add_rig.html
+msgid "Note: Must be run with bash, not sh. Uses set -o pipefail."
+msgstr "Hinweis: Muss mit bash ausgeführt werden, nicht mit sh. Verwendet set -o pipefail."
+
+# Translators: dashboard/add_rig.html th
+msgid "Step"
+msgstr "Schritt"
+
+# Translators: dashboard/add_rig.html th
+msgid "What It Does"
+msgstr "Was es tut"
+
+# Translators: dashboard/add_rig.html li
+msgid "Creates monitoring-agent system user (no-login shell)"
+msgstr "Erstellt den Systembenutzer monitoring-agent (no-login shell)"
+
+# Translators: dashboard/add_rig.html li
+msgid "Creates directories: /opt/monitoring-agent/, /etc/monitoring-agent/, /opt/monitoring-agent/var/log/"
+msgstr "Erstellt Verzeichnisse: /opt/monitoring-agent/, /etc/monitoring-agent/, /opt/monitoring-agent/var/log/"
+
+# Translators: dashboard/add_rig.html li
+msgid "Creates Python virtualenv; installs psutil, py-cpuinfo, requests, pyyaml, pynvml; Docker via CLI (no Python SDK)"
+msgstr "Erstellt ein Python-Virtualenv; installiert psutil, py-cpuinfo, requests, pyyaml, pynvml; Docker per CLI (kein Python SDK)"
+
+# Translators: dashboard/add_rig.html li
+msgid "Copies run.py; creates config template at /etc/monitoring-agent/config.yaml"
+msgstr "Kopiert run.py; erstellt Konfigurationsvorlage unter /etc/monitoring-agent/config.yaml"
+
+# Translators: dashboard/add_rig.html li
+msgid "Configures sudoers (/etc/sudoers.d/monitoring-agent) for SMART, NVMe, journalctl, docker (read-only, passwordless)"
+msgstr "Konfiguriert Sudoers (/etc/sudoers.d/monitoring-agent) für SMART, NVMe, journalctl, Docker (read-only, ohne Passwort)"
+
+# Translators: dashboard/add_rig.html li
+msgid "Creates cron job — runs every 60s with flock to prevent overlaps"
+msgstr "Erstellt einen Cron-Job — läuft alle 60 s mit flock, um Überschneidungen zu verhindern"
+
+# Translators: dashboard/add_rig.html li
+msgid "Schedules daily auto-update check (random time to avoid thundering herd)"
+msgstr "Plant die tägliche Auto-Update-Prüfung (zufällige Zeit, um Thundering Herd zu vermeiden)"
+
+# Translators: dashboard/add_rig.html h3
+msgid "Configure the Agent"
+msgstr "Agent konfigurieren"
+
+# Translators: dashboard/add_rig.html li
+msgid "Edit the config file on the rig and add your API key."
+msgstr "Bearbeite die Konfigurationsdatei auf dem Rig und füge deinen API-Schlüssel hinzu."
+
+# Translators: dashboard/add_rig.html li
+msgid "Create API Key in Dashboard"
+msgstr "API-Schlüssel im Dashboard erstellen"
+
+# Translators: dashboard/add_rig.html link
+msgid "← Click to open API Keys page"
+msgstr "← Klicke, um die API-Schlüssel-Seite zu öffnen"
+
+# Translators: dashboard/add_rig.html (config doc)
+msgid "rig_uuid: \"auto\" — auto-generates permanent UUID on first run"
+msgstr "rig_uuid: \"auto\" — generiert beim ersten Lauf automatisch eine permanente UUID"
+
+# Translators: dashboard/add_rig.html (config doc)
+msgid "rig_name: Initial name (used once at registration). Leave empty to use hostname. Rename later via dashboard."
+msgstr "rig_name: Anfangsname (nur bei der Registrierung verwendet). Leer lassen, um den Hostnamen zu verwenden. Später im Dashboard umbenennen."
+
+# Translators: dashboard/add_rig.html (config doc)
+msgid "api_key: Required. From Dashboard → API Keys → Create (shown only once)"
+msgstr "api_key: erforderlich. Aus Dashboard → API-Schlüssel → Erstellen (nur einmal sichtbar)"
+
+# Translators: dashboard/add_rig.html (config doc)
+msgid "server_endpoint: Required. Your server HTTPS URL, no trailing slash (auto-filled: %(url)s)"
+msgstr "server_endpoint: erforderlich. Die HTTPS-URL deines Servers, ohne abschließenden Schrägstrich (automatisch gefüllt: %(url)s)"
+
+# Translators: dashboard/add_rig.html (config doc)
+msgid "expected_gpu_count: 0 = auto-detect, or set exact count to flag mismatches"
+msgstr "expected_gpu_count: 0 = automatische Erkennung, oder genaue Anzahl angeben, um Abweichungen zu markieren"
+
+# Translators: dashboard/add_rig.html h3
+msgid "Test the Agent Optional"
+msgstr "Agent testen (optional)"
+
+# Translators: dashboard/add_rig.html li
+msgid "Run the agent manually to verify it can collect metrics and reach the server. This step is optional — the cron job starts automatically within 1 minute and the rig will appear in Fleet Overview within 2 minutes if configured correctly."
+msgstr "Führe den Agent manuell aus, um zu prüfen, dass er Metriken sammelt und den Server erreicht. Dieser Schritt ist optional — der Cron-Job startet automatisch innerhalb einer Minute, und das Rig erscheint innerhalb von 2 Minuten in der Flottenübersicht, wenn alles korrekt konfiguriert ist."
+
+# Translators: dashboard/add_rig.html li
+msgid "Expected output (JSON logs):"
+msgstr "Erwartete Ausgabe (JSON-Logs):"
+
+# Translators: dashboard/add_rig.html li
+msgid "The cron job starts automatically within 1 minute. Check /opt/monitoring-agent/var/log/agent.log for ongoing logs."
+msgstr "Der Cron-Job startet automatisch innerhalb einer Minute. Laufende Logs findest du unter /opt/monitoring-agent/var/log/agent.log."
+
+# Translators: dashboard/add_rig.html h3
+msgid "Next Steps"
+msgstr "Nächste Schritte"
+
+# Translators: dashboard/add_rig.html li
+msgid "The rig will appear in Fleet Overview within 2 minutes."
+msgstr "Das Rig erscheint innerhalb von 2 Minuten in der Flottenübersicht."
+
+# Translators: dashboard/add_rig.html li
+msgid "For troubleshooting, see the Agent README."
+msgstr "Zur Fehlerbehebung siehe die README des Agenten."
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "Software"
+msgstr "Software"
+
+# Translators: dashboard/_metrics_cards.html; vast_ai/report.html
+msgid "Hostname:"
+msgstr "Hostname:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "OS:"
+msgstr "OS:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Kernel:"
+msgstr "Kernel:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Uptime:"
+msgstr "Betriebszeit:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "NVIDIA Driver:"
+msgstr "NVIDIA-Treiber:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Docker:"
+msgstr "Docker:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Agent:"
+msgstr "Agent:"
+
+# Translators: dashboard/_metrics_cards.html card; dashboard/_report_table.html section; vast_ai/report.html row label
+msgid "CPU"
+msgstr "CPU"
+
+# Translators: dashboard/_metrics_cards.html summary
+msgid "CPUs:"
+msgstr "CPUs:"
+
+# Translators: dashboard/_metrics_cards.html summary
+msgid "GPUs:"
+msgstr "GPUs:"
+
+# Translators: dashboard/_metrics_cards.html summary
+msgid "Disks:"
+msgstr "Festplatten:"
+
+# Translators: dashboard/_metrics_cards.html unit
+msgid "cores"
+msgstr "Kerne"
+
+# Translators: dashboard/_metrics_cards.html unit
+msgid "threads"
+msgstr "Threads"
+
+# Translators: dashboard/_metrics_cards.html; dashboard/_metrics_cards.html gpu row
+msgid "Temp:"
+msgstr "Temp.:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Freq:"
+msgstr "Freq.:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Load:"
+msgstr "Last:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Per-Core Utilization (%(count)s logical cores)"
+msgstr "Auslastung je Kern (%(count)s logische Kerne)"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Per-Core Temperature (%(count)s logical cores)"
+msgstr "Temperatur je Kern (%(count)s logische Kerne)"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Per-Core Frequency (%(count)s logical cores)"
+msgstr "Frequenz je Kern (%(count)s logische Kerne)"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Core %(index)s:"
+msgstr "Kern %(index)s:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Utilization:"
+msgstr "Auslastung:"
+
+# Translators: dashboard/_metrics_cards.html empty
+msgid "No data"
+msgstr "Keine Daten"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "Power Consumption"
+msgstr "Stromverbrauch"
+
+# Translators: dashboard/_metrics_cards.html power split
+msgid "Other"
+msgstr "Sonstiges"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "est."
+msgstr "geschätzt"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Cost: $%(cost)s/hr"
+msgstr "Kosten: $%(cost)s/Std."
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Est. daily: $%(cost)s"
+msgstr "Geschätzt täglich: $%(cost)s"
+
+# Translators: dashboard/_metrics_cards.html empty
+msgid "No power data"
+msgstr "Keine Stromdaten"
+
+# Translators: dashboard/_metrics_cards.html card; dashboard/_report_table.html section
+msgid "Memory"
+msgstr "Arbeitsspeicher"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Used:"
+msgstr "Belegt:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Total:"
+msgstr "Gesamt:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Free:"
+msgstr "Frei:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Cached:"
+msgstr "Cache:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Swap:"
+msgstr "Swap:"
+
+# Translators: dashboard/_metrics_cards.html card; vast_ai/report.html row label
+msgid "Motherboard"
+msgstr "Mainboard"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "BIOS:"
+msgstr "BIOS:"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "Storage (%(count)s)"
+msgstr "Speicher (%(count)s)"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Model:"
+msgstr "Modell:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Serial:"
+msgstr "Seriennummer:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "WWN:"
+msgstr "WWN:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Capacity:"
+msgstr "Kapazität:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "SMART:"
+msgstr "SMART:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Total: Read %(read)s · Write %(write)s"
+msgstr "Gesamt: Lesen %(read)s · Schreiben %(write)s"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Since last update — Read: %(read)s MB · Write: %(write)s MB"
+msgstr "Seit der letzten Aktualisierung — Lesen: %(read)s MB · Schreiben: %(write)s MB"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "IOPS: %(read)s / %(write)s"
+msgstr "IOPS: %(read)s / %(write)s"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Util:"
+msgstr "Auslast.:"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "GPU (%(count)s)"
+msgstr "GPU (%(count)s)"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Board:"
+msgstr "Board:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Subvendor:"
+msgstr "Subvendor:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "VBIOS:"
+msgstr "VBIOS:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "PCI Bus:"
+msgstr "PCI-Bus:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Arch:"
+msgstr "Architektur:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Bus:"
+msgstr "Bus:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Board ID:"
+msgstr "Board-ID:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "PCI Subsystem:"
+msgstr "PCI-Subsystem:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "INFOROM:"
+msgstr "INFOROM:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Thermal: shutdown=%(shutdown)s°C slowdown=%(slowdown)s°C mem_max=%(mem_max)s°C"
+msgstr "Thermisch: Shutdown=%(shutdown)s°C Drosselung=%(slowdown)s°C mem_max=%(mem_max)s°C"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Max clocks: Gfx=%(gfx)s Mem=%(mem)s SM=%(sm)s MHz"
+msgstr "Max. Taktraten: Gfx=%(gfx)s Mem=%(mem)s SM=%(sm)s MHz"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "P-states:"
+msgstr "P-States:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "MIG: ENABLED"
+msgstr "MIG: AKTIVIERT"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "BAR1: %(used)s/%(total)s MB"
+msgstr "BAR1: %(used)s/%(total)s MB"
+
+# Translators: dashboard/_metrics_cards.html util label; chart dataset label prefix (Core 0, Core 1)
+msgid "Core"
+msgstr "Kern"
+
+# Translators: dashboard/_metrics_cards.html util label
+msgid "Mem"
+msgstr "Speicher"
+
+# Translators: dashboard/_metrics_cards.html gpu row
+msgid "Fan:"
+msgstr "Lüfter:"
+
+# Translators: dashboard/_metrics_cards.html gpu row
+msgid "Power:"
+msgstr "Leistung:"
+
+# Translators: dashboard/_metrics_cards.html gpu row
+msgid "PCIe:"
+msgstr "PCIe:"
+
+# Translators: dashboard/_metrics_cards.html empty
+msgid "No GPU"
+msgstr "Keine GPU"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "GPU Processes (%(count)s)"
+msgstr "GPU-Prozesse (%(count)s)"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "Top Processes (%(count)s total)"
+msgstr "Top-Prozesse (insgesamt %(count)s)"
+
+# Translators: dashboard/_metrics_cards.html table header
+msgid "By CPU"
+msgstr "Nach CPU"
+
+# Translators: dashboard/_metrics_cards.html table header
+msgid "By Memory"
+msgstr "Nach Speicher"
+
+# Translators: dashboard/_metrics_cards.html th
+msgid "PID"
+msgstr "PID"
+
+# Translators: dashboard/_metrics_cards.html th
+msgid "Process"
+msgstr "Prozess"
+
+# Translators: dashboard/_metrics_cards.html th
+msgid "CPU%%"
+msgstr "CPU%%"
+
+# Translators: dashboard/_metrics_cards.html th
+msgid "Mem%%"
+msgstr "Speicher%%"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "Process Details"
+msgstr "Prozessdetails"
+
+# Translators: dashboard/_metrics_cards.html th
+msgid "Command"
+msgstr "Befehl"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "Network (%(count)s)"
+msgstr "Netzwerk (%(count)s)"
+
+# Translators: dashboard/_metrics_cards.html th
+msgid "Interface"
+msgstr "Interface"
+
+# Translators: dashboard/_metrics_cards.html th
+msgid "IPv4"
+msgstr "IPv4"
+
+# Translators: dashboard/_metrics_cards.html th
+msgid "Speed"
+msgstr "Geschwindigkeit"
+
+# Translators: dashboard/_metrics_cards.html th
+msgid "RX"
+msgstr "RX"
+
+# Translators: dashboard/_metrics_cards.html th
+msgid "TX"
+msgstr "TX"
+
+# Translators: dashboard/_metrics_cards.html th; dashboard/_report_table.html row label; chart-loaders.js y-axis
+msgid "Errors"
+msgstr "Fehler"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "Docker (%(count)s)"
+msgstr "Docker (%(count)s)"
+
+# Translators: dashboard/_metrics_cards.html th
+msgid "Image"
+msgstr "Image"
+
+# Translators: dashboard/_metrics_cards.html th
+msgid "Container ID"
+msgstr "Container-ID"
+
+# Translators: dashboard/_metrics_cards.html th
+msgid "Created"
+msgstr "Erstellt"
+
+# Translators: dashboard/_metrics_cards.html empty
+msgid "No containers"
+msgstr "Keine Container"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "Container Details (%(count)s running)"
+msgstr "Container-Details (%(count)s laufend)"
+
+# Translators: dashboard/_metrics_cards.html; vast_ai/report.html row label
+msgid "Running"
+msgstr "Laufend"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "Manifest"
+msgstr "Manifest"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Image:"
+msgstr "Image:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Digest:"
+msgstr "Digest:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Platform:"
+msgstr "Plattform:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "State:"
+msgstr "Zustand:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Started"
+msgstr "Gestartet"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "OOM Exit"
+msgstr "OOM-Exit"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Mounts:"
+msgstr "Mounts:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Networks:"
+msgstr "Netzwerke:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Labels:"
+msgstr "Labels:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Annotations:"
+msgstr "Annotations:"
+
+# Translators: dashboard/_metrics_cards.html empty
+msgid "No manifest data"
+msgstr "Keine Manifest-Daten"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "Extended Details"
+msgstr "Erweiterte Details"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Port Bindings:"
+msgstr "Port-Bindings:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Resources:"
+msgstr "Ressourcen:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Restart:"
+msgstr "Neustart:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Reservations:"
+msgstr "Reservierungen:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Restarts:"
+msgstr "Neustarts:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Exposed:"
+msgstr "Exposed:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Workdir:"
+msgstr "Workdir:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Entrypoint:"
+msgstr "Entrypoint:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Cmd:"
+msgstr "Cmd:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "User:"
+msgstr "Benutzer:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Healthcheck:"
+msgstr "Healthcheck:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Security:"
+msgstr "Sicherheit:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "DNS:"
+msgstr "DNS:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Env:"
+msgstr "Env:"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "Logs (last 100 lines)"
+msgstr "Logs (letzte 100 Zeilen)"
+
+# Translators: dashboard/_metrics_cards.html empty
+msgid "No logs (non-json-file driver or unreadable)"
+msgstr "Keine Logs (kein json-file-Treiber oder nicht lesbar)"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "Container Details"
+msgstr "Container-Details"
+
+# Translators: dashboard/_metrics_cards.html empty
+msgid "No running containers"
+msgstr "Keine laufenden Container"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "Latest Errors"
+msgstr "Letzte Fehler"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Last 5 shown"
+msgstr "Die letzten 5 werden angezeigt"
+
+# Translators: dashboard/_metrics_cards.html empty
+msgid "✓ No errors"
+msgstr "✓ Keine Fehler"
+
+# Translators: dashboard/_metrics_cards.html stale suffix
+msgid "(stale)"
+msgstr "(veraltet)"
+
+# Translators: dashboard/_report_table.html link
+msgid "Show full UUID comparison"
+msgstr "Vollständigen UUID-Vergleich anzeigen"
+
+# Translators: dashboard/_report_table.html th
+msgid "Metric"
+msgstr "Metrik"
+
+# Translators: dashboard/_report_table.html th
+msgid "Value"
+msgstr "Wert"
+
+# Translators: dashboard/_report_table.html th+tooltip
+msgid "Average"
+msgstr "Durchschnitt"
+
+# Translators: dashboard/_report_table.html th+tooltip; vast_ai/report.html row label
+msgid "Max"
+msgstr "Max."
+
+# Translators: dashboard/_report_table.html row label
+msgid "Temperature"
+msgstr "Temperatur"
+
+# Translators: dashboard/_report_table.html row label; dashboard/views.py robust label (display-only)
+msgid "Core Utilization"
+msgstr "Kernauslastung"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Underutilization Duration"
+msgstr "Unterauslastungsdauer"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Thermal Degradation Slope"
+msgstr "Thermische Degradationssteigung"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Mem Controller Util"
+msgstr "Speichercontroller-Auslast."
+
+# Translators: dashboard/_report_table.html row label; dashboard/views.py robust label (display-only)
+msgid "Power Draw"
+msgstr "Leistungsaufnahme"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Cooling Efficiency"
+msgstr "Kühleffizienz"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Fan-Adjusted Cooling Response"
+msgstr "Lüfterkorrigierte Kühlreaktion"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Temperature-to-Power Stability"
+msgstr "Temperatur-Leistungs-Stabilität"
+
+# Translators: dashboard/_report_table.html row label
+msgid "VRAM Used"
+msgstr "VRAM-Nutzung"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Fan Speed"
+msgstr "Lüftergeschwindigkeit"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Core Clock"
+msgstr "Kerntakt"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Memory Clock"
+msgstr "Speichertakt"
+
+# Translators: dashboard/_report_table.html section
+msgid "Temperature Threshold Exceedance (%(threshold)s°C)"
+msgstr "Temperaturschwellen-Überschreitung (%(threshold)s°C)"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Exceedance Events"
+msgstr "Überschreitungsereignisse"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Total Exceedance Duration"
+msgstr "Gesamtdauer der Überschreitung"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Longest Exceedance"
+msgstr "Längste Überschreitung"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Observed Time Above Threshold"
+msgstr "Beobachtungszeit über dem Schwellenwert"
+
+# Translators: dashboard/_report_table.html section
+msgid "GPU Telemetry Coverage"
+msgstr "GPU-Telemetrie-Abdeckung"
+
+# Translators: dashboard/_report_table.html th
+msgid "Coverage Metric"
+msgstr "Abdeckungsmetrik"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Recorded Samples"
+msgstr "Erfasste Samples"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Time Coverage"
+msgstr "Zeitabdeckung"
+
+# Translators: dashboard/_report_table.html section
+msgid "GPU Data Completeness"
+msgstr "GPU-Datenvollständigkeit"
+
+# Translators: dashboard/_report_table.html th
+msgid "Data Completeness %%"
+msgstr "Datenvollständigkeit %%"
+
+# Translators: dashboard/_report_table.html row label; dashboard/views.py robust label (display-only)
+msgid "Memory Controller Utilization"
+msgstr "Speichercontroller-Auslastung"
+
+# Translators: dashboard/_report_table.html section
+msgid "GPU Percentiles"
+msgstr "GPU-Perzentile"
+
+# Translators: dashboard/_report_table.html section
+msgid "GPU Robust Distribution"
+msgstr "Robuste GPU-Verteilung"
+
+# Translators: dashboard/_report_table.html section
+msgid "Robust Distribution & Outlier Detection"
+msgstr "Robuste Verteilung und Ausreißererkennung"
+
+# Translators: dashboard/_report_table.html th
+msgid "MAD"
+msgstr "MAD"
+
+# Translators: dashboard/_report_table.html th
+msgid "IQR"
+msgstr "IQR"
+
+# Translators: dashboard/_report_table.html th
+msgid "Outliers"
+msgstr "Ausreißer"
+
+# Translators: dashboard/_report_table.html th
+msgid "Rate"
+msgstr "Rate"
+
+# Translators: dashboard/_report_table.html th
+msgid "Samples"
+msgstr "Samples"
+
+# Translators: dashboard/_report_table.html note
+msgid "Outliers are statistical candidates, not confirmed hardware faults. Startup/shutdown and workload transitions can be legitimate causes."
+msgstr "Ausreißer sind statistische Kandidaten, keine bestätigten Hardware-Defekte. Start/Stopp und Lastwechsel können legitime Ursachen sein."
+
+# Translators: dashboard/_report_table.html note
+msgid "Robust Distribution & Outlier Detection require raw GPUMetric samples; 7d/30d data contains compacted bucket averages."
+msgstr "Robuste Verteilung und Ausreißererkennung erfordern rohe GPUMetric-Samples; 7d/30d-Daten enthalten kompaktierte Bucket-Durchschnitte."
+
+# Translators: dashboard/_report_table.html section
+msgid "Conditional Temperature Statistics"
+msgstr "Bedingte Temperaturstatistiken"
+
+# Translators: dashboard/_report_table.html sub; chart title
+msgid "Temperature by normalized GPU power draw"
+msgstr "Temperatur nach normalisierter GPU-Leistungsaufnahme"
+
+# Translators: dashboard/_report_table.html sub
+msgid "Power-limit usage"
+msgstr "Power-Limit-Nutzung"
+
+# Translators: dashboard/_report_table.html th
+msgid "Avg temp"
+msgstr "Ø Temp."
+
+# Translators: dashboard/_report_table.html th
+msgid "P95 temp"
+msgstr "P95-Temp."
+
+# Translators: dashboard/_report_table.html empty
+msgid "No samples with a valid power limit and power draw."
+msgstr "Keine Samples mit gültigem Power-Limit und Leistungsaufnahme."
+
+# Translators: dashboard/_report_table.html sub; chart title (dup of report)
+msgid "Temperature by GPU utilization"
+msgstr "Temperatur nach GPU-Auslastung"
+
+# Translators: dashboard/_report_table.html th
+msgid "Utilization"
+msgstr "Auslastung"
+
+# Translators: dashboard/_report_table.html section
+msgid "GPU Identity Changes (%(range)sh)"
+msgstr "GPU-Identitätswechsel (%(range)sh)"
+
+# Translators: dashboard/_report_table.html counter
+msgid "%(counter)s change"
+msgid_plural "%(counter)s changes"
+msgstr[0] "%(counter)s Änderung"
+msgstr[1] "%(counter)s Änderungen"
+
+# Translators: dashboard/_report_table.html
+msgid "GPU Replacement"
+msgstr "GPU-Austausch"
+
+# Translators: dashboard/_report_table.html
+msgid "Model Change"
+msgstr "Modellwechsel"
+
+# Translators: dashboard/_report_table.html
+msgid "UUID Only"
+msgstr "Nur UUID"
+
+# Translators: dashboard/_report_table.html
+msgid "BEFORE"
+msgstr "VORHER"
+
+# Translators: dashboard/_report_table.html
+msgid "AFTER"
+msgstr "NACHHER"
+
+# Translators: dashboard/_report_table.html
+msgid "OLD UUID"
+msgstr "ALTE UUID"
+
+# Translators: dashboard/_report_table.html
+msgid "NEW UUID"
+msgstr "NEUE UUID"
+
+# Translators: dashboard/_report_table.html
+msgid "Detected at %(time)s ago"
+msgstr "Erkannt vor %(time)s"
+
+# Translators: dashboard/_report_table.html section
+msgid "CPU and System Percentiles"
+msgstr "CPU- und System-Perzentile"
+
+# Translators: dashboard/_report_table.html row label; chart title
+msgid "CPU Utilization"
+msgstr "CPU-Auslastung"
+
+# Translators: dashboard/_report_table.html row label; chart title
+msgid "CPU Temperature"
+msgstr "CPU-Temperatur"
+
+# Translators: dashboard/_report_table.html row label; chart title
+msgid "CPU Power"
+msgstr "CPU-Leistung"
+
+# Translators: dashboard/_report_table.html row label; chart title
+msgid "CPU Frequency"
+msgstr "CPU-Frequenz"
+
+# Translators: dashboard/_report_table.html row label; chart title (dup)
+msgid "Total System Power"
+msgstr "Gesamtsystemleistung"
+
+# Translators: dashboard/_report_table.html section
+msgid "System Telemetry Coverage"
+msgstr "System-Telemetrie-Abdeckung"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Recorded Snapshots"
+msgstr "Erfasste Snapshots"
+
+# Translators: dashboard/_report_table.html section
+msgid "System Data Completeness"
+msgstr "System-Datenvollständigkeit"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Active Job State"
+msgstr "Aktiver Job-Status"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Error Count"
+msgstr "Fehleranzahl"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Used"
+msgstr "Belegt"
+
+# Translators: dashboard/_report_table.html row label; chart title
+msgid "Swap Used"
+msgstr "Belegter Swap"
+
+# Translators: dashboard/_report_table.html section
+msgid "Disk"
+msgstr "Festplatte"
+
+# Translators: dashboard/_report_table.html th
+msgid "Total / Peak"
+msgstr "Gesamt / Spitze"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Max Usage"
+msgstr "Max. Nutzung"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Read"
+msgstr "Lesen"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Write"
+msgstr "Schreiben"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Peak Read IOPS"
+msgstr "Spitzen-Lese-IOPS"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Peak Write IOPS"
+msgstr "Spitzen-Schreib-IOPS"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Peak Utilization"
+msgstr "Spitzenauslastung"
+
+# Translators: dashboard/_report_table.html section; vast_ai/report.html row label
+msgid "Network"
+msgstr "Netzwerk"
+
+# Translators: dashboard/_report_table.html th
+msgid "Total"
+msgstr "Gesamt"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Received"
+msgstr "Empfangen"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Transmitted"
+msgstr "Gesendet"
+
+# Translators: dashboard/_report_table.html section
+msgid "System"
+msgstr "System"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Avg Power"
+msgstr "Ø Leistung"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Max Power"
+msgstr "Max. Leistung"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Total Energy"
+msgstr "Gesamtenergie"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Cost Estimate"
+msgstr "Kostenschätzung"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Cost per Active GPU-Hour"
+msgstr "Kosten pro aktive GPU-Stunde"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Idle Power Waste Cost"
+msgstr "Kosten der Leerlauf-Stromverschwendung"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Total Errors"
+msgstr "Gesamtfehler"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Job Saturation"
+msgstr "Job-Sättigung"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Idle Power Waste Ratio"
+msgstr "Leerlauf-Stromverlust-Verhältnis"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Job State Transition Frequency"
+msgstr "Häufigkeit von Job-Zustandswechseln"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Power-on Hours Before Restart"
+msgstr "Betriebsstunden vor dem Neustart"
+
+# Translators: dashboard/_report_table.html section
+msgid "Database Storage for this Rig"
+msgstr "Datenbankspeicher für dieses Rig"
+
+# Translators: dashboard/_report_table.html th
+msgid "Table"
+msgstr "Tabelle"
+
+# Translators: dashboard/_report_table.html th
+msgid "Rows"
+msgstr "Zeilen"
+
+# Translators: dashboard/_report_table.html th; chart-loaders.js tooltip unit
+msgid "MB"
+msgstr "MB"
+
+# Translators: chart title
+msgid "GPU Temperature"
+msgstr "GPU-Temperatur"
+
+# Translators: chart title
+msgid "GPU Utilization"
+msgstr "GPU-Auslastung"
+
+# Translators: chart title
+msgid "GPU Memory Utilization"
+msgstr "GPU-Speicherauslastung"
+
+# Translators: chart title
+msgid "VRAM Usage"
+msgstr "VRAM-Nutzung"
+
+# Translators: chart title
+msgid "GPU Power Draw"
+msgstr "GPU-Leistungsaufnahme"
+
+# Translators: chart title
+msgid "GPU Core Clock"
+msgstr "GPU-Kerntakt"
+
+# Translators: chart title
+msgid "GPU Memory Clock"
+msgstr "GPU-Speichertakt"
+
+# Translators: chart title
+msgid "GPU Fan Speed"
+msgstr "GPU-Lüftergeschwindigkeit"
+
+# Translators: chart title
+msgid "GPU Mem Controller Util"
+msgstr "GPU-Speichercontroller-Auslast."
+
+# Translators: chart title
+msgid "CPU Load Average"
+msgstr "CPU-Durchschnittslast"
+
+# Translators: chart title
+msgid "Memory Used"
+msgstr "Belegter Speicher"
+
+# Translators: chart title + dataset label
+msgid "Uptime (days)"
+msgstr "Betriebszeit (Tage)"
+
+# Translators: chart title + dataset label
+msgid "Active Job"
+msgstr "Aktiver Job"
+
+# Translators: chart title + dataset label
+msgid "Errors/min"
+msgstr "Fehler/min"
+
+# Translators: chart title
+msgid "Error Frequency"
+msgstr "Fehlerhäufigkeit"
+
+# Translators: chart title + dataset label
+msgid "Disk Usage %"
+msgstr "Festplattennutzung %"
+
+# Translators: chart title
+msgid "Disk Utilization"
+msgstr "Festplatten-Auslastung"
+
+# Translators: chart title
+msgid "Disk Read/Write"
+msgstr "Festplatten lesen/schreiben"
+
+# Translators: chart title
+msgid "Disk Read/Write IOPS"
+msgstr "Festplatten-Lese-/Schreib-IOPS"
+
+# Translators: chart title
+msgid "Network RX/TX"
+msgstr "Netzwerk RX/TX"
+
+# Translators: chart title
+msgid "Network RX/TX Errors"
+msgstr "Netzwerk-RX/TX-Fehler"
+
+# Translators: chart title
+msgid "GPU VRAM Usage"
+msgstr "GPU-VRAM-Nutzung"
+
+# Translators: chart title
+msgid "GPU Cooling Efficiency"
+msgstr "GPU-Kühleffizienz"
+
+# Translators: chart title
+msgid "GPU Fan-Adjusted Cooling"
+msgstr "GPU-Lüfterkorrigierte Kühlung"
+
+# Translators: chart title
+msgid "CPU/GPU Power Ratio"
+msgstr "CPU/GPU-Leistungsverhältnis"
+
+# Translators: chart title
+msgid "CPU Temperature Per Core"
+msgstr "CPU-Temperatur je Kern"
+
+# Translators: chart title
+msgid "CPU Utilization Per Core"
+msgstr "CPU-Auslastung je Kern"
+
+# Translators: chart title
+msgid "CPU Frequency Per Core"
+msgstr "CPU-Frequenz je Kern"
+
+# Translators: chart title
+msgid "VRAM Bandwidth Saturation"
+msgstr "VRAM-Bandbreitensättigung"
+
+# Translators: chart dataset label
+msgid "Load %(minutes)sm"
+msgstr "Last %(minutes)sm"
+
+# Translators: _report_table.html tooltip (avg col)
+msgid "Arithmetic mean of the available measurements in the selected period, except where the metric tooltip states otherwise."
+msgstr "Arithmetisches Mittel der verfügbaren Messungen im gewählten Zeitraum, sofern der Metrik-Tooltip nichts anderes besagt."
+
+# Translators: _report_table.html tooltip (max col)
+msgid "Highest available measurement in the selected period, except where the metric tooltip states otherwise."
+msgstr "Höchste verfügbare Messung im gewählten Zeitraum, sofern der Metrik-Tooltip nichts anderes besagt."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum GPU temperature recorded during the selected reporting period."
+msgstr "Durchschnitts- und Höchstwert der im gewählten Berichtszeitraum erfassten GPU-Temperatur."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum GPU core utilization during the selected period, expressed as a percentage."
+msgstr "Durchschnittliche und maximale GPU-Kernauslastung im gewählten Zeitraum, in Prozent."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum GPU memory-controller utilization during the selected period, expressed as a percentage."
+msgstr "Durchschnittliche und maximale GPU-Speichercontroller-Auslastung im gewählten Zeitraum, in Prozent."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum electrical power drawn by this GPU during the selected period."
+msgstr "Durchschnittliche und maximale elektrische Leistungsaufnahme dieser GPU im gewählten Zeitraum."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum of the cooling-efficiency index, calculated as GPU temperature change divided by GPU power-draw change (°C/W). It describes temperature response per watt of power change, not cooling efficiency in the thermodynamic sense."
+msgstr "Durchschnitt und Maximum des Kühleffizienz-Index, berechnet als Änderung der GPU-Temperatur geteilt durch die Änderung der GPU-Leistungsaufnahme (°C/W). Er beschreibt die Temperaturantwort pro Watt Leistungsänderung, nicht die Kühlwirkung im thermodynamischen Sinne."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum of (temperature change / power-draw change) adjusted by the change in fan speed: (ΔTemp / ΔPower) / (1 + ΔFan%% / 100), in °C/W."
+msgstr "Durchschnitt und Maximum von (Temperaturänderung / Leistungsänderung), korrigiert um die Änderung der Lüftergeschwindigkeit: (ΔTemp / ΔPower) / (1 + ΔFan%% / 100), in °C/W."
+
+# Translators: _report_table.html tooltip
+msgid "Standard deviation across samples of GPU temperature divided by GPU power draw (°C/W). Lower values mean this ratio varied less during the selected period; this is not an average or maximum despite the table column headings."
+msgstr "Standardabweichung über Samples der GPU-Temperatur geteilt durch die GPU-Leistungsaufnahme (°C/W). Niedrigere Werte bedeuten, dass sich dieses Verhältnis im gewählten Zeitraum weniger stark änderte; es ist kein Durchschnitt oder Maximum, trotz der Spaltenüberschriften."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum amount of GPU video memory (VRAM) in use during the selected period."
+msgstr "Durchschnittliche und maximale Nutzung des GPU-Videospeichers (VRAM) im gewählten Zeitraum."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum reported GPU fan speed as a percentage."
+msgstr "Durchschnittliche und maximale gemeldete GPU-Lüftergeschwindigkeit in Prozent."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum GPU core clock frequency reported during the selected period."
+msgstr "Durchschnittliche und maximale gemeldete GPU-Kerntaktfrequenz im gewählten Zeitraum."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum GPU memory clock frequency reported during the selected period."
+msgstr "Durchschnittliche und maximale gemeldete GPU-Speichertaktfrequenz im gewählten Zeitraum."
+
+# Translators: _report_table.html tooltip
+msgid "Total observed duration when GPU utilization was below 5%% while a job was active. Only intervals bounded by observed samples are counted; unmatched job-state timestamps are treated as unknown."
+msgstr "Gesamtbeobachtungsdauer, in der die GPU-Auslastung unter 5 %% lag, während ein Job aktiv war. Nur Intervalle zwischen beobachteten Samples werden gezählt; nicht abgeglichene Job-Zeitstempel gelten als unbekannt."
+
+# Translators: _report_table.html tooltip
+msgid "Linear-regression slope of GPU temperature over time, using samples whose GPU utilization is within ±10%% of that GPU's median utilization for this period. Positive values mean temperature rose over time at approximately comparable utilization; negative values mean it fell. This is a diagnostic indicator, not proof of cooling degradation. At least two matched samples at distinct timestamps are required."
+msgstr "Steigung der linearen Regression der GPU-Temperatur über die Zeit, basierend auf Samples, deren GPU-Auslastung innerhalb von ±10 %% der Median-Auslastung dieser GPU im Zeitraum liegt. Positive Werte bedeuten steigende Temperatur bei etwa vergleichbarer Auslastung; negative Werte bedeuten fallende Temperatur. Dies ist ein Diagnoseindikator, kein Beweis für Kühldegradation. Mindestens zwei abgeglichene Samples zu unterschiedlichen Zeitpunkten sind erforderlich."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum CPU utilization during the selected period, expressed as a percentage."
+msgstr "Durchschnittliche und maximale CPU-Auslastung im gewählten Zeitraum, in Prozent."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum CPU temperature recorded during the selected reporting period."
+msgstr "Durchschnitts- und Höchstwert der im gewählten Berichtszeitraum erfassten CPU-Temperatur."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum CPU power consumption reported during the selected period."
+msgstr "Durchschnittlicher und maximaler gemeldeter CPU-Stromverbrauch im gewählten Zeitraum."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum reported current CPU frequency during the selected period."
+msgstr "Durchschnittliche und maximale gemeldete aktuelle CPU-Frequenz im gewählten Zeitraum."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum amount of physical system memory in use during the selected period."
+msgstr "Durchschnittliche und maximale Nutzung des physischen Arbeitsspeichers im gewählten Zeitraum."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum amount of swap space in use during the selected period."
+msgstr "Durchschnittliche und maximale Nutzung des Swap-Speichers im gewählten Zeitraum."
+
+# Translators: _report_table.html tooltip
+msgid "Totals are accumulated over the selected period; peak values are the highest observed values."
+msgstr "Summen werden über den gewählten Zeitraum akkumuliert; Spitzenwerte sind die höchsten beobachteten Werte."
+
+# Translators: _report_table.html tooltip
+msgid "Highest reported percentage of space used on this disk/device during the selected period."
+msgstr "Höchster gemeldeter Prozentsatz der belegten Fläche auf diesem Datenträger im gewählten Zeitraum."
+
+# Translators: _report_table.html tooltip
+msgid "Total bytes read from this disk/device during the selected period, summed from recorded read-byte deltas."
+msgstr "Gesamtzahl der von diesem Datenträger im gewählten Zeitraum gelesenen Bytes, summiert aus erfassten Lese-Deltas."
+
+# Translators: _report_table.html tooltip
+msgid "Total bytes written to this disk/device during the selected period, summed from recorded write-byte deltas."
+msgstr "Gesamtzahl der im gewählten Zeitraum auf diesen Datenträger geschriebenen Bytes, summiert aus erfassten Schreib-Deltas."
+
+# Translators: _report_table.html tooltip
+msgid "Highest recorded read I/O operations per second value for this disk/device during the selected period."
+msgstr "Höchster erfasster Lese-IOPS-Wert für diesen Datenträger im gewählten Zeitraum."
+
+# Translators: _report_table.html tooltip
+msgid "Highest recorded write I/O operations per second value for this disk/device during the selected period."
+msgstr "Höchster erfasster Schreib-IOPS-Wert für diesen Datenträger im gewählten Zeitraum."
+
+# Translators: _report_table.html tooltip
+msgid "Highest recorded disk/device utilization percentage during the selected period."
+msgstr "Höchster erfasster Auslastungswert dieses Datenträgers im gewählten Zeitraum, in Prozent."
+
+# Translators: _report_table.html tooltip
+msgid "Accumulated total over the selected period."
+msgstr "Über den gewählten Zeitraum akkumulierte Summe."
+
+# Translators: _report_table.html tooltip
+msgid "Total bytes received by this network interface during the selected period."
+msgstr "Gesamtzahl der von diesem Netzwerkadapter im gewählten Zeitraum empfangenen Bytes."
+
+# Translators: _report_table.html tooltip
+msgid "Total bytes transmitted by this network interface during the selected period."
+msgstr "Gesamtzahl der von diesem Netzwerkadapter im gewählten Zeitraum gesendeten Bytes."
+
+# Translators: _report_table.html tooltip
+msgid "Total receive and transmit errors reported for this network interface during the selected period."
+msgstr "Gesamtzahl der für diesen Netzwerkadapter im gewählten Zeitraum gemeldeten Sende- und Empfangsfehler."
+
+# Translators: _report_table.html tooltip
+msgid "Average total system power reported by snapshots in the selected period."
+msgstr "Durchschnittliche Gesamtsystemleistung, gemeldet durch Snapshots im gewählten Zeitraum."
+
+# Translators: _report_table.html tooltip
+msgid "Highest total system power reported by a snapshot in the selected period."
+msgstr "Höchste Gesamtsystemleistung, gemeldet durch einen Snapshot im gewählten Zeitraum."
+
+# Translators: _report_table.html tooltip
+msgid "Estimated energy consumed during the selected period, calculated from average system power multiplied by the selected period duration."
+msgstr "Geschätzter Energieverbrauch im gewählten Zeitraum, berechnet aus der durchschnittlichen Systemleistung multipliziert mit der Zeitraumdauer."
+
+# Translators: _report_table.html tooltip
+msgid "Estimated electricity cost for the calculated total energy, using the electricity rate configured for your account."
+msgstr "Geschätzte Stromkosten für die berechnete Gesamtenergie, basierend auf dem in deinem Konto konfigurierten Stromtarif."
+
+# Translators: _report_table.html tooltip
+msgid "Estimated electricity cost per GPU-hour with GPU utilization at least 5%% while a system job is active. Active GPU-hours are estimated from per-GPU samples and intervals, capped at one hour across gaps; this is a utilization-based proxy, not a per-GPU job assignment."
+msgstr "Geschätzte Stromkosten pro GPU-Stunde bei mindestens 5 %% GPU-Auslastung während eines aktiven System-Jobs. Aktive GPU-Stunden werden aus GPU-spezifischen Samples und Intervallen geschätzt, über Lücken hinweg auf eine Stunde begrenzt; dies ist ein auslastungsbasierter Näherungswert, keine GPU-spezifische Job-Zuordnung."
+
+# Translators: _report_table.html tooltip
+msgid "Estimated electricity cost during periods where no system job is active. Uses average system power from idle samples and the estimated idle share of the selected period; assumes roughly regular snapshot intervals."
+msgstr "Geschätzte Stromkosten in Zeiträumen ohne aktiven System-Job. Verwendet die durchschnittliche Systemleistung aus Leerlauf-Samples und den geschätzten Leerlaufanteil des gewählten Zeitraums; geht von etwa regelmäßigen Snapshot-Intervallen aus."
+
+# Translators: _report_table.html tooltip
+msgid "Sum of the system error counts reported by snapshots during the selected period."
+msgstr "Summe der von Snapshots im gewählten Zeitraum gemeldeten Systemfehlerzahlen."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of snapshots in the selected period that reported an active job. Snapshots with an unknown job state are excluded."
+msgstr "Anteil der Snapshots im gewählten Zeitraum, die einen aktiven Job meldeten. Snapshots mit unbekanntem Job-Zustand sind ausgeschlossen."
+
+# Translators: _report_table.html tooltip
+msgid "Average system power with no active job divided by average system power with an active job. This is a relative power ratio, not a percentage of total energy consumed. Unknown job-state samples are excluded."
+msgstr "Durchschnittliche Systemleistung ohne aktiven Job geteilt durch durchschnittliche Systemleistung mit aktivem Job. Dies ist ein relatives Leistungsverhältnis, kein Prozentsatz des Gesamtenergieverbrauchs. Samples mit unbekanntem Job-Zustand sind ausgeschlossen."
+
+# Translators: _report_table.html tooltip
+msgid "Number of transitions between active and idle job states during the selected period. Higher values indicate a more frequently starting and stopping workload. Unknown job-state samples break the sequence."
+msgstr "Anzahl der Wechsel zwischen aktivem und inaktivem Job-Zustand im gewählten Zeitraum. Höhere Werte deuten auf häufiger startende und stoppende Workloads hin. Samples mit unbekanntem Job-Zustand unterbrechen die Sequenz."
+
+# Translators: _report_table.html tooltip
+msgid "Average observed uptime immediately before detected reboots during the selected period. Only completed uptime periods are included; if no reboot is detected, the value is unavailable."
+msgstr "Durchschnittliche beobachtete Betriebszeit unmittelbar vor erkannten Neustarts im gewählten Zeitraum. Nur abgeschlossene Betriebszeiträume sind enthalten; wird kein Neustart erkannt, ist der Wert nicht verfügbar."
+
+# Translators: _report_table.html tooltip
+msgid "PostgreSQL database storage occupied by this rig's metric data. Calculated using SUM(pg_column_size) per table for this rig's rows (includes TOAST, compression, NULL bitmap). This reflects total database footprint including all retention tiers (raw 1-min, 15-min buckets, 1-hour buckets). Not affected by the selected report range."
+msgstr "Von den Metrikdaten dieses Rigs belegter PostgreSQL-Datenbankspeicher. Berechnet über SUM(pg_column_size) je Tabelle für die Zeilen dieses Rigs (inklusive TOAST, Komprimierung, NULL-Bitmap). Entspricht dem gesamten Datenbank-Footprint inklusive aller Aufbewahrungsstufen (roh 1-min, 15-Min-Buckets, 1-Stunden-Buckets). Unabhängig vom gewählten Berichtszeitraum."
+
+# Translators: _report_table.html tooltip
+msgid "Temperature is grouped into 10%% bands of the GPUMetric-reported power limit, with utilization bands shown as a secondary comparison. Each band requires at least five valid temperature samples before average and P95 are displayed. These are associations, not causal estimates."
+msgstr "Die Temperatur wird in 10-%%-Bänder des von GPUMetric gemeldeten Power-Limits gruppiert, wobei Auslastungsbänder als Sekundärvergleich gezeigt werden. Jedes Band erfordert mindestens fünf gültige Temperatur-Samples, bevor Durchschnitt und P95 angezeigt werden. Es handelt sich um Korrelationen, nicht um kausale Schätzungen."
+
+# Translators: _report_table.html tooltip
+msgid "Power draw is normalized to the power limit recorded on the same GPUMetric time-series row, using 10%% bands so bands represent comparable fractions of different GPUs’ power limits. The wattage range shown is based on the average power limit of samples in that band. Samples without a valid power limit are excluded from the power-band table. Bands with fewer than %(count)s samples show counts only."
+msgstr "Die Leistungsaufnahme wird auf das im selben GPUMetric-Zeitreihen-Datensatz erfasste Power-Limit normiert, in 10-%%-Bändern, sodass Bänder vergleichbare Anteile unterschiedlicher GPU-Power-Limits darstellen. Der angezeigte Wattbereich basiert auf dem durchschnittlichen Power-Limit der Samples in diesem Band. Samples ohne gültiges Power-Limit sind von der Power-Band-Tabelle ausgeschlossen. Bänder mit weniger als %(count)s Samples zeigen nur Anzahlen."
+
+# Translators: _report_table.html
+msgid "Power-limit coverage: %(used)s samples used; %(excluded)s samples excluded because power-limit telemetry was missing or invalid."
+msgstr "Power-Limit-Abdeckung: %(used)s Samples verwendet; %(excluded)s Samples ausgeschlossen, weil die Power-Limit-Telemetrie fehlte oder ungültig war."
+
+# Translators: _report_table.html tooltip
+msgid "Thermal threshold statistics for GPU %(index)s. An exceedance means a recorded GPU temperature strictly greater than 85°C. Durations are estimated between adjacent valid temperature samples no more than one hour apart; missing values and longer gaps break events and are excluded from the observed-time denominator."
+msgstr "Thermische Schwellenwertstatistik für GPU %(index)s. Eine Überschreitung bedeutet eine erfasste GPU-Temperatur von strikt mehr als 85 °C. Dauern werden zwischen benachbarten gültigen Temperatur-Samples von höchstens einer Stunde Abstand geschätzt; fehlende Werte und größere Lücken unterbrechen Ereignisse und sind vom Beobachtungszeit-Nenner ausgeschlossen."
+
+# Translators: app-base.js clock
+msgid "Loaded @ "
+msgstr "Geladen um "
+
+# Translators: app-base.js clock
+msgid "Refreshed @ "
+msgstr "Aktualisiert um "
+
+# Translators: chart-runtime.js status
+msgid "Loading chart data..."
+msgstr "Diagrammdaten werden geladen..."
+
+# Translators: chart-runtime.js plural
+msgid "Loading %s chart..."
+msgid_plural "Loading %s charts..."
+msgstr[0] "%s Diagramm wird geladen..."
+msgstr[1] "%s Diagramme werden geladen..."
+
+# Translators: chart-runtime.js summary ngettext pair
+msgid "%s chart loaded · %s without data · %s failed"
+msgid_plural "%s charts loaded · %s without data · %s failed"
+msgstr[0] "%s Diagramm geladen · %s ohne Daten · %s fehlgeschlagen"
+msgstr[1] "%s Diagramme geladen · %s ohne Daten · %s fehlgeschlagen"
+
+# Translators: chart-runtime.js status
+msgid "Unable to load chart data."
+msgstr "Diagrammdaten konnten nicht geladen werden."
+
+# Translators: chart-loaders.js status
+msgid "Unable to load chart data. Reload the chart to retry."
+msgstr "Diagrammdaten konnten nicht geladen werden. Lade das Diagramm neu, um es erneut zu versuchen."
+
+# Translators: chart-loaders.js status
+msgid "No data available for this period."
+msgstr "Für diesen Zeitraum liegen keine Daten vor."
+
+# Translators: chart-loaders.js (logged)
+msgid "Invalid chart API response."
+msgstr "Ungültige Diagramm-API-Antwort."
+
+# Translators: chart-loaders.js (logged)
+msgid "Invalid dataset at index %s"
+msgstr "Ungültiger Datensatz bei Index %s"
+
+# Translators: chart-loaders.js (logged)
+msgid "Dataset length does not match chart labels."
+msgstr "Datensatzlänge stimmt nicht mit den Diagrammbezeichnungen überein."
+
+# Translators: chart-loaders.js (logged)
+msgid "Chart dataset contains an invalid value."
+msgstr "Der Diagrammdatensatz enthält einen ungültigen Wert."
+
+# Translators: chart-loaders.js (logged)
+msgid "Chart datasets use different time ranges."
+msgstr "Diagrammdatensätze verwenden unterschiedliche Zeiträume."
+
+# Translators: chart-loaders.js (logged)
+msgid "The chart API returned invalid JSON."
+msgstr "Die Diagramm-API gab ungültiges JSON zurück."
+
+# Translators: chart-loaders.js fallback label
+msgid "Unnamed series"
+msgstr "Unbenannte Serie"
+
+# Translators: chart-loaders.js legend suffix
+msgid " Read"
+msgstr " Lesen"
+
+# Translators: chart-loaders.js legend suffix
+msgid " Write"
+msgstr " Schreiben"
+
+# Translators: chart-loaders.js legend suffix
+msgid " RX"
+msgstr " RX"
+
+# Translators: chart-loaders.js legend suffix
+msgid " TX"
+msgstr " TX"
+
+# Translators: chart-loaders.js legend suffix
+msgid " Errors"
+msgstr " Fehler"
+
+# Translators: chart-registry.js unit suffix
+msgid " MHz"
+msgstr " MHz"
+
+# Translators: chart-registry.js unit suffix
+msgid " IOPS"
+msgstr " IOPS"
+
+# Translators: chart-registry.js unit suffix
+msgid " days"
+msgid_plural " days"
+msgstr[0] " Tage"
+msgstr[1] " Tage"
+
+# Translators: chart-loaders.js tooltip unit
+msgid " errors"
+msgid_plural " errors"
+msgstr[0] " Fehler"
+msgstr[1] " Fehler"
+
+# Translators: chart-loaders.js tooltip unit
+msgid " MB"
+msgstr " MB"
+
+# Translators: chart-loaders.js y-axis unit
+msgid "Load"
+msgstr "Last"
+
+# Translators: chart-loaders.js tooltip unit
+msgid "GB"
+msgstr "GB"
+
+# Translators: gpu_filters.py short time unit (pgettext)
+msgctxt "short time unit"
+msgid "d"
+msgstr "T"
+
+# Translators: gpu_filters.py short time unit (pgettext)
+msgctxt "short time unit"
+msgid "h"
+msgstr "h"
+
+# Translators: gpu_filters.py short time unit (pgettext)
+msgctxt "short time unit"
+msgid "m"
+msgstr "m"
+
+# Translators: gpu_filters.py short time unit (pgettext)
+msgctxt "short time unit"
+msgid "s"
+msgstr "s"
+
+# Translators: dashboard/views.py band label
+msgid "Low"
+msgstr "Niedrig"
+
+# Translators: dashboard/views.py band label
+msgid "Medium"
+msgstr "Mittel"
+
+# Translators: dashboard/views.py band label
+msgid "High"
+msgstr "Hoch"
+
+# Translators: vast_ai/report.html h1+title
+msgid "Vast.ai Dashboard"
+msgstr "Vast.ai-Dashboard"
+
+# Translators: vast_ai/report.html
+msgid "Manage Vast.ai Connection"
+msgstr "Vast.ai-Verbindung verwalten"
+
+# Translators: vast_ai/report.html
+msgid "Contact your administrator to configure VAST_AI_ENCRYPTION_KEY."
+msgstr "Wende dich an deinen Administrator, um VAST_AI_ENCRYPTION_KEY zu konfigurieren."
+
+# Translators: vast_ai/report.html button
+msgid "Try Again"
+msgstr "Erneut versuchen"
+
+# Translators: vast_ai/report.html
+msgid "Vast.ai Account • Balance: $%(balance)s"
+msgstr "Vast.ai-Konto • Guthaben: $%(balance)s"
+
+# Translators: vast_ai/report.html
+msgid "Period:"
+msgstr "Zeitraum:"
+
+# Translators: vast_ai/report.html option
+msgid "Last %(days)s days"
+msgid_plural "Last %(days)s days"
+msgstr[0] "Letzte %(days)s Tage"
+msgstr[1] "Letzte %(days)s Tage"
+
+# Translators: vast_ai/report.html button
+msgid "Refresh"
+msgstr "Aktualisieren"
+
+# Translators: vast_ai/report.html aria
+msgid "Dashboard navigation"
+msgstr "Dashboard-Navigation"
+
+# Translators: vast_ai/report.html aria
+msgid "Dashboard tabs"
+msgstr "Dashboard-Tabs"
+
+# Translators: vast_ai/report.html tab
+msgid "Overview"
+msgstr "Übersicht"
+
+# Translators: vast_ai/report.html tab
+msgid "Machines"
+msgstr "Maschinen"
+
+# Translators: vast_ai/report.html tab
+msgid "Earnings"
+msgstr "Einnahmen"
+
+# Translators: vast_ai/report.html tab
+msgid "Invoices"
+msgstr "Rechnungen"
+
+# Translators: vast_ai/report.html tab
+msgid "Account"
+msgstr "Konto"
+
+# Translators: vast_ai/report.html stat
+msgid "Total Machines"
+msgstr "Maschinen gesamt"
+
+# Translators: vast_ai/report.html stat
+msgid "GPU Earnings"
+msgstr "GPU-Einnahmen"
+
+# Translators: vast_ai/report.html stat
+msgid "Storage Earnings"
+msgstr "Speicher-Einnahmen"
+
+# Translators: vast_ai/report.html stat
+msgid "Bandwidth Earnings"
+msgstr "Bandbreiten-Einnahmen"
+
+# Translators: vast_ai/report.html stat
+msgid "Total Earnings"
+msgstr "Einnahmen gesamt"
+
+# Translators: vast_ai/report.html section
+msgid "Current Account"
+msgstr "Aktuelles Konto"
+
+# Translators: vast_ai/report.html row label
+msgid "Balance"
+msgstr "Guthaben"
+
+# Translators: vast_ai/report.html row label
+msgid "Service Fee"
+msgstr "Servicegebühr"
+
+# Translators: vast_ai/report.html row label
+msgid "Total (after fees)"
+msgstr "Gesamt (nach Gebühren)"
+
+# Translators: vast_ai/report.html row label
+msgid "Credit"
+msgstr "Guthaben"
+
+# Translators: vast_ai/report.html section
+msgid "Latest 3 Transactions"
+msgstr "Letzte 3 Transaktionen"
+
+# Translators: vast_ai/report.html fallback type
+msgid "Transaction"
+msgstr "Transaktion"
+
+# Translators: vast_ai/report.html
+msgid "Invoice Date: %(date)s"
+msgstr "Rechnungsdatum: %(date)s"
+
+# Translators: vast_ai/report.html
+msgid "Date unknown"
+msgstr "Datum unbekannt"
+
+# Translators: vast_ai/report.html
+msgid "Paid Date: %(date)s"
+msgstr "Bezahldatum: %(date)s"
+
+# Translators: vast_ai/report.html
+msgid "Status: Pending"
+msgstr "Status: Ausstehend"
+
+# Translators: vast_ai/report.html empty
+msgid "No recent transactions"
+msgstr "Keine aktuellen Transaktionen"
+
+# Translators: vast_ai/report.html placeholder
+msgid "Search machines..."
+msgstr "Maschinen suchen..."
+
+# Translators: vast_ai/report.html filter
+msgid "All Listing Status"
+msgstr "Alle Listing-Status"
+
+# Translators: vast_ai/report.html filter
+msgid "Listed"
+msgstr "Gelistet"
+
+# Translators: vast_ai/report.html filter
+msgid "Unlisted"
+msgstr "Nicht gelistet"
+
+# Translators: vast_ai/report.html filter
+msgid "All Verification"
+msgstr "Alle Verifizierungen"
+
+# Translators: vast_ai/report.html filter
+msgid "Verified"
+msgstr "Verifiziert"
+
+# Translators: vast_ai/report.html filter
+msgid "Unverified"
+msgstr "Nicht verifiziert"
+
+# Translators: vast_ai/report.html sort
+msgid "Sort: Machine ID"
+msgstr "Sortieren: Maschinen-ID"
+
+# Translators: vast_ai/report.html sort
+msgid "Sort: GPU Name"
+msgstr "Sortieren: GPU-Name"
+
+# Translators: vast_ai/report.html sort
+msgid "Sort: Machine API Earn/Day"
+msgstr "Sortieren: Maschinen-API-Verdienst/Tag"
+
+# Translators: vast_ai/report.html sort
+msgid "Sort: Historical Daily Avg"
+msgstr "Sortieren: Historischer Tagesdurchschnitt"
+
+# Translators: vast_ai/report.html sort
+msgid "Sort: Reliability"
+msgstr "Sortieren: Zuverlässigkeit"
+
+# Translators: vast_ai/report.html sort
+msgid "Sort: Temperature"
+msgstr "Sortieren: Temperatur"
+
+# Translators: vast_ai/report.html button
+msgid "Clear"
+msgstr "Zurücksetzen"
+
+# Translators: vast_ai/report.html
+msgid "Showing %(shown)s of %(total)s machines"
+msgid_plural "Showing %(shown)s of %(total)s machines"
+msgstr[0] "%(shown)s von %(total)s Maschinen werden angezeigt"
+msgstr[1] "%(shown)s von %(total)s Maschinen werden angezeigt"
+
+# Translators: vast_ai/report.html fallback
+msgid "Unknown GPU"
+msgstr "Unbekannte GPU"
+
+# Translators: vast_ai/report.html row label
+msgid "Temp"
+msgstr "Temp."
+
+# Translators: vast_ai/report.html row label
+msgid "Reliability"
+msgstr "Zuverlässigkeit"
+
+# Translators: vast_ai/report.html row label
+msgid "Occupancy"
+msgstr "Auslastung"
+
+# Translators: vast_ai/report.html
+msgid "Machine API: $%(hour)s/hr · $%(day)s/day"
+msgstr "Maschinen-API: $%(hour)s/Std. · $%(day)s/Tag"
+
+# Translators: vast_ai/report.html
+msgid "Historical Avg (partial data):"
+msgstr "Historischer Durchschnitt (Teildaten):"
+
+# Translators: vast_ai/report.html
+msgid "Historical Avg (%(days)sd):"
+msgstr "Historischer Durchschnitt (%(days)s T):"
+
+# Translators: vast_ai/report.html button
+msgid "Show details"
+msgstr "Details anzeigen"
+
+# Translators: vast_ai/report.html section
+msgid "GPU Hardware"
+msgstr "GPU-Hardware"
+
+# Translators: vast_ai/report.html row label
+msgid "Count"
+msgstr "Anzahl"
+
+# Translators: vast_ai/report.html row label
+msgid "Model"
+msgstr "Modell"
+
+# Translators: vast_ai/report.html row label
+msgid "RAM"
+msgstr "RAM"
+
+# Translators: vast_ai/report.html row label
+msgid "TFLOPS"
+msgstr "TFLOPS"
+
+# Translators: vast_ai/report.html row label
+msgid "Lanes"
+msgstr "Lanes"
+
+# Translators: vast_ai/report.html row label
+msgid "Mem BW"
+msgstr "Speicher-BW"
+
+# Translators: vast_ai/report.html row label
+msgid "NVLink"
+msgstr "NVLink"
+
+# Translators: vast_ai/report.html row label
+msgid "PCIe Gen"
+msgstr "PCIe-Gen"
+
+# Translators: vast_ai/report.html row label
+msgid "PCIe BW"
+msgstr "PCIe-BW"
+
+# Translators: vast_ai/report.html section
+msgid "Host System"
+msgstr "Host-System"
+
+# Translators: vast_ai/report.html row label
+msgid "Cores/Threads"
+msgstr "Kerne/Threads"
+
+# Translators: vast_ai/report.html row label
+msgid "Arch"
+msgstr "Architektur"
+
+# Translators: vast_ai/report.html row label
+msgid "Up"
+msgstr "Hoch"
+
+# Translators: vast_ai/report.html row label
+msgid "Down"
+msgstr "Runter"
+
+# Translators: vast_ai/report.html row label
+msgid "Direct Ports"
+msgstr "Direktports"
+
+# Translators: vast_ai/report.html row label
+msgid "Public IP"
+msgstr "Öffentliche IP"
+
+# Translators: vast_ai/report.html section; vast_ai/report.html th
+msgid "Storage"
+msgstr "Speicher"
+
+# Translators: vast_ai/report.html row label
+msgid "Space"
+msgstr "Platz"
+
+# Translators: vast_ai/report.html row label
+msgid "Available"
+msgstr "Verfügbar"
+
+# Translators: vast_ai/report.html row label
+msgid "Usage"
+msgstr "Nutzung"
+
+# Translators: vast_ai/report.html row label
+msgid "BW"
+msgstr "BW"
+
+# Translators: vast_ai/report.html section
+msgid "Identity & Location"
+msgstr "Identität & Standort"
+
+# Translators: vast_ai/report.html row label
+msgid "Machine ID"
+msgstr "Maschinen-ID"
+
+# Translators: vast_ai/report.html row label
+msgid "Hostname"
+msgstr "Hostname"
+
+# Translators: vast_ai/report.html row label
+msgid "Location"
+msgstr "Standort"
+
+# Translators: vast_ai/report.html row label
+msgid "Type"
+msgstr "Typ"
+
+# Translators: vast_ai/report.html section
+msgid "Rental Dates"
+msgstr "Mietdaten"
+
+# Translators: vast_ai/report.html row label
+msgid "Listed End"
+msgstr "Listing-Ende"
+
+# Translators: vast_ai/report.html row label
+msgid "Rented End"
+msgstr "Mietende"
+
+# Translators: vast_ai/report.html section
+msgid "Rentals"
+msgstr "Vermietungen"
+
+# Translators: vast_ai/report.html row label
+msgid "Stored"
+msgstr "Gespeichert"
+
+# Translators: vast_ai/report.html section
+msgid "Listed Pricing"
+msgstr "Listing-Preise"
+
+# Translators: vast_ai/report.html row label
+msgid "Min Bid/hr"
+msgstr "Min-Gebot/Std."
+
+# Translators: vast_ai/report.html row label
+msgid "GPU/hr"
+msgstr "GPU/Std."
+
+# Translators: vast_ai/report.html row label
+msgid "Storage/GB/hr"
+msgstr "Speicher/GB/Std."
+
+# Translators: vast_ai/report.html row label
+msgid "Net Up/GB/hr"
+msgstr "Netz hoch/GB/Std."
+
+# Translators: vast_ai/report.html row label
+msgid "Net Down/GB/hr"
+msgstr "Netz runter/GB/Std."
+
+# Translators: vast_ai/report.html row label
+msgid "Volume/GB/hr"
+msgstr "Volume/GB/Std."
+
+# Translators: vast_ai/report.html details
+msgid "Additional API fields"
+msgstr "Zusätzliche API-Felder"
+
+# Translators: vast_ai/report.html empty
+msgid "No machines found. Connect your Vast.ai account to see machines."
+msgstr "Keine Maschinen gefunden. Verbinde dein Vast.ai-Konto, um Maschinen zu sehen."
+
+# Translators: vast_ai/report.html empty
+msgid "No machines match your filters."
+msgstr "Keine Maschinen entsprechen deinen Filtern."
+
+# Translators: vast_ai/report.html section
+msgid "Daily Earnings (%(days)s days)"
+msgid_plural "Daily Earnings (%(days)s days)"
+msgstr[0] "Tägliche Einnahmen (%(days)s Tage)"
+msgstr[1] "Tägliche Einnahmen (%(days)s Tage)"
+
+# Translators: vast_ai/report.html section
+msgid "Daily Earnings Breakdown"
+msgstr "Aufschlüsselung der täglichen Einnahmen"
+
+# Translators: vast_ai/report.html
+msgid "Daily revenue by GPU, storage and bandwidth."
+msgstr "Tägliche Einnahmen nach GPU, Speicher und Bandbreite."
+
+# Translators: vast_ai/report.html img alt
+msgid "Stacked bar chart showing daily earnings by category"
+msgstr "Gestapeltes Balkendiagramm mit täglichen Einnahmen nach Kategorie"
+
+# Translators: vast_ai/report.html img alt
+msgid "Daily earnings breakdown chart."
+msgstr "Diagramm der täglichen Einnahmen-Aufschlüsselung."
+
+# Translators: vast_ai/report.html empty (inline JS)
+msgid "No earnings data available for this period."
+msgstr "Für diesen Zeitraum liegen keine Einnahmendaten vor."
+
+# Translators: vast_ai/report.html section
+msgid "Period Totals"
+msgstr "Zeitraumsummen"
+
+# Translators: vast_ai/report.html row label
+msgid "Bandwidth Up Earnings"
+msgstr "Bandbreiten-Einnahmen hoch"
+
+# Translators: vast_ai/report.html row label
+msgid "Bandwidth Down Earnings"
+msgstr "Bandbreiten-Einnahmen runter"
+
+# Translators: vast_ai/report.html th
+msgid "Date"
+msgstr "Datum"
+
+# Translators: vast_ai/report.html th
+msgid "BW Up"
+msgstr "BW hoch"
+
+# Translators: vast_ai/report.html th
+msgid "BW Down"
+msgstr "BW runter"
+
+# Translators: vast_ai/report.html section
+msgid "Latest 3 Billing Transactions"
+msgstr "Letzte 3 Abrechnungstransaktionen"
+
+# Translators: vast_ai/report.html details
+msgid "Raw data"
+msgstr "Rohdaten"
+
+# Translators: vast_ai/report.html empty
+msgid "No billing transactions found"
+msgstr "Keine Abrechnungstransaktionen gefunden"
+
+# Translators: vast_ai/report.html section
+msgid "Vast.ai Account"
+msgstr "Vast.ai-Konto"
+
+# Translators: vast_ai/report.html row label
+msgid "Account ID"
+msgstr "Konto-ID"
+
+# Translators: vast_ai/report.html row label
+msgid "Username"
+msgstr "Benutzername"
+
+# Translators: vast_ai/report.html row label
+msgid "Key ID"
+msgstr "Schlüssel-ID"
+
+# Translators: vast_ai/report.html row label
+msgid "Current Balance"
+msgstr "Aktuelles Guthaben"
+
+# Translators: vast_ai/report.html row label
+msgid "Last Validated"
+msgstr "Zuletzt validiert"
+
+# Translators: vast_ai/report.html section
+msgid "Connection Status"
+msgstr "Verbindungsstatus"
+
+# Translators: vast_ai/report.html status
+msgid "Active — Credential stored and validated"
+msgstr "Aktiv — Anmeldedaten gespeichert und validiert"
+
+# Translators: vast_ai/report.html status
+msgid "Reconnect Required — Encryption key changed, re-enter token"
+msgstr "Erneute Verbindung erforderlich — Verschlüsselungsschlüssel geändert, Token erneut eingeben"
+
+# Translators: vast_ai/report.html status
+msgid "Encryption Unavailable — Server configuration issue"
+msgstr "Verschlüsselung nicht verfügbar — Serverkonfigurationsproblem"
+
+# Translators: vast_ai/report.html status
+msgid "Invalid Credentials — Token rejected by Vast.ai"
+msgstr "Ungültige Anmeldedaten — Token von Vast.ai abgelehnt"
+
+# Translators: vast_ai/report.html status fallback
+msgid "Unknown"
+msgstr "Unbekannt"
+
+# Translators: vast_ai/report.html section
+msgid "Manage Connection"
+msgstr "Verbindung verwalten"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Power"
+msgstr "Leistung"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Frequency"
+msgstr "Frequenz"
+
+# Translators: dashboard/add_rig.html copy button
+msgid "Copy"
+msgstr "Kopieren"
+
+# Translators: _report_table.html tooltip
+msgid "Number of distinct recorded episodes in which GPU temperature rose above 85°C. A new episode begins when an above-threshold sample follows a sample at or below 85°C, a missing temperature, or a gap longer than one hour."
+msgstr "Anzahl der klar abgegrenzten erfassten Episoden, in denen die GPU-Temperatur über 85 °C stieg. Eine neue Episode beginnt, wenn eine über dem Schwellenwert liegende Probe auf eine Probe bei oder unter 85 °C, eine fehlende Temperatur oder eine Lücke von mehr als einer Stunde folgt."
+
+# Translators: _report_table.html tooltip
+msgid "Estimated cumulative duration above 85°C. Each above-threshold reading contributes the interval until the next valid temperature reading, provided the interval is positive and no longer than one hour. Long gaps are not counted."
+msgstr "Geschätzte kumulierte Dauer über 85 °C. Jede über dem Schwellenwert liegende Messung trägt das Intervall bis zur nächsten gültigen Temperaturmessung bei, sofern das Intervall positiv und nicht länger als eine Stunde ist. Lange Lücken werden nicht gezählt."
+
+# Translators: _report_table.html tooltip
+msgid "Longest estimated continuous above-threshold interval. Missing temperatures and gaps longer than one hour end an event; duration is based on valid adjacent sample intervals."
+msgstr "Längstes geschätztes durchgehendes Intervall über dem Schwellenwert. Fehlende Temperaturen und Lücken über eine Stunde beenden ein Ereignis; die Dauer basiert auf gültigen benachbarten Sample-Intervallen."
+
+# Translators: _report_table.html tooltip
+msgid "Estimated percentage of observed GPU-temperature time spent strictly above 85°C. The denominator includes only intervals between adjacent valid temperature readings with gaps no longer than one hour; unavailable when no such intervals exist."
+msgstr "Geschätzter Prozentsatz der beobachteten GPU-Temperaturzeit, der strikt über 85 °C verbracht wurde. Der Nenner umfasst nur Intervalle zwischen benachbarten gültigen Temperaturmessungen mit Lücken von höchstens einer Stunde; nicht verfügbar, wenn solche Intervalle nicht existieren."
+
+# Translators: _report_table.html tooltip
+msgid "Telemetry coverage estimates how much of the selected reporting window is represented by timestamp intervals between samples. Intervals longer than one hour are excluded, and time before the first or after the last sample is not extrapolated."
+msgstr "Die Telemetrie-Abdeckung schätzt, wie viel des gewählten Berichtsfensters durch Zeitstempel-Intervalle zwischen Samples abgedeckt ist. Intervalle über eine Stunde sind ausgeschlossen; Zeit vor dem ersten oder nach dem letzten Sample wird nicht extrapoliert."
+
+# Translators: _report_table.html tooltip
+msgid "Number of GPUMetric records for this GPU in the selected reporting window, including records where some fields are missing."
+msgstr "Anzahl der GPUMetric-Datensätze für diese GPU im gewählten Berichtsfenster, einschließlich Datensätzen mit fehlenden Feldern."
+
+# Translators: _report_table.html tooltip
+msgid "Sum of adjacent sample intervals no longer than one hour, divided by the full selected reporting-window duration. No time is inferred before the first or after the last sample."
+msgstr "Summe benachbarter Sample-Intervalle von höchstens einer Stunde, dividiert durch die Gesamtdauer des gewählten Berichtsfensters. Vor dem ersten oder nach dem letzten Sample wird keine Zeit erschlossen."
+
+# Translators: _report_table.html tooltip
+msgid "Total stored telemetry rows for this GPU in the selected period."
+msgstr "Gesamtzahl der gespeicherten Telemetrie-Zeilen für diese GPU im gewählten Zeitraum."
+
+# Translators: _report_table.html tooltip
+msgid "Data completeness is the percentage of this GPU's stored samples containing a non-missing value for each metric. It is sample-based, not time-weighted."
+msgstr "Datenvollständigkeit ist der Prozentsatz der gespeicherten Samples dieser GPU mit einem vorhandenen Wert je Metrik. Sie ist sample-basiert, nicht zeitgewichtet."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of this GPU's stored samples with a non-missing value for the metric. This is sample-based, not time-weighted."
+msgstr "Prozentsatz der gespeicherten Samples dieser GPU mit vorhandenem Wert für die Metrik. Sample-basiert, nicht zeitgewichtet."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of recorded GPU samples containing a temperature value."
+msgstr "Prozentsatz der erfassten GPU-Samples mit einem Temperaturwert."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of recorded GPU samples containing a core-utilization value."
+msgstr "Prozentsatz der erfassten GPU-Samples mit einem Kernauslastungswert."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of recorded GPU samples containing a memory-controller utilization value."
+msgstr "Prozentsatz der erfassten GPU-Samples mit einem Speichercontroller-Auslastungswert."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of recorded GPU samples containing a power-draw value."
+msgstr "Prozentsatz der erfassten GPU-Samples mit einem Leistungsaufnahme-Wert."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of recorded GPU samples containing a VRAM usage value."
+msgstr "Prozentsatz der erfassten GPU-Samples mit einem VRAM-Nutzungswert."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of recorded GPU samples containing a fan-speed value."
+msgstr "Prozentsatz der erfassten GPU-Samples mit einem Lüftergeschwindigkeitswert."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of recorded GPU samples containing a core-clock value."
+msgstr "Prozentsatz der erfassten GPU-Samples mit einem Kerntakt-Wert."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of recorded GPU samples containing a memory-clock value."
+msgstr "Prozentsatz der erfassten GPU-Samples mit einem Speichertakt-Wert."
+
+# Translators: _report_table.html tooltip
+msgid "Distribution of recorded samples for this GPU during the selected reporting period. P50 is the median, P95 is the value at or below which 95%% of valid observations fall, and P99 is the value at or below which 99%% fall. Percentiles describe recorded observations, not necessarily the exact percentage of elapsed time spent below a value."
+msgstr "Verteilung der erfassten Samples für diese GPU im gewählten Berichtszeitraum. P50 ist der Median, P95 der Wert, bei dem 95 %% der gültigen Beobachtungen darunter liegen, P99 entsprechend 99 %%. Perzentile beschreiben erfasste Beobachtungen, nicht zwingend den genauen Prozentsatz der verstrichenen Zeit unterhalb eines Wertes."
+
+# Translators: _report_table.html tooltip
+msgid "P50: the median; half of valid recorded observations are at or below this value."
+msgstr "P50: der Median; die Hälfte der gültigen erfassten Beobachtungen liegt bei oder unter diesem Wert."
+
+# Translators: _report_table.html tooltip
+msgid "P95: 95%% of valid recorded observations are at or below this value; useful for understanding high-end behavior."
+msgstr "P95: 95 %% der gültigen erfassten Beobachtungen liegen bei oder unter diesem Wert; nützlich zum Verständnis des Hochlastverhaltens."
+
+# Translators: _report_table.html tooltip
+msgid "P99: 99%% of valid recorded observations are at or below this value; useful for identifying rare high readings."
+msgstr "P99: 99 %% der gültigen erfassten Beobachtungen liegen bei oder unter diesem Wert; nützlich zur Identifikation seltener hoher Messwerte."
+
+# Translators: _report_table.html tooltip
+msgid "Distribution of recorded GPU temperature samples."
+msgstr "Verteilung der erfassten GPU-Temperatur-Samples."
+
+# Translators: _report_table.html tooltip
+msgid "Distribution of recorded GPU core-utilization samples."
+msgstr "Verteilung der erfassten GPU-Kernauslastungs-Samples."
+
+# Translators: _report_table.html tooltip
+msgid "Distribution of recorded GPU power-draw samples."
+msgstr "Verteilung der erfassten GPU-Leistungsaufnahme-Samples."
+
+# Translators: _report_table.html tooltip
+msgid "Distribution of recorded GPU video-memory usage samples."
+msgstr "Verteilung der erfassten GPU-Videospeicher-Nutzungs-Samples."
+
+# Translators: _report_table.html tooltip
+msgid "Distribution of recorded GPU fan-speed samples."
+msgstr "Verteilung der erfassten GPU-Lüftergeschwindigkeits-Samples."
+
+# Translators: _report_table.html tooltip
+msgid "Distribution of recorded GPU core-clock samples."
+msgstr "Verteilung der erfassten GPU-Kerntakt-Samples."
+
+# Translators: _report_table.html tooltip
+msgid "Distribution of recorded GPU memory-clock samples."
+msgstr "Verteilung der erfassten GPU-Speichertakt-Samples."
+
+# Translators: _report_table.html tooltip
+msgid "MAD is the median absolute deviation from the median. IQR is P75 minus P25. Candidate outliers use modified Z-score |M| > 3.5; when MAD is zero, IQR fences are used, and when both MAD and IQR are zero, values differing from the median are candidates. At least five valid samples are required for an outlier count/rate. Statistical outliers are not automatically hardware faults."
+msgstr "MAD ist die mediane absolute Abweichung vom Median. IQR ist P75 minus P25. Ausreißer-Kandidaten verwenden ein modifiziertes Z-Score |M| > 3,5; ist MAD null, werden IQR-Zäune verwendet, und sind sowohl MAD als auch IQR null, sind Werte, die vom Median abweichen, Kandidaten. Für Ausreißeranzahl/-quote sind mindestens fünf gültige Samples erforderlich. Statistische Ausreißer sind nicht automatisch Hardware-Defekte."
+
+# Translators: _report_table.html tooltip
+msgid "Median absolute deviation: median of the absolute differences from the sample median. Lower values indicate less typical absolute variation."
+msgstr "Mediane absolute Abweichung: Median der absoluten Differenzen vom Sample-Median. Niedrigere Werte bedeuten geringere typische absolute Schwankung."
+
+# Translators: _report_table.html tooltip
+msgid "Interquartile range: P75 minus P25, describing the spread of the middle 50%% of valid observations."
+msgstr "Interquartilabstand: P75 minus P25, beschreibt die Streuung der mittleren 50 %% der gültigen Beobachtungen."
+
+# Translators: _report_table.html tooltip
+msgid "Number of candidate outliers. Requires at least five valid samples."
+msgstr "Anzahl der Ausreißer-Kandidaten. Erfordert mindestens fünf gültige Samples."
+
+# Translators: _report_table.html tooltip
+msgid "Candidate outliers divided by the number of valid observations, expressed as a percentage. Requires at least five valid samples."
+msgstr "Ausreißer-Kandidaten geteilt durch die Anzahl gültiger Beobachtungen, in Prozent. Erfordert mindestens fünf gültige Samples."
+
+# Translators: _report_table.html tooltip
+msgid "Number of valid observations used for this metric."
+msgstr "Anzahl der für diese Metrik verwendeten gültigen Beobachtungen."
+
+# Translators: _report_table.html tooltip
+msgid "Distribution of recorded CPU and system measurements during the selected reporting period. P50 is the median, P95 is the value at or below which 95%% of valid observations fall, and P99 is the value at or below which 99%% fall. Percentiles are based on available MetricSnapshot samples and do not necessarily represent the exact percentage of elapsed time below a value."
+msgstr "Verteilung der erfassten CPU- und Systemmessungen im gewählten Berichtszeitraum. P50 ist der Median, P95 der Wert, bei dem 95 %% der gültigen Beobachtungen darunter liegen, P99 entsprechend 99 %%. Perzentile basieren auf verfügbaren MetricSnapshot-Samples und stellen nicht zwingend den genauen Prozentsatz der verstrichenen Zeit unterhalb eines Wertes dar."
+
+# Translators: _report_table.html tooltip
+msgid "Distribution of recorded CPU utilization samples."
+msgstr "Verteilung der erfassten CPU-Auslastungs-Samples."
+
+# Translators: _report_table.html tooltip
+msgid "Distribution of recorded CPU temperature samples."
+msgstr "Verteilung der erfassten CPU-Temperatur-Samples."
+
+# Translators: _report_table.html tooltip
+msgid "Distribution of recorded CPU power-consumption samples."
+msgstr "Verteilung der erfassten CPU-Stromverbrauchs-Samples."
+
+# Translators: _report_table.html tooltip
+msgid "Distribution of recorded total-system power samples."
+msgstr "Verteilung der erfassten Samples der Gesamtsystemleistung."
+
+# Translators: _report_table.html tooltip
+msgid "System telemetry coverage is estimated from adjacent MetricSnapshot timestamps no more than one hour apart. Longer gaps and time outside the first and last sample are excluded."
+msgstr "Die System-Telemetrie-Abdeckung wird aus benachbarten MetricSnapshot-Zeitstempeln mit höchstens einer Stunde Abstand geschätzt. Längere Lücken und Zeit außerhalb des ersten und letzten Samples sind ausgeschlossen."
+
+# Translators: _report_table.html tooltip
+msgid "Number of MetricSnapshot records in the selected reporting window, including rows with missing fields."
+msgstr "Anzahl der MetricSnapshot-Datensätze im gewählten Berichtsfenster, einschließlich Zeilen mit fehlenden Feldern."
+
+# Translators: _report_table.html tooltip
+msgid "Sum of adjacent snapshot intervals no longer than one hour, divided by the full selected reporting-window duration. Time before the first or after the last sample is not extrapolated."
+msgstr "Summe benachbarter Snapshot-Intervalle von höchstens einer Stunde, dividiert durch die Gesamtdauer des gewählten Berichtsfensters. Zeit vor dem ersten oder nach dem letzten Sample wird nicht extrapoliert."
+
+# Translators: _report_table.html tooltip
+msgid "Total MetricSnapshot records available for the selected reporting window."
+msgstr "Gesamtzahl der für das gewählte Berichtsfenster verfügbaren MetricSnapshot-Datensätze."
+
+# Translators: _report_table.html tooltip
+msgid "Data completeness is the percentage of MetricSnapshot rows where each field is non-NULL. It is sample-based, not time-weighted, and does not imply continuous observation between snapshots."
+msgstr "Datenvollständigkeit ist der Prozentsatz der MetricSnapshot-Zeilen, in denen jedes Feld nicht NULL ist. Sie ist sample-basiert, nicht zeitgewichtet, und impliziert keine durchgehende Beobachtung zwischen Snapshots."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of MetricSnapshot rows containing a non-NULL value for the metric. This is sample-based, not time-weighted."
+msgstr "Prozentsatz der MetricSnapshot-Zeilen mit einem Nicht-NULL-Wert für die Metrik. Sample-basiert, nicht zeitgewichtet."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of snapshot rows containing a CPU utilization value."
+msgstr "Prozentsatz der Snapshot-Zeilen mit einem CPU-Auslastungswert."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of snapshot rows containing a CPU temperature value."
+msgstr "Prozentsatz der Snapshot-Zeilen mit einem CPU-Temperaturwert."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of snapshot rows containing a CPU power value."
+msgstr "Prozentsatz der Snapshot-Zeilen mit einem CPU-Leistungswert."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of snapshot rows containing a CPU frequency value."
+msgstr "Prozentsatz der Snapshot-Zeilen mit einem CPU-Frequenzwert."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of snapshot rows containing a physical-memory usage value."
+msgstr "Prozentsatz der Snapshot-Zeilen mit einem Wert zur Nutzung des physischen Speichers."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of snapshot rows containing a swap-usage value."
+msgstr "Prozentsatz der Snapshot-Zeilen mit einem Swap-Nutzungswert."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of snapshot rows containing a total-system power value."
+msgstr "Prozentsatz der Snapshot-Zeilen mit einem Gesamtsystemleistungswert."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of snapshot rows containing a known true/false active-job state."
+msgstr "Prozentsatz der Snapshot-Zeilen mit bekanntem true/false Job-Zustand."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of snapshot rows containing an error-count value, including zero when explicitly recorded."
+msgstr "Prozentsatz der Snapshot-Zeilen mit einem Fehleranzahlwert, einschließlich Null, wenn explizit erfasst."
+
+# Translators: _report_table.html
+msgid "Average temperature difference between the lowest and highest populated normalized power bands with at least five samples (%(low)s vs %(high)s): %(delta)s°C. High-minus-low utilization average-temperature difference: %(util_delta)s°C."
+msgstr "Durchschnittliche Temperaturdifferenz zwischen dem niedrigsten und höchsten belegten normalisierten Power-Band mit mindestens fünf Samples (%(low)s vs %(high)s): %(delta)s °C. Differenz der Durchschnittstemperaturen hohe minus niedrige Auslastung: %(util_delta)s °C."
+
+# Translators: dashboard/rig_list.html
+msgid "%(counter)s offline"
+msgid_plural "%(counter)s offline"
+msgstr[0] "%(counter)s offline"
+msgstr[1] "%(counter)s offline"
+
+# Translators: dashboard/rig_list.html
+msgid "%(counter)s online"
+msgid_plural "%(counter)s online"
+msgstr[0] "%(counter)s online"
+msgstr[1] "%(counter)s online"
+
+# Translators: dashboard/rig_list.html
+msgid "%(counter)s stale"
+msgid_plural "%(counter)s stale"
+msgstr[0] "%(counter)s veraltet"
+msgstr[1] "%(counter)s veraltet"
+
+# Translators: accounts/_key_row.html, accounts/api_keys.html
+msgid "%(counter)s time"
+msgid_plural "%(counter)s times"
+msgstr[0] "%(counter)s Mal"
+msgstr[1] "%(counter)s Mal"
+
+# Translators: accounts/_key_row.html, accounts/api_keys.html
+msgid "⚠️ This key is used by %(counter)s rig. For better security, use a unique key per rig."
+msgid_plural "⚠️ This key is used by %(counter)s rigs. For better security, use a unique key per rig."
+msgstr[0] "⚠️ Dieser Schlüssel wird von %(counter)s Rig verwendet. Verwende für mehr Sicherheit einen eigenen Schlüssel pro Rig."
+msgstr[1] "⚠️ Dieser Schlüssel wird von %(counter)s Rigs verwendet. Verwende für mehr Sicherheit einen eigenen Schlüssel pro Rig."
+
+# Translators: audit/_log_description.html
+msgid "(IP: %(ip)s)"
+msgstr "(IP: %(ip)s)"
+
+# Translators: audit/_log_description.html
+msgid "(attempted: %(action)s)"
+msgstr "(versucht: %(action)s)"
+
+# Translators: audit/_log_description.html
+msgid "Access denied"
+msgstr "Zugriff verweigert"
+
+# Translators: audit/_log_description.html
+msgid "Added tag"
+msgstr "Tag hinzugefügt"
+
+# Translators: audit/_log_description.html
+msgid "Created API key"
+msgstr "API-Schlüssel erstellt"
+
+# Translators: audit/_log_description.html
+msgid "Created tag"
+msgstr "Tag erstellt"
+
+# Translators: audit/_log_description.html
+msgid "Deleted API key"
+msgstr "API-Schlüssel gelöscht"
+
+# Translators: audit/_log_description.html
+msgid "Deleted rig"
+msgstr "Rig gelöscht"
+
+# Translators: audit/_log_description.html
+msgid "Deleted tag"
+msgstr "Tag gelöscht"
+
+# Translators: audit/_log_description.html
+msgid "Failed login attempt"
+msgstr "Fehlgeschlagener Anmeldeversuch"
+
+# Translators: audit/_log_description.html
+msgid "Logged in"
+msgstr "Angemeldet"
+
+# Translators: audit/_log_description.html
+msgid "New rig enrolled"
+msgstr "Neues Rig registriert"
+
+# Translators: audit/_log_description.html
+msgid "New user registered"
+msgstr "Neuer Benutzer registriert"
+
+# Translators: audit/_log_description.html
+msgid "Reactivated API key"
+msgstr "API-Schlüssel reaktiviert"
+
+# Translators: audit/_log_description.html
+msgid "Removed tag"
+msgstr "Tag entfernt"
+
+# Translators: audit/_log_description.html
+msgid "Renamed rig"
+msgstr "Rig umbenannt"
+
+# Translators: audit/_log_description.html
+msgid "Revoked API key"
+msgstr "API-Schlüssel widerrufen"
+
+# Translators: audit/_log_description.html
+msgid "Transferred API key"
+msgstr "API-Schlüssel übertragen"
+
+# Translators: audit/_log_description.html
+msgid "Transferred rig ownership"
+msgstr "Rig-Besitz übertragen"
+
+# Translators: audit/_log_description.html
+msgid "Updated tag"
+msgstr "Tag aktualisiert"
+
+# Translators: audit/_log_description.html
+msgid "for"
+msgstr "für"
+
+# Translators: audit/_log_description.html
+msgid "from"
+msgstr "von"
+
+# Translators: audit/_log_description.html
+msgid "from rig"
+msgstr "von Rig"
+
+# Translators: audit/_log_description.html
+msgid "from user #%(from_id)s"
+msgstr "von Benutzer #%(from_id)s"
+
+# Translators: audit/_log_description.html
+msgid "to"
+msgstr "an"
+
+# Translators: audit/_log_description.html
+msgid "to rig"
+msgstr "zu Rig"
+
+# Translators: audit/_log_description.html
+msgid "to user #%(to_id)s"
+msgstr "an Benutzer #%(to_id)s"
+
+# Translators: accounts/_key_row.html
+msgid "Active"
+msgstr "Aktiv"
+
+# Translators: accounts/_key_row.html
+msgid "Revoked"
+msgstr "Widerrufen"
+
+# Translators: accounts/_key_row.html, accounts/api_keys.html
+msgid "Base name"
+msgstr "Basisname"
+
+# Translators: accounts/_key_row.html, accounts/api_keys.html
+msgid "Last used"
+msgstr "Zuletzt verwendet"
+
+# Translators: accounts/_key_row.html, accounts/api_keys.html
+msgid "Unnamed"
+msgstr "Unbenannt"
+
+# Translators: accounts/_key_row.html, accounts/api_keys.html
+msgid "Unique key — only one rig uses this key."
+msgstr "Eindeutiger Schlüssel — nur ein Rig nutzt diesen Schlüssel."
+
+# Translators: accounts/profile.html, accounts/admin.py
+msgid "Rigs"
+msgstr "Rigs"
+
+# Translators: accounts/profile.html
+msgid "Role"
+msgstr "Rolle"
+
+# Translators: accounts/profile.html
+msgid "Last successfully validated: %(time)s"
+msgstr "Zuletzt erfolgreich geprüft: %(time)s"
+
+# Translators: accounts/profile.html
+msgid "Remove your Vast.ai connection?"
+msgstr "Vast.ai-Verbindung entfernen?"
+
+# Translators: accounts/login.html
+msgid "Don't have an account?"
+msgstr "Noch kein Konto?"
+
+# Translators: accounts/register.html
+msgid "Already have an account?"
+msgstr "Haben Sie bereits ein Konto?"
+
+# Translators: accounts/password_reset.html
+msgid "Back to Sign In"
+msgstr "Zurück zur Anmeldung"
+
+# Translators: accounts/password_reset.html
+msgid "Reset Password"
+msgstr "Passwort zurücksetzen"
+
+# Translators: accounts/password_reset_done.html
+msgid "Reset Email Sent"
+msgstr "Zurücksetzungs-E-Mail gesendet"
+
+# Translators: accounts/password_reset_done.html
+msgid "try again"
+msgstr "erneut versuchen"
+
+# Translators: accounts/password_reset_complete.html
+msgid "Password Reset Complete"
+msgstr "Passwort zurückgesetzt"
+
+# Translators: accounts/register.html
+msgid "Weak"
+msgstr "Schwach"
+
+# Translators: accounts/register.html
+msgid "Fair"
+msgstr "Ausreichend"
+
+# Translators: accounts/register.html
+msgid "Good"
+msgstr "Gut"
+
+# Translators: accounts/register.html
+msgid "Strong"
+msgstr "Stark"
+
+# Translators: accounts/tags.html
+msgid "Delete tag &quot;%(name)s&quot;?"
+msgstr "Tag &quot;%(name)s&quot; löschen?"
+
+# Translators: accounts/api_keys.html
+msgid "To transfer a rig to another user, the admin can transfer the API key (and all rigs enrolled by it) via the <strong>Transfer Keys</strong> page. The agent keeps working with the same key — no reconfiguration needed."
+msgstr "Um ein Rig an einen anderen Benutzer zu übertragen, kann der Admin den API-Schlüssel (und alle damit registrierten Rigs) über die Seite <strong>Transfer Keys</strong> übertragen. Der Agent arbeitet mit demselben Schlüssel weiter — keine Neukonfiguration nötig."
+
+# Translators: audit/audit_log.html
+msgid "Next"
+msgstr "Weiter"
+
+# Translators: audit/audit_log.html
+msgid "Prev"
+msgstr "Zurück"
+
+# Translators: dashboard/rig_detail.html
+msgid "24h"
+msgstr "24h"
+
+# Translators: dashboard/rig_detail.html
+msgid "7d"
+msgstr "7d"
+
+# Translators: dashboard/rig_detail.html
+msgid "30d"
+msgstr "30d"
+
+# Translators: dashboard/rig_detail.html
+msgid "Containers"
+msgstr "Container"
+
+# Translators: dashboard/rig_detail.html
+msgid "Live Metrics"
+msgstr "Live-Metriken"
+
+# Translators: dashboard/rig_detail.html
+msgid "Report"
+msgstr "Bericht"
+
+# Translators: dashboard/rig_detail.html, dashboard/rig_list.html, dashboard/_report_table.html
+msgid "Refreshing..."
+msgstr "Aktualisiere..."
+
+# Translators: dashboard/rig_detail.html
+msgid "No container history recorded."
+msgstr "Keine Container-Historie aufgezeichnet."
+
+# Translators: dashboard/rig_detail.html
+msgid "No errors recorded."
+msgstr "Keine Fehler aufgezeichnet."
+
+# Translators: dashboard/rig_detail.html
+msgid "Are you sure you want to delete <strong id=\"delete-modal-rig-name\" class=\"text-white\">%(rig_name)s</strong>?"
+msgstr "Möchten Sie <strong id=\"delete-modal-rig-name\" class=\"text-white\">%(rig_name)s</strong> wirklich löschen?"
+
+# Translators: dashboard/_report_table.html
+msgid "<not set>"
+msgstr "<nicht gesetzt>"
+
+# Translators: dashboard/_report_table.html
+msgid "P50"
+msgstr "P50"
+
+# Translators: dashboard/_report_table.html
+msgid "P95"
+msgstr "P95"
+
+# Translators: dashboard/_report_table.html
+msgid "P99"
+msgstr "P99"
+
+# Translators: dashboard/_report_table.html
+msgid "P95: 95%% of valid recorded observations are at or below this value."
+msgstr "P95: 95 %% der gültigen aufgezeichneten Beobachtungen liegen auf oder unter diesem Wert."
+
+# Translators: dashboard/_report_table.html
+msgid "P99: 99%% of valid recorded observations are at or below this value."
+msgstr "P99: 99 %% der gültigen aufgezeichneten Beobachtungen liegen auf oder unter diesem Wert."
+
+# Translators: dashboard/_rig_tags.html
+msgid "Add tag"
+msgstr "Tag hinzufügen"
+
+# Translators: dashboard/_rig_status_badge.html
+msgid "Last payload: %(age)s ago"
+msgstr "Letzte Daten: vor %(age)s"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Cost:"
+msgstr "Kosten:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Est. daily:"
+msgstr "Gesch. täglich:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "MIG:"
+msgstr "MIG:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "No errors"
+msgstr "Keine Fehler"
+
+# Translators: dashboard/views.py
+msgid ">100%"
+msgstr ">100%"
+
+# Translators: accounts/admin.py
+msgid "Transfer API Key: %(name)s"
+msgstr "API-Schlüssel übertragen: %(name)s"
+
+# Translators: accounts/views.py
+msgid "Transferred %(count)d key(s) from %(source)s to %(target)s."
+msgstr "%(count)d Schlüssel von %(source)s an %(target)s übertragen."
+
+# Translators: dashboard/add_rig.html
+msgid "<strong>Note:</strong> Must be run with <code class=\"font-mono\">bash</code>, not <code class=\"font-mono\">sh</code>. Uses <code class=\"font-mono\">set -o pipefail</code>."
+msgstr "<strong>Hinweis:</strong> Muss mit <code class=\"font-mono\">bash</code> ausgeführt werden, nicht mit <code class=\"font-mono\">sh</code>. Verwendet <code class=\"font-mono\">set -o pipefail</code>."
+
+# Translators: dashboard/add_rig.html
+msgid "<strong>api_key:</strong> <strong>Required.</strong> From Dashboard → API Keys → Create (shown only once)"
+msgstr "<strong>api_key:</strong> <strong>Erforderlich.</strong> Im Dashboard → API-Schlüssel → Erstellen (wird nur einmal angezeigt)"
+
+# Translators: dashboard/add_rig.html
+msgid "<strong>expected_gpu_count:</strong> <code>0</code> = auto-detect, or set exact count to flag mismatches"
+msgstr "<strong>expected_gpu_count:</strong> <code>0</code> = automatische Erkennung oder genaue Anzahl zur Markierung von Abweichungen"
+
+# Translators: dashboard/add_rig.html
+msgid "<strong>rig_name:</strong> Initial name (used once at registration). Leave empty to use hostname. Rename later via dashboard."
+msgstr "<strong>rig_name:</strong> Ausgangsname (einmalig bei der Registrierung verwendet). Leer lassen für Hostname. Später im Dashboard umbenennen."
+
+# Translators: dashboard/add_rig.html
+msgid "<strong>rig_uuid:</strong> <code>\"auto\"</code> — auto-generates permanent UUID on first run"
+msgstr "<strong>rig_uuid:</strong> <code>\"auto\"</code> — generiert beim ersten Lauf automatisch eine dauerhafte UUID"
+
+# Translators: dashboard/add_rig.html
+msgid "<strong>server_endpoint:</strong> <strong>Required.</strong> Your server HTTPS URL, no trailing slash (auto-filled: <code>%(site_url)s</code>)"
+msgstr "<strong>server_endpoint:</strong> <strong>Erforderlich.</strong> HTTPS-URL Ihres Servers, ohne abschließenden Schrägstrich (automatisch: <code>%(site_url)s</code>)"
+
+# Translators: dashboard/add_rig.html
+msgid "Configures sudoers (<code>/etc/sudoers.d/monitoring-agent</code>) for SMART, NVMe, journalctl, docker (read-only, passwordless)"
+msgstr "Konfiguriert sudoers (<code>/etc/sudoers.d/monitoring-agent</code>) für SMART, NVMe, journalctl, Docker (nur Lesen, ohne Passwort)"
+
+# Translators: dashboard/add_rig.html
+msgid "Copies <code>run.py</code>; creates config template at <code>/etc/monitoring-agent/config.yaml</code>"
+msgstr "Kopiert <code>run.py</code>; erstellt Konfigurationsvorlage unter <code>/etc/monitoring-agent/config.yaml</code>"
+
+# Translators: dashboard/add_rig.html
+msgid "Creates <code>monitoring-agent</code> system user (no-login shell)"
+msgstr "Erstellt den Systembenutzer <code>monitoring-agent</code> (Shell ohne Anmeldung)"
+
+# Translators: dashboard/add_rig.html
+msgid "Creates Python virtualenv; installs <code>psutil</code>, <code>py-cpuinfo</code>, <code>requests</code>, <code>pyyaml</code>, <code>pynvml</code>; Docker via CLI (no Python SDK)"
+msgstr "Erstellt eine Python-virtualenv; installiert <code>psutil</code>, <code>py-cpuinfo</code>, <code>requests</code>, <code>pyyaml</code>, <code>pynvml</code>; Docker per CLI (ohne Python-SDK)"
+
+# Translators: dashboard/add_rig.html
+msgid "Creates cron job — runs every 60s with <code>flock</code> to prevent overlaps"
+msgstr "Erstellt einen Cron-Job — läuft alle 60 s mit <code>flock</code> gegen Überschneidungen"
+
+# Translators: dashboard/add_rig.html
+msgid "Creates directories: <code>/opt/monitoring-agent/</code>, <code>/etc/monitoring-agent/</code>, <code>/opt/monitoring-agent/var/log/</code>"
+msgstr "Erstellt Verzeichnisse: <code>/opt/monitoring-agent/</code>, <code>/etc/monitoring-agent/</code>, <code>/opt/monitoring-agent/var/log/</code>"
+
+# Translators: dashboard/add_rig.html
+msgid "For troubleshooting, see the <a href=\"https://github.com/dawmro/GPU-Rig-Monitoring-Platform/blob/main/agent/README.md\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-blue-400 hover:underline\">Agent README</a>."
+msgstr "Zur Fehlersuche siehe <a href=\"https://github.com/dawmro/GPU-Rig-Monitoring-Platform/blob/main/agent/README.md\" target=\"_blank\" rel=\"noopener noreferrer\" class=\"text-blue-400 hover:underline\">Agent README</a>."
+
+# Translators: dashboard/add_rig.html
+msgid "Run the agent manually to verify it can collect metrics and reach the server. <strong>This step is optional</strong> — the cron job starts automatically within 1 minute and the rig will appear in Fleet Overview within 2 minutes if configured correctly."
+msgstr "Führe den Agenten manuell aus, um zu prüfen, ob er Metriken sammelt und den Server erreicht. <strong>Dieser Schritt ist optional</strong> — der Cron-Job startet automatisch innerhalb von 1 Minute und das Rig erscheint bei korrekter Konfiguration innerhalb von 2 Minuten in der Flottenübersicht."
+
+# Translators: dashboard/add_rig.html
+msgid "Suggested path: <code class=\"font-mono\">~/workspace/GPU-Rig-Monitoring-Platform/agent</code>"
+msgstr "Empfohlener Pfad: <code class=\"font-mono\">~/workspace/GPU-Rig-Monitoring-Platform/agent</code>"
+
+# Translators: dashboard/add_rig.html
+msgid "Test the Agent"
+msgstr "Agent testen"
+
+# Translators: dashboard/add_rig.html
+msgid "Optional"
+msgstr "Optional"
+
+# Translators: dashboard/add_rig.html
+msgid "The cron job starts automatically within 1 minute. Check <code class=\"font-mono\">/opt/monitoring-agent/var/log/agent.log</code> for ongoing logs."
+msgstr "Der Cron-Job startet automatisch innerhalb von 1 Minute. Laufende Logs in <code class=\"font-mono\">/opt/monitoring-agent/var/log/agent.log</code> prüfen."
+
+# Translators: dashboard/add_rig.html
+msgid "The rig will appear in <a href=\"%(link)s\" class=\"text-blue-400 hover:underline\">Fleet Overview</a> within 2 minutes."
+msgstr "Das Rig erscheint innerhalb von 2 Minuten in der <a href=\"%(link)s\" class=\"text-blue-400 hover:underline\">Flottenübersicht</a>."
+
+# Translators: static/js/chart-loaders.js
+msgid "%(name)s Errors"
+msgstr "%(name)s Fehler"
+
+# Translators: static/js/chart-loaders.js
+msgid "%(name)s RX"
+msgstr "%(name)s RX"
+
+# Translators: static/js/chart-loaders.js
+msgid "%(name)s TX"
+msgstr "%(name)s TX"
+
+# Translators: static/js/chart-loaders.js
+msgid "%(name)s Read"
+msgstr "%(name)s Lesen"
+
+# Translators: static/js/chart-loaders.js
+msgid "%(name)s Write"
+msgstr "%(name)s Schreiben"
+
+# Translators: static/js/chart-loaders.js
+msgid "Chart loading failed:"
+msgstr "Laden des Diagramms fehlgeschlagen:"
+
+# Translators: static/js/chart-runtime.js
+msgid "Cannot load charts: missing rig UUID."
+msgstr "Diagramme können nicht geladen werden: Rig-UUID fehlt."
+
+# Translators: static/js/chart-runtime.js
+msgid "Chart dependencies are not initialized."
+msgstr "Diagramm-Abhängigkeiten sind nicht initialisiert."
+
+# Translators: static/js/chart-registry.js
+msgid "ChartLoaders is not initialized."
+msgstr "ChartLoaders ist nicht initialisiert."
+
+# Translators: static/js/chart-runtime.js
+msgid "Unexpected chart loader failure:"
+msgstr "Unerwarteter Fehler beim Laden des Diagramms:"
+
+# Translators: static/js/chart-runtime.js
+msgid "Unsupported chart range:"
+msgstr "Nicht unterstützter Diagrammbereich:"
+
+# Translators: static/js/app-base.js
+msgid "Loaded @ %s"
+msgstr "Geladen @ %s"
+
+# Translators: static/js/chart-registry.js
+msgid "IOPS"
+msgstr "IOPS"
+
+# Translators: static/js/chart-registry.js
+msgid "MHz"
+msgstr "MHz"
+
+# Translators: static/js/chart-registry.js
+msgid "days"
+msgstr "Tage"
+
+# Translators: static/js/chart-loaders.js
+msgid "errors"
+msgstr "Fehler"
+
+# Translators: dashboard/rig_detail.html chart title
+msgid "Disk Usage"
+msgstr "Festplattenauslastung"
+
+# Translators: dashboard/rig_detail.html chart title
+msgid "GPU Memory Controller Util"
+msgstr "GPU-Speichercontroller-Auslastung"
+
+# Translators: dashboard/rig_detail.html chart title
+msgid "Job Status"
+msgstr "Job-Status"
+
+# Translators: dashboard/rig_detail.html chart title
+msgid "Memory & Swap"
+msgstr "Speicher & Swap"
+
+# Translators: dashboard/rig_detail.html chart title
+msgid "Network Traffic"
+msgstr "Netzwerkverkehr"
+
+# Translators: dashboard/rig_detail.html chart title
+msgid "VRAM Bandwidth Saturation Index"
+msgstr "VRAM-Bandbreitesättigungsindex"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "(%(count)s running)"
+msgstr "(%(count)s laufend)"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "(max %(max)s)"
+msgstr "(max. %(max)s)"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "BAR1:"
+msgstr "BAR1:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Core %(core)s:"
+msgstr "Kern %(core)s:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Core:"
+msgstr "Kern:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "ENABLED"
+msgstr "AKTIV"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Exit"
+msgstr "Exit"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Gfx"
+msgstr "Gfx"
+
+# Translators: dashboard/rig_detail.html
+msgid "Historical Charts"
+msgstr "Historische Diagramme"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "IOPS:"
+msgstr "IOPS:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Max clocks:"
+msgstr "Max. Taktraten:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Mem:"
+msgstr "Speicher:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "OOM"
+msgstr "OOM"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Read:"
+msgstr "Lesen:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "SM"
+msgstr "SM"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Since last update"
+msgstr "Seit letzter Aktualisierung"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Thermal:"
+msgstr "Grenztemperaturen:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Top Processes"
+msgstr "Top-Prozesse"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Top Processes (%(total)s total)"
+msgstr "Top-Prozesse (%(total)s gesamt)"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Write:"
+msgstr "Schreiben:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "mem_max"
+msgstr "mem_max"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "rw"
+msgstr "rw"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "shutdown"
+msgstr "Herunterfahren"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "slowdown"
+msgstr "Drosselung"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "via"
+msgstr "über"
+
+# Translators: static/js/app-base.js
+msgid "Refreshed @ %s"
+msgstr "Aktualisiert @ %s"
+
+# Translators: dashboard/_report_table.html
+msgid "(above reported limit)"
+msgstr "(über dem gemeldeten Limit)"
+
+# Translators: dashboard/_report_table.html
+msgid "Average temperature difference between the lowest and highest populated normalized power bands with at least five samples (%(low)s vs %(high)s):"
+msgstr "Durchschnittliche Temperaturdifferenz zwischen dem niedrigsten und höchsten belegten normalisierten Leistungsband mit mindestens fünf Stichproben (%(low)s vs. %(high)s):"
+
+# Translators: dashboard/_report_table.html
+msgid "GPU Identity Changes (%(hours)sh)"
+msgstr "GPU-Identitätsänderungen (%(hours)s h)"
+
+# Translators: dashboard/_report_table.html
+msgid "High-minus-low utilization average-temperature difference:"
+msgstr "Durchschnittstemperaturdifferenz hohe minus niedrige Auslastung:"
+
+# Translators: dashboard/_report_table.html
+msgid "Temperature Threshold Exceedance (%(temp)s°C)"
+msgstr "Überschreitung des Temperaturschwellenwerts (%(temp)s°C)"
+
+# Translators: accounts/password_reset_done.html
+msgid "Didn't receive the email? Make sure you entered the correct email address, or"
+msgstr "Keine E-Mail erhalten? Prüfen Sie, ob Sie die richtige E-Mail-Adresse eingegeben haben, oder"

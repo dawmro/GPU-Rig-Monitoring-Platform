@@ -1,7 +1,8 @@
+{% load i18n %}{% translate "<not set>" as t_not_set %}
 {% load gpu_filters humanize %}
 
 <!-- GPU Section (per-GPU) -->
-<span class="htmx-indicator">⟳ Refreshing...</span>
+<span class="htmx-indicator">⟳ {% translate "Refreshing..." %}</span>
 {% for gpu in gpu_devices %}
 <h3 class="text-sm font-medium text-gray-200 mt-4 mb-2 flex flex-wrap items-center gap-2">
     <span>GPU {{ gpu.gpu_index }}</span>
@@ -21,26 +22,26 @@
     <table class="w-full text-xs">
         <thead class="text-gray-300 border-b border-gray-700">
             <tr>
-                <th class="text-left py-1.5 pr-3 font-medium">Metric</th>
-                <th class="text-right py-1.5 px-2 font-medium" title="Arithmetic mean of the available measurements in the selected period, except where the metric tooltip states otherwise.">Average</th>
-                <th class="text-right py-1.5 px-2 font-medium" title="Highest available measurement in the selected period, except where the metric tooltip states otherwise.">Max</th>
+                <th class="text-left py-1.5 pr-3 font-medium">{% translate "Metric" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium" title="{% translate "Arithmetic mean of the available measurements in the selected period, except where the metric tooltip states otherwise." %}">{% translate "Average" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium" title="{% translate "Highest available measurement in the selected period, except where the metric tooltip states otherwise." %}">{% translate "Max" %}</th>
             </tr>
         </thead>
         <tbody class="text-gray-200">
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Average and maximum GPU temperature recorded during the selected reporting period.">Temperature</td>
+                <td class="py-1.5 pr-3" title="{% translate "Average and maximum GPU temperature recorded during the selected reporting period." %}">{% translate "Temperature" %}</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.gpu_temp_c_avg|floatformat:1 }}°C</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.gpu_temp_c_max|floatformat:1 }}°C</td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Average and maximum GPU core utilization during the selected period, expressed as a percentage.">Core Utilization</td>
+                <td class="py-1.5 pr-3" title="{% translate "Average and maximum GPU core utilization during the selected period, expressed as a percentage." %}">{% translate "Core Utilization" %}</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.gpu_util_pct_avg|floatformat:1 }}%</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.gpu_util_pct_max|floatformat:1 }}%</td>
             </tr>
             <tr class="border-b border-gray-700/50">
                 <td class="py-1.5 pr-3"
-                    title="Total observed duration when GPU utilization was below 5% while a job was active. Only intervals bounded by observed samples are counted; unmatched job-state timestamps are treated as unknown.">
-                    Underutilization Duration
+                    title="{% translate "Total observed duration when GPU utilization was below 5% while a job was active. Only intervals bounded by observed samples are counted; unmatched job-state timestamps are treated as unknown." %}">
+                    {% translate "Underutilization Duration" %}
                 </td>
                 <td class="text-right py-1.5 px-2 font-semibold text-yellow-300" colspan="2">
                     {{ gpu.underutilization_duration_minutes|floatformat:1 }} min
@@ -48,8 +49,8 @@
             </tr>
             <tr class="border-b border-gray-700/50">
                 <td class="py-1.5 pr-3"
-                    title="Linear-regression slope of GPU temperature over time, using samples whose GPU utilization is within ±10% of that GPU's median utilization for this period. Positive values mean temperature rose over time at approximately comparable utilization; negative values mean it fell. This is a diagnostic indicator, not proof of cooling degradation. At least two matched samples at distinct timestamps are required.">
-                    Thermal Degradation Slope
+                    title="{% translate "Linear-regression slope of GPU temperature over time, using samples whose GPU utilization is within ±10% of that GPU's median utilization for this period. Positive values mean temperature rose over time at approximately comparable utilization; negative values mean it fell. This is a diagnostic indicator, not proof of cooling degradation. At least two matched samples at distinct timestamps are required." %}">
+                    {% translate "Thermal Degradation Slope" %}
                 </td>
                 <td class="text-right py-1.5 px-2 font-semibold text-yellow-300" colspan="2">
                     {% if gpu.thermal_degradation_slope_c_per_day != None %}
@@ -60,47 +61,47 @@
                 </td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Average and maximum GPU memory-controller utilization during the selected period, expressed as a percentage.">Mem Controller Util</td>
+                <td class="py-1.5 pr-3" title="{% translate "Average and maximum GPU memory-controller utilization during the selected period, expressed as a percentage." %}">{% translate "Mem Controller Util" %}</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.mem_controller_util_pct_avg|floatformat:1 }}%</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.mem_controller_util_pct_max|floatformat:1 }}%</td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Average and maximum electrical power drawn by this GPU during the selected period.">Power Draw</td>
+                <td class="py-1.5 pr-3" title="{% translate "Average and maximum electrical power drawn by this GPU during the selected period." %}">{% translate "Power Draw" %}</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.power_draw_w_avg|floatformat:1 }}W</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.power_draw_w_max|floatformat:1 }}W</td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Average and maximum of the cooling-efficiency index, calculated as GPU temperature change divided by GPU power-draw change (°C/W). It describes temperature response per watt of power change, not cooling efficiency in the thermodynamic sense.">Cooling Efficiency</td>
+                <td class="py-1.5 pr-3" title="{% translate "Average and maximum of the cooling-efficiency index, calculated as GPU temperature change divided by GPU power-draw change (°C/W). It describes temperature response per watt of power change, not cooling efficiency in the thermodynamic sense." %}">{% translate "Cooling Efficiency" %}</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.cooling_efficiency_index_avg|floatformat:3 }} °C/W</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.cooling_efficiency_index_max|floatformat:3 }} °C/W</td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Average and maximum of (temperature change / power-draw change) adjusted by the change in fan speed: (ΔTemp / ΔPower) / (1 + ΔFan% / 100), in °C/W.">Fan-Adjusted Cooling Response</td>
+                <td class="py-1.5 pr-3" title="{% translate "Average and maximum of (temperature change / power-draw change) adjusted by the change in fan speed: (ΔTemp / ΔPower) / (1 + ΔFan% / 100), in °C/W." %}">{% translate "Fan-Adjusted Cooling Response" %}</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.fan_adjusted_cooling_response_avg|floatformat:3 }} °C/W</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.fan_adjusted_cooling_response_max|floatformat:3 }} °C/W</td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Standard deviation across samples of GPU temperature divided by GPU power draw (°C/W). Lower values mean this ratio varied less during the selected period; this is not an average or maximum despite the table column headings.">Temperature-to-Power Stability</td>
+                <td class="py-1.5 pr-3" title="{% translate "Standard deviation across samples of GPU temperature divided by GPU power draw (°C/W). Lower values mean this ratio varied less during the selected period; this is not an average or maximum despite the table column headings." %}">{% translate "Temperature-to-Power Stability" %}</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.temp_power_stability_stddev|floatformat:3 }} °C/W</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.temp_power_stability_stddev|floatformat:3 }} °C/W</td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Average and maximum amount of GPU video memory (VRAM) in use during the selected period.">VRAM Used</td>
+                <td class="py-1.5 pr-3" title="{% translate "Average and maximum amount of GPU video memory (VRAM) in use during the selected period." %}">{% translate "VRAM Used" %}</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.mem_used_mb_avg|floatformat:1 }} MB</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.mem_used_mb_max|floatformat:1 }} MB</td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Average and maximum reported GPU fan speed as a percentage.">Fan Speed</td>
+                <td class="py-1.5 pr-3" title="{% translate "Average and maximum reported GPU fan speed as a percentage." %}">{% translate "Fan Speed" %}</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.fan_speed_pct_avg|floatformat:0 }}%</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.fan_speed_pct_max|floatformat:0 }}%</td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Average and maximum GPU core clock frequency reported during the selected period.">Core Clock</td>
+                <td class="py-1.5 pr-3" title="{% translate "Average and maximum GPU core clock frequency reported during the selected period." %}">{% translate "Core Clock" %}</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.gpu_core_clock_mhz_avg|floatformat:0 }} MHz</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.gpu_core_clock_mhz_max|floatformat:0 }} MHz</td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Average and maximum GPU memory clock frequency reported during the selected period.">Memory Clock</td>
+                <td class="py-1.5 pr-3" title="{% translate "Average and maximum GPU memory clock frequency reported during the selected period." %}">{% translate "Memory Clock" %}</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.gpu_mem_clock_mhz_avg|floatformat:0 }} MHz</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.gpu_mem_clock_mhz_max|floatformat:0 }} MHz</td>
             </tr>
@@ -111,31 +112,31 @@
 <!-- GPU Temperature Threshold Exceedance Statistics -->
 <div class="overflow-x-auto mb-4">
     <h4 class="text-xs font-semibold text-gray-300 mb-2"
-        title="Thermal threshold statistics for GPU {{ gpu.gpu_index }}. An exceedance means a recorded GPU temperature strictly greater than 85°C. Durations are estimated between adjacent valid temperature samples no more than one hour apart; missing values and longer gaps break events and are excluded from the observed-time denominator.">
-        Temperature Threshold Exceedance ({{ gpu.temperature_threshold_c|floatformat:0 }}°C)
+        title="{% blocktranslate with index=gpu.gpu_index %}Thermal threshold statistics for GPU {{ index }}. An exceedance means a recorded GPU temperature strictly greater than 85°C. Durations are estimated between adjacent valid temperature samples no more than one hour apart; missing values and longer gaps break events and are excluded from the observed-time denominator.{% endblocktranslate %}">
+        {% blocktranslate with temp=gpu.temperature_threshold_c|floatformat:0 %}Temperature Threshold Exceedance ({{ temp }}°C){% endblocktranslate %}
     </h4>
     <table class="w-full text-xs">
         <thead class="text-gray-300 border-b border-gray-700">
             <tr>
-                <th class="text-left py-1.5 pr-3 font-medium">Metric</th>
-                <th class="text-right py-1.5 px-2 font-medium">Value</th>
+                <th class="text-left py-1.5 pr-3 font-medium">{% translate "Metric" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium">{% translate "Value" %}</th>
             </tr>
         </thead>
         <tbody class="text-gray-200">
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Number of distinct recorded episodes in which GPU temperature rose above 85°C. A new episode begins when an above-threshold sample follows a sample at or below 85°C, a missing temperature, or a gap longer than one hour.">Exceedance Events</td>
+                <td class="py-1.5 pr-3" title="{% translate "Number of distinct recorded episodes in which GPU temperature rose above 85°C. A new episode begins when an above-threshold sample follows a sample at or below 85°C, a missing temperature, or a gap longer than one hour." %}">{% translate "Exceedance Events" %}</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.temperature_exceedance_count }}</td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Estimated cumulative duration above 85°C. Each above-threshold reading contributes the interval until the next valid temperature reading, provided the interval is positive and no longer than one hour. Long gaps are not counted.">Total Exceedance Duration</td>
+                <td class="py-1.5 pr-3" title="{% translate "Estimated cumulative duration above 85°C. Each above-threshold reading contributes the interval until the next valid temperature reading, provided the interval is positive and no longer than one hour. Long gaps are not counted." %}">{% translate "Total Exceedance Duration" %}</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.temperature_exceedance_duration_minutes|floatformat:2 }} min</td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Longest estimated continuous above-threshold interval. Missing temperatures and gaps longer than one hour end an event; duration is based on valid adjacent sample intervals.">Longest Exceedance</td>
+                <td class="py-1.5 pr-3" title="{% translate "Longest estimated continuous above-threshold interval. Missing temperatures and gaps longer than one hour end an event; duration is based on valid adjacent sample intervals." %}">{% translate "Longest Exceedance" %}</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.temperature_longest_exceedance_minutes|floatformat:2 }} min</td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Estimated percentage of observed GPU-temperature time spent strictly above 85°C. The denominator includes only intervals between adjacent valid temperature readings with gaps no longer than one hour; unavailable when no such intervals exist.">Observed Time Above Threshold</td>
+                <td class="py-1.5 pr-3" title="{% translate "Estimated percentage of observed GPU-temperature time spent strictly above 85°C. The denominator includes only intervals between adjacent valid temperature readings with gaps no longer than one hour; unavailable when no such intervals exist." %}">{% translate "Observed Time Above Threshold" %}</td>
                 <td class="text-right py-1.5 px-2">
                     {% if gpu.temperature_exceedance_observed_pct != None %}
                         {{ gpu.temperature_exceedance_observed_pct|floatformat:2 }}%
@@ -151,20 +152,20 @@
 <!-- Per-GPU Telemetry Coverage -->
 <div class="overflow-x-auto mb-3">
     <h4 class="text-xs font-semibold text-gray-300 mb-2"
-        title="Telemetry coverage estimates how much of the selected reporting window is represented by timestamp intervals between samples. Intervals longer than one hour are excluded, and time before the first or after the last sample is not extrapolated.">
-        GPU Telemetry Coverage
+        title="{% translate "Telemetry coverage estimates how much of the selected reporting window is represented by timestamp intervals between samples. Intervals longer than one hour are excluded, and time before the first or after the last sample is not extrapolated." %}">
+        {% translate "GPU Telemetry Coverage" %}
     </h4>
     <table class="w-full text-xs">
         <thead class="text-gray-300 border-b border-gray-700">
             <tr>
-                <th class="text-left py-1.5 pr-3 font-medium">Coverage Metric</th>
-                <th class="text-right py-1.5 px-2 font-medium" title="Number of GPUMetric records for this GPU in the selected reporting window, including records where some fields are missing.">Recorded Samples</th>
-                <th class="text-right py-1.5 px-2 font-medium" title="Sum of adjacent sample intervals no longer than one hour, divided by the full selected reporting-window duration. No time is inferred before the first or after the last sample.">Time Coverage</th>
+                <th class="text-left py-1.5 pr-3 font-medium">{% translate "Coverage Metric" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium" title="{% translate "Number of GPUMetric records for this GPU in the selected reporting window, including records where some fields are missing." %}">{% translate "Recorded Samples" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium" title="{% translate "Sum of adjacent sample intervals no longer than one hour, divided by the full selected reporting-window duration. No time is inferred before the first or after the last sample." %}">{% translate "Time Coverage" %}</th>
             </tr>
         </thead>
         <tbody class="text-gray-200">
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Total stored telemetry rows for this GPU in the selected period.">Recorded Samples</td>
+                <td class="py-1.5 pr-3" title="{% translate "Total stored telemetry rows for this GPU in the selected period." %}">{% translate "Recorded Samples" %}</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.telemetry_sample_count|default:0 }}</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.telemetry_time_coverage_pct|floatformat:2|default:"—" }}{% if gpu.telemetry_time_coverage_pct != None %}%{% endif %}</td>
             </tr>
@@ -175,25 +176,25 @@
 <!-- Per-GPU Data Completeness -->
 <div class="overflow-x-auto mb-4">
     <h4 class="text-xs font-semibold text-gray-300 mb-2"
-        title="Data completeness is the percentage of this GPU's stored samples containing a non-missing value for each metric. It is sample-based, not time-weighted.">
-        GPU Data Completeness
+        title="{% translate "Data completeness is the percentage of this GPU's stored samples containing a non-missing value for each metric. It is sample-based, not time-weighted." %}">
+        {% translate "GPU Data Completeness" %}
     </h4>
     <table class="w-full text-xs">
         <thead class="text-gray-300 border-b border-gray-700">
             <tr>
-                <th class="text-left py-1.5 pr-3 font-medium">Metric</th>
-                <th class="text-right py-1.5 px-2 font-medium" title="Percentage of this GPU's stored samples with a non-missing value for the metric. This is sample-based, not time-weighted.">Data Completeness %</th>
+                <th class="text-left py-1.5 pr-3 font-medium">{% translate "Metric" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium" title="{% translate "Percentage of this GPU's stored samples with a non-missing value for the metric. This is sample-based, not time-weighted." %}">{% translate "Data Completeness %" %}</th>
             </tr>
         </thead>
         <tbody class="text-gray-200">
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Percentage of recorded GPU samples containing a temperature value.">Temperature</td><td class="text-right py-1.5 px-2">{{ gpu.telemetry_gpu_temp_c_completeness_pct|floatformat:2|default:"—" }}{% if gpu.telemetry_gpu_temp_c_completeness_pct != None %}%{% endif %}</td></tr>
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Percentage of recorded GPU samples containing a core-utilization value.">Core Utilization</td><td class="text-right py-1.5 px-2">{{ gpu.telemetry_gpu_util_pct_completeness_pct|floatformat:2|default:"—" }}{% if gpu.telemetry_gpu_util_pct_completeness_pct != None %}%{% endif %}</td></tr>
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Percentage of recorded GPU samples containing a memory-controller utilization value.">Memory Controller Utilization</td><td class="text-right py-1.5 px-2">{{ gpu.telemetry_mem_controller_util_pct_completeness_pct|floatformat:2|default:"—" }}{% if gpu.telemetry_mem_controller_util_pct_completeness_pct != None %}%{% endif %}</td></tr>
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Percentage of recorded GPU samples containing a power-draw value.">Power Draw</td><td class="text-right py-1.5 px-2">{{ gpu.telemetry_power_draw_w_completeness_pct|floatformat:2|default:"—" }}{% if gpu.telemetry_power_draw_w_completeness_pct != None %}%{% endif %}</td></tr>
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Percentage of recorded GPU samples containing a VRAM usage value.">VRAM Used</td><td class="text-right py-1.5 px-2">{{ gpu.telemetry_mem_used_mb_completeness_pct|floatformat:2|default:"—" }}{% if gpu.telemetry_mem_used_mb_completeness_pct != None %}%{% endif %}</td></tr>
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Percentage of recorded GPU samples containing a fan-speed value.">Fan Speed</td><td class="text-right py-1.5 px-2">{{ gpu.telemetry_fan_speed_pct_completeness_pct|floatformat:2|default:"—" }}{% if gpu.telemetry_fan_speed_pct_completeness_pct != None %}%{% endif %}</td></tr>
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Percentage of recorded GPU samples containing a core-clock value.">Core Clock</td><td class="text-right py-1.5 px-2">{{ gpu.telemetry_gpu_core_clock_mhz_completeness_pct|floatformat:2|default:"—" }}{% if gpu.telemetry_gpu_core_clock_mhz_completeness_pct != None %}%{% endif %}</td></tr>
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Percentage of recorded GPU samples containing a memory-clock value.">Memory Clock</td><td class="text-right py-1.5 px-2">{{ gpu.telemetry_gpu_mem_clock_mhz_completeness_pct|floatformat:2|default:"—" }}{% if gpu.telemetry_gpu_mem_clock_mhz_completeness_pct != None %}%{% endif %}</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Percentage of recorded GPU samples containing a temperature value." %}">{% translate "Temperature" %}</td><td class="text-right py-1.5 px-2">{{ gpu.telemetry_gpu_temp_c_completeness_pct|floatformat:2|default:"—" }}{% if gpu.telemetry_gpu_temp_c_completeness_pct != None %}%{% endif %}</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Percentage of recorded GPU samples containing a core-utilization value." %}">{% translate "Core Utilization" %}</td><td class="text-right py-1.5 px-2">{{ gpu.telemetry_gpu_util_pct_completeness_pct|floatformat:2|default:"—" }}{% if gpu.telemetry_gpu_util_pct_completeness_pct != None %}%{% endif %}</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Percentage of recorded GPU samples containing a memory-controller utilization value." %}">{% translate "Memory Controller Utilization" %}</td><td class="text-right py-1.5 px-2">{{ gpu.telemetry_mem_controller_util_pct_completeness_pct|floatformat:2|default:"—" }}{% if gpu.telemetry_mem_controller_util_pct_completeness_pct != None %}%{% endif %}</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Percentage of recorded GPU samples containing a power-draw value." %}">{% translate "Power Draw" %}</td><td class="text-right py-1.5 px-2">{{ gpu.telemetry_power_draw_w_completeness_pct|floatformat:2|default:"—" }}{% if gpu.telemetry_power_draw_w_completeness_pct != None %}%{% endif %}</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Percentage of recorded GPU samples containing a VRAM usage value." %}">{% translate "VRAM Used" %}</td><td class="text-right py-1.5 px-2">{{ gpu.telemetry_mem_used_mb_completeness_pct|floatformat:2|default:"—" }}{% if gpu.telemetry_mem_used_mb_completeness_pct != None %}%{% endif %}</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Percentage of recorded GPU samples containing a fan-speed value." %}">{% translate "Fan Speed" %}</td><td class="text-right py-1.5 px-2">{{ gpu.telemetry_fan_speed_pct_completeness_pct|floatformat:2|default:"—" }}{% if gpu.telemetry_fan_speed_pct_completeness_pct != None %}%{% endif %}</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Percentage of recorded GPU samples containing a core-clock value." %}">{% translate "Core Clock" %}</td><td class="text-right py-1.5 px-2">{{ gpu.telemetry_gpu_core_clock_mhz_completeness_pct|floatformat:2|default:"—" }}{% if gpu.telemetry_gpu_core_clock_mhz_completeness_pct != None %}%{% endif %}</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Percentage of recorded GPU samples containing a memory-clock value." %}">{% translate "Memory Clock" %}</td><td class="text-right py-1.5 px-2">{{ gpu.telemetry_gpu_mem_clock_mhz_completeness_pct|floatformat:2|default:"—" }}{% if gpu.telemetry_gpu_mem_clock_mhz_completeness_pct != None %}%{% endif %}</td></tr>
         </tbody>
     </table>
 </div>
@@ -201,26 +202,26 @@
 <!-- GPU Percentile Statistics -->
 <div class="overflow-x-auto mb-4">
     <h4 class="text-xs font-semibold text-gray-300 mb-2"
-        title="Distribution of recorded samples for this GPU during the selected reporting period. P50 is the median, P95 is the value at or below which 95% of valid observations fall, and P99 is the value at or below which 99% fall. Percentiles describe recorded observations, not necessarily the exact percentage of elapsed time spent below a value.">
-        GPU Percentiles
+        title="{% translate "Distribution of recorded samples for this GPU during the selected reporting period. P50 is the median, P95 is the value at or below which 95% of valid observations fall, and P99 is the value at or below which 99% fall. Percentiles describe recorded observations, not necessarily the exact percentage of elapsed time spent below a value." %}">
+        {% translate "GPU Percentiles" %}
     </h4>
     <table class="w-full text-xs">
         <thead class="text-gray-300 border-b border-gray-700">
             <tr>
-                <th class="text-left py-1.5 pr-3 font-medium">Metric</th>
-                <th class="text-right py-1.5 px-2 font-medium" title="P50: the median; half of valid recorded observations are at or below this value.">P50</th>
-                <th class="text-right py-1.5 px-2 font-medium" title="P95: 95% of valid recorded observations are at or below this value; useful for understanding high-end behavior.">P95</th>
-                <th class="text-right py-1.5 px-2 font-medium" title="P99: 99% of valid recorded observations are at or below this value; useful for identifying rare high readings.">P99</th>
+                <th class="text-left py-1.5 pr-3 font-medium">{% translate "Metric" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium" title="{% translate "P50: the median; half of valid recorded observations are at or below this value." %}">{% translate "P50" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium" title="{% translate "P95: 95% of valid recorded observations are at or below this value; useful for understanding high-end behavior." %}">{% translate "P95" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium" title="{% translate "P99: 99% of valid recorded observations are at or below this value; useful for identifying rare high readings." %}">{% translate "P99" %}</th>
             </tr>
         </thead>
         <tbody class="text-gray-200">
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Distribution of recorded GPU temperature samples.">Temperature</td><td class="text-right py-1.5 px-2">{{ gpu.gpu_temp_c_p50|floatformat:1 }}°C</td><td class="text-right py-1.5 px-2">{{ gpu.gpu_temp_c_p95|floatformat:1 }}°C</td><td class="text-right py-1.5 px-2">{{ gpu.gpu_temp_c_p99|floatformat:1 }}°C</td></tr>
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Distribution of recorded GPU core-utilization samples.">Core Utilization</td><td class="text-right py-1.5 px-2">{{ gpu.gpu_util_pct_p50|floatformat:1 }}%</td><td class="text-right py-1.5 px-2">{{ gpu.gpu_util_pct_p95|floatformat:1 }}%</td><td class="text-right py-1.5 px-2">{{ gpu.gpu_util_pct_p99|floatformat:1 }}%</td></tr>
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Distribution of recorded GPU power-draw samples.">Power Draw</td><td class="text-right py-1.5 px-2">{{ gpu.power_draw_w_p50|floatformat:1 }}W</td><td class="text-right py-1.5 px-2">{{ gpu.power_draw_w_p95|floatformat:1 }}W</td><td class="text-right py-1.5 px-2">{{ gpu.power_draw_w_p99|floatformat:1 }}W</td></tr>
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Distribution of recorded GPU video-memory usage samples.">VRAM Used</td><td class="text-right py-1.5 px-2">{{ gpu.mem_used_mb_p50|floatformat:1 }} MB</td><td class="text-right py-1.5 px-2">{{ gpu.mem_used_mb_p95|floatformat:1 }} MB</td><td class="text-right py-1.5 px-2">{{ gpu.mem_used_mb_p99|floatformat:1 }} MB</td></tr>
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Distribution of recorded GPU fan-speed samples.">Fan Speed</td><td class="text-right py-1.5 px-2">{{ gpu.fan_speed_pct_p50|floatformat:1 }}%</td><td class="text-right py-1.5 px-2">{{ gpu.fan_speed_pct_p95|floatformat:1 }}%</td><td class="text-right py-1.5 px-2">{{ gpu.fan_speed_pct_p99|floatformat:1 }}%</td></tr>
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Distribution of recorded GPU core-clock samples.">Core Clock</td><td class="text-right py-1.5 px-2">{{ gpu.gpu_core_clock_mhz_p50|floatformat:0 }} MHz</td><td class="text-right py-1.5 px-2">{{ gpu.gpu_core_clock_mhz_p95|floatformat:0 }} MHz</td><td class="text-right py-1.5 px-2">{{ gpu.gpu_core_clock_mhz_p99|floatformat:0 }} MHz</td></tr>
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Distribution of recorded GPU memory-clock samples.">Memory Clock</td><td class="text-right py-1.5 px-2">{{ gpu.gpu_mem_clock_mhz_p50|floatformat:0 }} MHz</td><td class="text-right py-1.5 px-2">{{ gpu.gpu_mem_clock_mhz_p95|floatformat:0 }} MHz</td><td class="text-right py-1.5 px-2">{{ gpu.gpu_mem_clock_mhz_p99|floatformat:0 }} MHz</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Distribution of recorded GPU temperature samples." %}">{% translate "Temperature" %}</td><td class="text-right py-1.5 px-2">{{ gpu.gpu_temp_c_p50|floatformat:1 }}°C</td><td class="text-right py-1.5 px-2">{{ gpu.gpu_temp_c_p95|floatformat:1 }}°C</td><td class="text-right py-1.5 px-2">{{ gpu.gpu_temp_c_p99|floatformat:1 }}°C</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Distribution of recorded GPU core-utilization samples." %}">{% translate "Core Utilization" %}</td><td class="text-right py-1.5 px-2">{{ gpu.gpu_util_pct_p50|floatformat:1 }}%</td><td class="text-right py-1.5 px-2">{{ gpu.gpu_util_pct_p95|floatformat:1 }}%</td><td class="text-right py-1.5 px-2">{{ gpu.gpu_util_pct_p99|floatformat:1 }}%</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Distribution of recorded GPU power-draw samples." %}">{% translate "Power Draw" %}</td><td class="text-right py-1.5 px-2">{{ gpu.power_draw_w_p50|floatformat:1 }}W</td><td class="text-right py-1.5 px-2">{{ gpu.power_draw_w_p95|floatformat:1 }}W</td><td class="text-right py-1.5 px-2">{{ gpu.power_draw_w_p99|floatformat:1 }}W</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Distribution of recorded GPU video-memory usage samples." %}">{% translate "VRAM Used" %}</td><td class="text-right py-1.5 px-2">{{ gpu.mem_used_mb_p50|floatformat:1 }} MB</td><td class="text-right py-1.5 px-2">{{ gpu.mem_used_mb_p95|floatformat:1 }} MB</td><td class="text-right py-1.5 px-2">{{ gpu.mem_used_mb_p99|floatformat:1 }} MB</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Distribution of recorded GPU fan-speed samples." %}">{% translate "Fan Speed" %}</td><td class="text-right py-1.5 px-2">{{ gpu.fan_speed_pct_p50|floatformat:1 }}%</td><td class="text-right py-1.5 px-2">{{ gpu.fan_speed_pct_p95|floatformat:1 }}%</td><td class="text-right py-1.5 px-2">{{ gpu.fan_speed_pct_p99|floatformat:1 }}%</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Distribution of recorded GPU core-clock samples." %}">{% translate "Core Clock" %}</td><td class="text-right py-1.5 px-2">{{ gpu.gpu_core_clock_mhz_p50|floatformat:0 }} MHz</td><td class="text-right py-1.5 px-2">{{ gpu.gpu_core_clock_mhz_p95|floatformat:0 }} MHz</td><td class="text-right py-1.5 px-2">{{ gpu.gpu_core_clock_mhz_p99|floatformat:0 }} MHz</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Distribution of recorded GPU memory-clock samples." %}">{% translate "Memory Clock" %}</td><td class="text-right py-1.5 px-2">{{ gpu.gpu_mem_clock_mhz_p50|floatformat:0 }} MHz</td><td class="text-right py-1.5 px-2">{{ gpu.gpu_mem_clock_mhz_p95|floatformat:0 }} MHz</td><td class="text-right py-1.5 px-2">{{ gpu.gpu_mem_clock_mhz_p99|floatformat:0 }} MHz</td></tr>
         </tbody>
     </table>
 </div>
@@ -229,18 +230,18 @@
 <!-- GPU Robust Distribution and Outlier Statistics -->
 <div class="overflow-x-auto mb-4">
     <h4 class="text-xs font-semibold text-gray-300 mb-2"
-        title="MAD is the median absolute deviation from the median. IQR is P75 minus P25. Candidate outliers use modified Z-score |M| > 3.5; when MAD is zero, IQR fences are used, and when both MAD and IQR are zero, values differing from the median are candidates. At least five valid samples are required for an outlier count/rate. Statistical outliers are not automatically hardware faults.">
-        Robust Distribution &amp; Outlier Detection
+        title="{% translate "MAD is the median absolute deviation from the median. IQR is P75 minus P25. Candidate outliers use modified Z-score |M| > 3.5; when MAD is zero, IQR fences are used, and when both MAD and IQR are zero, values differing from the median are candidates. At least five valid samples are required for an outlier count/rate. Statistical outliers are not automatically hardware faults." %}">
+        {% translate "Robust Distribution & Outlier Detection" %}
     </h4>
     <table class="w-full text-xs">
         <thead class="text-gray-300 border-b border-gray-700">
             <tr>
-                <th class="text-left py-1.5 pr-3 font-medium">Metric</th>
-                <th class="text-right py-1.5 px-2 font-medium" title="Median absolute deviation: median of the absolute differences from the sample median. Lower values indicate less typical absolute variation.">MAD</th>
-                <th class="text-right py-1.5 px-2 font-medium" title="Interquartile range: P75 minus P25, describing the spread of the middle 50% of valid observations.">IQR</th>
-                <th class="text-right py-1.5 px-2 font-medium" title="Number of candidate outliers. Requires at least five valid samples.">Outliers</th>
-                <th class="text-right py-1.5 px-2 font-medium" title="Candidate outliers divided by the number of valid observations, expressed as a percentage. Requires at least five valid samples.">Rate</th>
-                <th class="text-right py-1.5 pl-2 font-medium" title="Number of valid observations used for this metric.">Samples</th>
+                <th class="text-left py-1.5 pr-3 font-medium">{% translate "Metric" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium" title="{% translate "Median absolute deviation: median of the absolute differences from the sample median. Lower values indicate less typical absolute variation." %}">{% translate "MAD" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium" title="{% translate "Interquartile range: P75 minus P25, describing the spread of the middle 50% of valid observations." %}">{% translate "IQR" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium" title="{% translate "Number of candidate outliers. Requires at least five valid samples." %}">{% translate "Outliers" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium" title="{% translate "Candidate outliers divided by the number of valid observations, expressed as a percentage. Requires at least five valid samples." %}">{% translate "Rate" %}</th>
+                <th class="text-right py-1.5 pl-2 font-medium" title="{% translate "Number of valid observations used for this metric." %}">{% translate "Samples" %}</th>
             </tr>
         </thead>
         <tbody class="text-gray-200">
@@ -256,58 +257,58 @@
             {% endfor %}
         </tbody>
     </table>
-    <p class="text-[11px] text-gray-500 mt-1">Outliers are statistical candidates, not confirmed hardware faults. Startup/shutdown and workload transitions can be legitimate causes.</p>
+    <p class="text-[11px] text-gray-500 mt-1">{% translate "Outliers are statistical candidates, not confirmed hardware faults. Startup/shutdown and workload transitions can be legitimate causes." %}</p>
 </div>
 {% else %}
 <div class="overflow-x-auto mb-4">
     <h4 class="text-xs font-semibold text-gray-300 mb-2"
-        title="MAD is the median absolute deviation from the median. IQR is P75 minus P25. Candidate outliers use modified Z-score |M| > 3.5; when MAD is zero, IQR fences are used, and when both MAD and IQR are zero, values differing from the median are candidates. At least five valid samples are required for an outlier count/rate. Statistical outliers are not automatically hardware faults.">
-        Robust Distribution &amp; Outlier Detection
+        title="{% translate "MAD is the median absolute deviation from the median. IQR is P75 minus P25. Candidate outliers use modified Z-score |M| > 3.5; when MAD is zero, IQR fences are used, and when both MAD and IQR are zero, values differing from the median are candidates. At least five valid samples are required for an outlier count/rate. Statistical outliers are not automatically hardware faults." %}">
+        {% translate "Robust Distribution & Outlier Detection" %}
     </h4>
     <p class="text-[11px] text-gray-500">
-    Robust Distribution &amp; Outlier Detection require raw GPUMetric samples; 7d/30d data contains compacted bucket averages.
+    {% translate "Robust Distribution & Outlier Detection require raw GPUMetric samples; 7d/30d data contains compacted bucket averages." %}
     </p>
 </div>
 {% endif %}
 <!-- Conditional Temperature Distribution -->
 <div class="overflow-x-auto mb-4">
     <h4 class="text-xs font-semibold text-gray-300 mb-2"
-        title="Temperature is grouped into 10% bands of the GPUMetric-reported power limit, with utilization bands shown as a secondary comparison. Each band requires at least five valid temperature samples before average and P95 are displayed. These are associations, not causal estimates.">
-        Conditional Temperature Statistics
+        title="{% translate "Temperature is grouped into 10% bands of the GPUMetric-reported power limit, with utilization bands shown as a secondary comparison. Each band requires at least five valid temperature samples before average and P95 are displayed. These are associations, not causal estimates." %}">
+        {% translate "Conditional Temperature Statistics" %}
     </h4>
     {% if gpu.gpu_conditional_temperature.available %}
-        <p class="text-[11px] text-gray-500 mb-2">Power-limit coverage: {{ gpu.gpu_conditional_temperature.power_limit_valid_sample_count }} samples used; {{ gpu.gpu_conditional_temperature.power_limit_missing_sample_count }} samples excluded because power-limit telemetry was missing or invalid.</p>
-        <h5 class="text-[11px] font-semibold text-gray-300 mb-1" title="Power draw is normalized to the power limit recorded on the same GPUMetric time-series row, using 10% bands so bands represent comparable fractions of different GPUs’ power limits. The wattage range shown is based on the average power limit of samples in that band. Samples without a valid power limit are excluded from the power-band table. Bands with fewer than {{ gpu.gpu_conditional_temperature.minimum_samples_per_band }} samples show counts only.">Temperature by normalized GPU power draw</h5>
+        <p class="text-[11px] text-gray-500 mb-2">{% blocktranslate with used=gpu.gpu_conditional_temperature.power_limit_valid_sample_count excluded=gpu.gpu_conditional_temperature.power_limit_missing_sample_count %}Power-limit coverage: {{ used }} samples used; {{ excluded }} samples excluded because power-limit telemetry was missing or invalid.{% endblocktranslate %}</p>
+        <h5 class="text-[11px] font-semibold text-gray-300 mb-1" title="{% blocktranslate with count=gpu.gpu_conditional_temperature.minimum_samples_per_band %}Power draw is normalized to the power limit recorded on the same GPUMetric time-series row, using 10% bands so bands represent comparable fractions of different GPUs’ power limits. The wattage range shown is based on the average power limit of samples in that band. Samples without a valid power limit are excluded from the power-band table. Bands with fewer than {{ count }} samples show counts only.{% endblocktranslate %}">{% translate "Temperature by normalized GPU power draw" %}</h5>
         <table class="w-full text-xs mb-3">
             <thead class="text-gray-300 border-b border-gray-700"><tr>
-                <th class="text-left py-1.5 pr-3 font-medium">Power-limit usage</th>
-                <th class="text-right py-1.5 px-2 font-medium">Avg temp</th>
-                <th class="text-right py-1.5 px-2 font-medium">P95 temp</th>
-                <th class="text-right py-1.5 pl-2 font-medium">Samples</th>
+                <th class="text-left py-1.5 pr-3 font-medium">{% translate "Power-limit usage" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium">{% translate "Avg temp" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium">{% translate "P95 temp" %}</th>
+                <th class="text-right py-1.5 pl-2 font-medium">{% translate "Samples" %}</th>
             </tr></thead>
             <tbody class="text-gray-200">
                 {% for band in gpu.gpu_conditional_temperature.power_bands %}
                 <tr class="border-b border-gray-700/50">
-                    <td class="py-1.5 pr-3">{{ band.label }}{% if band.lower_power_w != None and band.upper_power_w != None %} ({{ band.lower_power_w|floatformat:0 }}–{{ band.upper_power_w|floatformat:0 }}W){% endif %}{% if band.label == ">100%" %} (above reported limit){% endif %}</td>
+                    <td class="py-1.5 pr-3">{{ band.display_label }}{% if band.lower_power_w != None and band.upper_power_w != None %} ({{ band.lower_power_w|floatformat:0 }}–{{ band.upper_power_w|floatformat:0 }}W){% endif %}{% if band.label == ">100%" %} {% translate "(above reported limit)" %}{% endif %}</td>
                     <td class="text-right py-1.5 px-2">{% if band.avg_temp_c != None %}{{ band.avg_temp_c|floatformat:1 }}°C{% else %}—{% endif %}</td>
                     <td class="text-right py-1.5 px-2">{% if band.p95_temp_c != None %}{{ band.p95_temp_c|floatformat:1 }}°C{% else %}—{% endif %}</td>
                     <td class="text-right py-1.5 pl-2">{{ band.sample_count }}</td>
                 </tr>
-                {% empty %}<tr><td colspan="4" class="py-2 text-gray-500">No samples with a valid power limit and power draw.</td></tr>{% endfor %}
+                {% empty %}<tr><td colspan="4" class="py-2 text-gray-500">{% translate "No samples with a valid power limit and power draw." %}</td></tr>{% endfor %}
             </tbody>
         </table>
-        <h5 class="text-[11px] font-semibold text-gray-300 mb-1">Temperature by GPU utilization</h5>
+        <h5 class="text-[11px] font-semibold text-gray-300 mb-1">{% translate "Temperature by GPU utilization" %}</h5>
         <table class="w-full text-xs mb-3">
             <thead class="text-gray-300 border-b border-gray-700"><tr>
-                <th class="text-left py-1.5 pr-3 font-medium">Utilization</th>
-                <th class="text-right py-1.5 px-2 font-medium">Avg temp</th>
-                <th class="text-right py-1.5 px-2 font-medium">P95 temp</th>
-                <th class="text-right py-1.5 pl-2 font-medium">Samples</th>
+                <th class="text-left py-1.5 pr-3 font-medium">{% translate "Utilization" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium">{% translate "Avg temp" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium">{% translate "P95 temp" %}</th>
+                <th class="text-right py-1.5 pl-2 font-medium">{% translate "Samples" %}</th>
             </tr></thead>
             <tbody class="text-gray-200">
                 {% for band in gpu.gpu_conditional_temperature.utilization_bands %}
                 <tr class="border-b border-gray-700/50">
-                    <td class="py-1.5 pr-3">{{ band.label }}{% if band.label == "Low" %} (&lt;30%){% elif band.label == "Medium" %} (30–70%){% else %} (≥70%){% endif %}</td>
+                    <td class="py-1.5 pr-3">{{ band.display_label }}{% if band.label == "Low" %} (&lt;30%){% elif band.label == "Medium" %} (30–70%){% else %} (≥70%){% endif %}</td>
                     <td class="text-right py-1.5 px-2">{% if band.avg_temp_c != None %}{{ band.avg_temp_c|floatformat:1 }}°C{% else %}—{% endif %}</td>
                     <td class="text-right py-1.5 px-2">{% if band.p95_temp_c != None %}{{ band.p95_temp_c|floatformat:1 }}°C{% else %}—{% endif %}</td>
                     <td class="text-right py-1.5 pl-2">{{ band.sample_count }}</td>
@@ -316,8 +317,8 @@
             </tbody>
         </table>
         <p class="text-[11px] text-gray-400">
-            {% if gpu.gpu_conditional_temperature.low_high_power_delta_c != None %}Average temperature difference between the lowest and highest populated normalized power bands with at least five samples ({{ gpu.gpu_conditional_temperature.low_power_band_label }} vs {{ gpu.gpu_conditional_temperature.high_power_band_label }}): <span class="font-semibold">{{ gpu.gpu_conditional_temperature.low_high_power_delta_c|floatformat:1 }}°C</span>. {% endif %}
-            {% if gpu.gpu_conditional_temperature.low_high_utilization_delta_c != None %}High-minus-low utilization average-temperature difference: <span class="font-semibold">{{ gpu.gpu_conditional_temperature.low_high_utilization_delta_c|floatformat:1 }}°C</span>.{% endif %}
+            {% if gpu.gpu_conditional_temperature.low_high_power_delta_c != None %}{% blocktranslate with low=gpu.gpu_conditional_temperature.low_power_band_label high=gpu.gpu_conditional_temperature.high_power_band_label %}Average temperature difference between the lowest and highest populated normalized power bands with at least five samples ({{ low }} vs {{ high }}):{% endblocktranslate %} <span class="font-semibold">{{ gpu.gpu_conditional_temperature.low_high_power_delta_c|floatformat:1 }}°C</span>. {% endif %}
+            {% if gpu.gpu_conditional_temperature.low_high_utilization_delta_c != None %}{% translate "High-minus-low utilization average-temperature difference:" %} <span class="font-semibold">{{ gpu.gpu_conditional_temperature.low_high_utilization_delta_c|floatformat:1 }}°C</span>.{% endif %}
         </p>
     {% else %}
         <p class="text-[11px] text-gray-500">{{ gpu.gpu_conditional_temperature.reason }}</p>
@@ -334,10 +335,10 @@
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
-            GPU Identity Changes ({{ range_hours }}h)
+            {% blocktranslate with hours=range_hours %}GPU Identity Changes ({{ hours }}h){% endblocktranslate %}
         </h4>
         <span class="text-xs px-2 py-1 bg-gray-800 text-gray-400 rounded-full font-mono">
-            {{ gpu_identity_changes|length }} change{{ gpu_identity_changes|length|pluralize }}
+            {% blocktranslate count counter=gpu_identity_changes|length %}{{ counter }} change{% plural %}{{ counter }} changes{% endblocktranslate %}
         </span>
     </div>
 
@@ -355,36 +356,36 @@
                 {% if change.from_uuid != change.to_uuid and change.from_model != change.to_model %}
                     <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-purple-900/50 text-purple-300 border border-purple-800">
                         <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4"/></svg>
-                        GPU Replacement
+                        {% translate "GPU Replacement" %}
                     </span>
                 {% elif change.from_model != change.to_model %}
                     <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-yellow-900/50 text-yellow-300 border border-yellow-800">
                         <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
-                        Model Change
+                        {% translate "Model Change" %}
                     </span>
                 {% elif change.from_uuid != change.to_uuid %}
                     <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-red-900/50 text-red-300 border border-red-800">
                         <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-                        UUID Only
+                        {% translate "UUID Only" %}
                     </span>
                 {% endif %}
 
                 <!-- Timestamp -->
                 <span class="ml-auto text-xs text-gray-500 font-mono whitespace-nowrap">
-                    {{ change.change_timestamp|date:"M d, Y H:i:s" }}
+                    {{ change.change_timestamp|date:"Y-m-d H:i:s" }}
                 </span>
             </div>
 
             <!-- Model Transition (always shown) -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-3">
                 <div class="p-3 bg-gray-900/50 border border-gray-700 rounded-lg">
-                    <div class="text-[10px] text-gray-500 uppercase tracking-wider mb-1">BEFORE</div>
+                    <div class="text-[10px] text-gray-500 uppercase tracking-wider mb-1">{% translate "BEFORE" %}</div>
                     <div class="space-y-1">
                         <div class="font-mono text-sm text-red-400 truncate" title="{{ change.from_model }}">
                             {{ change.from_model|default:"—" }}
                         </div>
                         <div class="font-mono text-xs text-gray-500 truncate" title="{{ change.from_uuid }}">
-                            UUID: {{ change.from_uuid|default:"<not set>" }}
+                            UUID: {{ change.from_uuid|default:t_not_set }}
                         </div>
                     </div>
                 </div>
@@ -396,7 +397,7 @@
                 </div>
 
                 <div class="p-3 bg-gray-900/50 border border-gray-700 rounded-lg">
-                    <div class="text-[10px] text-gray-500 uppercase tracking-wider mb-1">AFTER</div>
+                    <div class="text-[10px] text-gray-500 uppercase tracking-wider mb-1">{% translate "AFTER" %}</div>
                     <div class="space-y-1">
                         <div class="font-mono text-sm text-green-400 truncate" title="{{ change.to_model }}">
                             {{ change.to_model }}
@@ -413,15 +414,15 @@
             <details class="group border-t border-gray-700 pt-3 mt-3">
                 <summary class="cursor-pointer flex items-center gap-2 text-xs text-gray-400 hover:text-gray-200">
                     <svg class="w-4 h-4 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                    <span class="font-mono">Show full UUID comparison</span>
+                    <span class="font-mono">{% translate "Show full UUID comparison" %}<span>
                 </summary>
                 <div class="mt-3 grid grid-cols-2 gap-3">
                     <div class="p-2 bg-gray-900/30 border border-gray-700 rounded text-left">
-                        <div class="text-[10px] text-gray-500 mb-1">OLD UUID</div>
-                        <code class="font-mono text-xs text-red-300 break-all">{{ change.from_uuid|default:"<not set>" }}</code>
+                        <div class="text-[10px] text-gray-500 mb-1">{% translate "OLD UUID" %}</div>
+                        <code class="font-mono text-xs text-red-300 break-all">{{ change.from_uuid|default:t_not_set }}</code>
                     </div>
                     <div class="p-2 bg-gray-900/30 border border-gray-700 rounded text-left">
-                        <div class="text-[10px] text-gray-500 mb-1">NEW UUID</div>
+                        <div class="text-[10px] text-gray-500 mb-1">{% translate "NEW UUID" %}</div>
                         <code class="font-mono text-xs text-green-300 break-all">{{ change.to_uuid }}</code>
                     </div>
                 </div>
@@ -431,7 +432,7 @@
             <!-- Duration Since Change (if report period not ended) -->
             <div class="flex items-center gap-2 text-xs text-gray-500 mt-2">
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                <span>Detected at {{ change.change_timestamp|timesince }} ago</span>
+                <span>{% blocktranslate with time=change.change_timestamp|timesince %}Detected at {{ time }} ago{% endblocktranslate %}</span>
             </div>
         </div>
         {% endfor %}
@@ -445,29 +446,29 @@
     <table class="w-full text-xs">
         <thead class="text-gray-300 border-b border-gray-700">
             <tr>
-                <th class="text-left py-1.5 pr-3 font-medium">Metric</th>
-                <th class="text-right py-1.5 px-2 font-medium" title="Arithmetic mean of the available measurements in the selected period, except where the metric tooltip states otherwise.">Average</th>
-                <th class="text-right py-1.5 px-2 font-medium" title="Highest available measurement in the selected period, except where the metric tooltip states otherwise.">Max</th>
+                <th class="text-left py-1.5 pr-3 font-medium">{% translate "Metric" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium" title="{% translate "Arithmetic mean of the available measurements in the selected period, except where the metric tooltip states otherwise." %}">{% translate "Average" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium" title="{% translate "Highest available measurement in the selected period, except where the metric tooltip states otherwise." %}">{% translate "Max" %}</th>
             </tr>
         </thead>
         <tbody class="text-gray-200">
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Average and maximum CPU utilization during the selected period, expressed as a percentage.">Utilization</td>
+                <td class="py-1.5 pr-3" title="{% translate "Average and maximum CPU utilization during the selected period, expressed as a percentage." %}">{% translate "Utilization" %}</td>
                 <td class="text-right py-1.5 px-2">{{ cpu_utilization_pct_avg|floatformat:1 }}%</td>
                 <td class="text-right py-1.5 px-2">{{ cpu_utilization_pct_max|floatformat:1 }}%</td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Average and maximum CPU temperature recorded during the selected reporting period.">Temperature</td>
+                <td class="py-1.5 pr-3" title="{% translate "Average and maximum CPU temperature recorded during the selected reporting period." %}">{% translate "Temperature" %}</td>
                 <td class="text-right py-1.5 px-2">{{ cpu_temp_c_avg|floatformat:1 }}°C</td>
                 <td class="text-right py-1.5 px-2">{{ cpu_temp_c_max|floatformat:1 }}°C</td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Average and maximum CPU power consumption reported during the selected period.">Power</td>
+                <td class="py-1.5 pr-3" title="{% translate "Average and maximum CPU power consumption reported during the selected period." %}">{% translate "Power" %}</td>
                 <td class="text-right py-1.5 px-2">{{ cpu_power_w_avg|floatformat:1 }}W</td>
                 <td class="text-right py-1.5 px-2">{{ cpu_power_w_max|floatformat:1 }}W</td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Average and maximum reported current CPU frequency during the selected period.">Frequency</td>
+                <td class="py-1.5 pr-3" title="{% translate "Average and maximum reported current CPU frequency during the selected period." %}">{% translate "Frequency" %}</td>
                 <td class="text-right py-1.5 px-2">{{ cpu_freq_current_mhz_avg|floatformat:0 }} MHz</td>
                 <td class="text-right py-1.5 px-2">{{ cpu_freq_current_mhz_max|floatformat:0 }} MHz</td>
             </tr>
@@ -477,45 +478,45 @@
 
 <!-- CPU and System Percentile Statistics -->
 <h3 class="text-sm font-medium text-gray-200 mt-4 mb-2"
-    title="Distribution of recorded CPU and system measurements during the selected reporting period. P50 is the median, P95 is the value at or below which 95% of valid observations fall, and P99 is the value at or below which 99% fall. Percentiles are based on available MetricSnapshot samples and do not necessarily represent the exact percentage of elapsed time below a value.">
-    CPU and System Percentiles
+    title="{% translate "Distribution of recorded CPU and system measurements during the selected reporting period. P50 is the median, P95 is the value at or below which 95% of valid observations fall, and P99 is the value at or below which 99% fall. Percentiles are based on available MetricSnapshot samples and do not necessarily represent the exact percentage of elapsed time below a value." %}">
+    {% translate "CPU and System Percentiles" %}
 </h3>
 <div class="overflow-x-auto mb-4">
     <table class="w-full text-xs">
         <thead class="text-gray-300 border-b border-gray-700">
             <tr>
-                <th class="text-left py-1.5 pr-3 font-medium">Metric</th>
-                <th class="text-right py-1.5 px-2 font-medium" title="P50: the median; half of valid recorded observations are at or below this value.">P50</th>
-                <th class="text-right py-1.5 px-2 font-medium" title="P95: 95% of valid recorded observations are at or below this value.">P95</th>
-                <th class="text-right py-1.5 px-2 font-medium" title="P99: 99% of valid recorded observations are at or below this value.">P99</th>
+                <th class="text-left py-1.5 pr-3 font-medium">{% translate "Metric" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium" title="{% translate "P50: the median; half of valid recorded observations are at or below this value." %}">{% translate "P50" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium" title="{% translate "P95: 95% of valid recorded observations are at or below this value." %}">{% translate "P95" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium" title="{% translate "P99: 99% of valid recorded observations are at or below this value." %}">{% translate "P99" %}</th>
             </tr>
         </thead>
         <tbody class="text-gray-200">
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Distribution of recorded CPU utilization samples.">CPU Utilization</td><td class="text-right py-1.5 px-2">{{ cpu_utilization_pct_p50|floatformat:1 }}%</td><td class="text-right py-1.5 px-2">{{ cpu_utilization_pct_p95|floatformat:1 }}%</td><td class="text-right py-1.5 px-2">{{ cpu_utilization_pct_p99|floatformat:1 }}%</td></tr>
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Distribution of recorded CPU temperature samples.">CPU Temperature</td><td class="text-right py-1.5 px-2">{{ cpu_temp_c_p50|floatformat:1 }}°C</td><td class="text-right py-1.5 px-2">{{ cpu_temp_c_p95|floatformat:1 }}°C</td><td class="text-right py-1.5 px-2">{{ cpu_temp_c_p99|floatformat:1 }}°C</td></tr>
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Distribution of recorded CPU power-consumption samples.">CPU Power</td><td class="text-right py-1.5 px-2">{{ cpu_power_w_p50|floatformat:1 }}W</td><td class="text-right py-1.5 px-2">{{ cpu_power_w_p95|floatformat:1 }}W</td><td class="text-right py-1.5 px-2">{{ cpu_power_w_p99|floatformat:1 }}W</td></tr>
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Distribution of recorded total-system power samples.">Total System Power</td><td class="text-right py-1.5 px-2">{{ total_system_power_w_p50|floatformat:1 }}W</td><td class="text-right py-1.5 px-2">{{ total_system_power_w_p95|floatformat:1 }}W</td><td class="text-right py-1.5 px-2">{{ total_system_power_w_p99|floatformat:1 }}W</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Distribution of recorded CPU utilization samples." %}">{% translate "CPU Utilization" %}</td><td class="text-right py-1.5 px-2">{{ cpu_utilization_pct_p50|floatformat:1 }}%</td><td class="text-right py-1.5 px-2">{{ cpu_utilization_pct_p95|floatformat:1 }}%</td><td class="text-right py-1.5 px-2">{{ cpu_utilization_pct_p99|floatformat:1 }}%</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Distribution of recorded CPU temperature samples." %}">{% translate "CPU Temperature" %}</td><td class="text-right py-1.5 px-2">{{ cpu_temp_c_p50|floatformat:1 }}°C</td><td class="text-right py-1.5 px-2">{{ cpu_temp_c_p95|floatformat:1 }}°C</td><td class="text-right py-1.5 px-2">{{ cpu_temp_c_p99|floatformat:1 }}°C</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Distribution of recorded CPU power-consumption samples." %}">{% translate "CPU Power" %}</td><td class="text-right py-1.5 px-2">{{ cpu_power_w_p50|floatformat:1 }}W</td><td class="text-right py-1.5 px-2">{{ cpu_power_w_p95|floatformat:1 }}W</td><td class="text-right py-1.5 px-2">{{ cpu_power_w_p99|floatformat:1 }}W</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Distribution of recorded total-system power samples." %}">{% translate "Total System Power" %}</td><td class="text-right py-1.5 px-2">{{ total_system_power_w_p50|floatformat:1 }}W</td><td class="text-right py-1.5 px-2">{{ total_system_power_w_p95|floatformat:1 }}W</td><td class="text-right py-1.5 px-2">{{ total_system_power_w_p99|floatformat:1 }}W</td></tr>
         </tbody>
     </table>
 </div>
 
 <!-- System Telemetry Coverage -->
 <h3 class="text-sm font-medium text-gray-200 mt-4 mb-2"
-    title="System telemetry coverage is estimated from adjacent MetricSnapshot timestamps no more than one hour apart. Longer gaps and time outside the first and last sample are excluded.">
-    System Telemetry Coverage
+    title="{% translate "System telemetry coverage is estimated from adjacent MetricSnapshot timestamps no more than one hour apart. Longer gaps and time outside the first and last sample are excluded." %}">
+    {% translate "System Telemetry Coverage" %}
 </h3>
 <div class="overflow-x-auto mb-3">
     <table class="w-full text-xs">
         <thead class="text-gray-300 border-b border-gray-700">
             <tr>
-                <th class="text-left py-1.5 pr-3 font-medium">Coverage Metric</th>
-                <th class="text-right py-1.5 px-2 font-medium" title="Number of MetricSnapshot records in the selected reporting window, including rows with missing fields.">Recorded Snapshots</th>
-                <th class="text-right py-1.5 px-2 font-medium" title="Sum of adjacent snapshot intervals no longer than one hour, divided by the full selected reporting-window duration. Time before the first or after the last sample is not extrapolated.">Time Coverage</th>
+                <th class="text-left py-1.5 pr-3 font-medium">{% translate "Coverage Metric" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium" title="{% translate "Number of MetricSnapshot records in the selected reporting window, including rows with missing fields." %}">{% translate "Recorded Snapshots" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium" title="{% translate "Sum of adjacent snapshot intervals no longer than one hour, divided by the full selected reporting-window duration. Time before the first or after the last sample is not extrapolated." %}">{% translate "Time Coverage" %}</th>
             </tr>
         </thead>
         <tbody class="text-gray-200">
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Total MetricSnapshot records available for the selected reporting window.">Recorded Snapshots</td>
+                <td class="py-1.5 pr-3" title="{% translate "Total MetricSnapshot records available for the selected reporting window." %}">{% translate "Recorded Snapshots" %}</td>
                 <td class="text-right py-1.5 px-2">{{ system_telemetry_sample_count|default:0 }}</td>
                 <td class="text-right py-1.5 px-2">{{ system_telemetry_time_coverage_pct|floatformat:2|default:"—" }}{% if system_telemetry_time_coverage_pct != None %}%{% endif %}</td>
             </tr>
@@ -525,50 +526,50 @@
 
 <!-- System Data Completeness -->
 <h3 class="text-sm font-medium text-gray-200 mt-4 mb-2"
-    title="Data completeness is the percentage of MetricSnapshot rows where each field is non-NULL. It is sample-based, not time-weighted, and does not imply continuous observation between snapshots.">
-    System Data Completeness
+    title="{% translate "Data completeness is the percentage of MetricSnapshot rows where each field is non-NULL. It is sample-based, not time-weighted, and does not imply continuous observation between snapshots." %}">
+    {% translate "System Data Completeness" %}
 </h3>
 <div class="overflow-x-auto mb-4">
     <table class="w-full text-xs">
         <thead class="text-gray-300 border-b border-gray-700">
             <tr>
-                <th class="text-left py-1.5 pr-3 font-medium">Metric</th>
-                <th class="text-right py-1.5 px-2 font-medium" title="Percentage of MetricSnapshot rows containing a non-NULL value for the metric. This is sample-based, not time-weighted.">Data Completeness %</th>
+                <th class="text-left py-1.5 pr-3 font-medium">{% translate "Metric" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium" title="{% translate "Percentage of MetricSnapshot rows containing a non-NULL value for the metric. This is sample-based, not time-weighted." %}">{% translate "Data Completeness %" %}</th>
             </tr>
         </thead>
         <tbody class="text-gray-200">
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Percentage of snapshot rows containing a CPU utilization value.">CPU Utilization</td><td class="text-right py-1.5 px-2">{{ system_telemetry_cpu_utilization_pct_completeness_pct|floatformat:2|default:"—" }}{% if system_telemetry_cpu_utilization_pct_completeness_pct != None %}%{% endif %}</td></tr>
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Percentage of snapshot rows containing a CPU temperature value.">CPU Temperature</td><td class="text-right py-1.5 px-2">{{ system_telemetry_cpu_temp_c_completeness_pct|floatformat:2|default:"—" }}{% if system_telemetry_cpu_temp_c_completeness_pct != None %}%{% endif %}</td></tr>
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Percentage of snapshot rows containing a CPU power value.">CPU Power</td><td class="text-right py-1.5 px-2">{{ system_telemetry_cpu_power_w_completeness_pct|floatformat:2|default:"—" }}{% if system_telemetry_cpu_power_w_completeness_pct != None %}%{% endif %}</td></tr>
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Percentage of snapshot rows containing a CPU frequency value.">CPU Frequency</td><td class="text-right py-1.5 px-2">{{ system_telemetry_cpu_freq_current_mhz_completeness_pct|floatformat:2|default:"—" }}{% if system_telemetry_cpu_freq_current_mhz_completeness_pct != None %}%{% endif %}</td></tr>
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Percentage of snapshot rows containing a physical-memory usage value.">Memory Used</td><td class="text-right py-1.5 px-2">{{ system_telemetry_mem_used_bytes_completeness_pct|floatformat:2|default:"—" }}{% if system_telemetry_mem_used_bytes_completeness_pct != None %}%{% endif %}</td></tr>
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Percentage of snapshot rows containing a swap-usage value.">Swap Used</td><td class="text-right py-1.5 px-2">{{ system_telemetry_swap_used_bytes_completeness_pct|floatformat:2|default:"—" }}{% if system_telemetry_swap_used_bytes_completeness_pct != None %}%{% endif %}</td></tr>
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Percentage of snapshot rows containing a total-system power value.">Total System Power</td><td class="text-right py-1.5 px-2">{{ system_telemetry_total_system_power_w_completeness_pct|floatformat:2|default:"—" }}{% if system_telemetry_total_system_power_w_completeness_pct != None %}%{% endif %}</td></tr>
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Percentage of snapshot rows containing a known true/false active-job state.">Active Job State</td><td class="text-right py-1.5 px-2">{{ system_telemetry_has_active_job_completeness_pct|floatformat:2|default:"—" }}{% if system_telemetry_has_active_job_completeness_pct != None %}%{% endif %}</td></tr>
-            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="Percentage of snapshot rows containing an error-count value, including zero when explicitly recorded.">Error Count</td><td class="text-right py-1.5 px-2">{{ system_telemetry_error_count_completeness_pct|floatformat:2|default:"—" }}{% if system_telemetry_error_count_completeness_pct != None %}%{% endif %}</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Percentage of snapshot rows containing a CPU utilization value." %}">{% translate "CPU Utilization" %}</td><td class="text-right py-1.5 px-2">{{ system_telemetry_cpu_utilization_pct_completeness_pct|floatformat:2|default:"—" }}{% if system_telemetry_cpu_utilization_pct_completeness_pct != None %}%{% endif %}</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Percentage of snapshot rows containing a CPU temperature value." %}">{% translate "CPU Temperature" %}</td><td class="text-right py-1.5 px-2">{{ system_telemetry_cpu_temp_c_completeness_pct|floatformat:2|default:"—" }}{% if system_telemetry_cpu_temp_c_completeness_pct != None %}%{% endif %}</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Percentage of snapshot rows containing a CPU power value." %}">{% translate "CPU Power" %}</td><td class="text-right py-1.5 px-2">{{ system_telemetry_cpu_power_w_completeness_pct|floatformat:2|default:"—" }}{% if system_telemetry_cpu_power_w_completeness_pct != None %}%{% endif %}</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Percentage of snapshot rows containing a CPU frequency value." %}">{% translate "CPU Frequency" %}</td><td class="text-right py-1.5 px-2">{{ system_telemetry_cpu_freq_current_mhz_completeness_pct|floatformat:2|default:"—" }}{% if system_telemetry_cpu_freq_current_mhz_completeness_pct != None %}%{% endif %}</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Percentage of snapshot rows containing a physical-memory usage value." %}">{% translate "Memory Used" %}</td><td class="text-right py-1.5 px-2">{{ system_telemetry_mem_used_bytes_completeness_pct|floatformat:2|default:"—" }}{% if system_telemetry_mem_used_bytes_completeness_pct != None %}%{% endif %}</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Percentage of snapshot rows containing a swap-usage value." %}">{% translate "Swap Used" %}</td><td class="text-right py-1.5 px-2">{{ system_telemetry_swap_used_bytes_completeness_pct|floatformat:2|default:"—" }}{% if system_telemetry_swap_used_bytes_completeness_pct != None %}%{% endif %}</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Percentage of snapshot rows containing a total-system power value." %}">{% translate "Total System Power" %}</td><td class="text-right py-1.5 px-2">{{ system_telemetry_total_system_power_w_completeness_pct|floatformat:2|default:"—" }}{% if system_telemetry_total_system_power_w_completeness_pct != None %}%{% endif %}</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Percentage of snapshot rows containing a known true/false active-job state." %}">{% translate "Active Job State" %}</td><td class="text-right py-1.5 px-2">{{ system_telemetry_has_active_job_completeness_pct|floatformat:2|default:"—" }}{% if system_telemetry_has_active_job_completeness_pct != None %}%{% endif %}</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Percentage of snapshot rows containing an error-count value, including zero when explicitly recorded." %}">{% translate "Error Count" %}</td><td class="text-right py-1.5 px-2">{{ system_telemetry_error_count_completeness_pct|floatformat:2|default:"—" }}{% if system_telemetry_error_count_completeness_pct != None %}%{% endif %}</td></tr>
         </tbody>
     </table>
 </div>
 
 <!-- Memory Section -->
-<h3 class="text-sm font-medium text-gray-200 mt-4 mb-2">Memory</h3>
+<h3 class="text-sm font-medium text-gray-200 mt-4 mb-2">{% translate "Memory" %}</h3>
 <div class="overflow-x-auto mb-4">
     <table class="w-full text-xs">
         <thead class="text-gray-300 border-b border-gray-700">
             <tr>
-                <th class="text-left py-1.5 pr-3 font-medium">Metric</th>
-                <th class="text-right py-1.5 px-2 font-medium" title="Arithmetic mean of the available measurements in the selected period, except where the metric tooltip states otherwise.">Average</th>
-                <th class="text-right py-1.5 px-2 font-medium" title="Highest available measurement in the selected period, except where the metric tooltip states otherwise.">Max</th>
+                <th class="text-left py-1.5 pr-3 font-medium">{% translate "Metric" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium" title="{% translate "Arithmetic mean of the available measurements in the selected period, except where the metric tooltip states otherwise." %}">{% translate "Average" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium" title="{% translate "Highest available measurement in the selected period, except where the metric tooltip states otherwise." %}">{% translate "Max" %}</th>
             </tr>
         </thead>
         <tbody class="text-gray-200">
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Average and maximum amount of physical system memory in use during the selected period.">Used</td>
+                <td class="py-1.5 pr-3" title="{% translate "Average and maximum amount of physical system memory in use during the selected period." %}">{% translate "Used" %}</td>
                 <td class="text-right py-1.5 px-2">{{ mem_used_bytes_avg|filesizeformat }}</td>
                 <td class="text-right py-1.5 px-2">{{ mem_used_bytes_max|filesizeformat }}</td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Average and maximum amount of swap space in use during the selected period.">Swap Used</td>
+                <td class="py-1.5 pr-3" title="{% translate "Average and maximum amount of swap space in use during the selected period." %}">{% translate "Swap Used" %}</td>
                 <td class="text-right py-1.5 px-2">{{ swap_used_bytes_avg|filesizeformat }}</td>
                 <td class="text-right py-1.5 px-2">{{ swap_used_bytes_max|filesizeformat }}</td>
             </tr>
@@ -577,40 +578,40 @@
 </div>
 
 <!-- Disk Section (per-device) -->
-<h3 class="text-sm font-medium text-gray-200 mt-4 mb-2">Disk</h3>
+<h3 class="text-sm font-medium text-gray-200 mt-4 mb-2">{% translate "Disk" %}</h3>
 {% for disk in disk_devices %}
 <div class="overflow-x-auto mb-4">
     <div class="text-xs text-gray-300 mb-1">{{ disk.device }} ({{ disk.mountpoint }})</div>
     <table class="w-full text-xs">
         <thead class="text-gray-300 border-b border-gray-700">
             <tr>
-                <th class="text-left py-1.5 pr-3 font-medium">Metric</th>
-                <th class="text-right py-1.5 px-2 font-medium" title="Totals are accumulated over the selected period; peak values are the highest observed values.">Total / Peak</th>
+                <th class="text-left py-1.5 pr-3 font-medium">{% translate "Metric" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium" title="{% translate "Totals are accumulated over the selected period; peak values are the highest observed values." %}">{% translate "Total / Peak" %}</th>
             </tr>
         </thead>
         <tbody class="text-gray-200">
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Highest reported percentage of space used on this disk/device during the selected period.">Max Usage</td>
+                <td class="py-1.5 pr-3" title="{% translate "Highest reported percentage of space used on this disk/device during the selected period." %}">{% translate "Max Usage" %}</td>
                 <td class="text-right py-1.5 px-2">{{ disk.disk_usage_pct_max|floatformat:1 }}%</td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Total bytes read from this disk/device during the selected period, summed from recorded read-byte deltas.">Read</td>
+                <td class="py-1.5 pr-3" title="{% translate "Total bytes read from this disk/device during the selected period, summed from recorded read-byte deltas." %}">{% translate "Read" %}</td>
                 <td class="text-right py-1.5 px-2">{{ disk.disk_read_bytes_sum|filesizeformat }}</td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Total bytes written to this disk/device during the selected period, summed from recorded write-byte deltas.">Write</td>
+                <td class="py-1.5 pr-3" title="{% translate "Total bytes written to this disk/device during the selected period, summed from recorded write-byte deltas." %}">{% translate "Write" %}</td>
                 <td class="text-right py-1.5 px-2">{{ disk.disk_write_bytes_sum|filesizeformat }}</td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Highest recorded read I/O operations per second value for this disk/device during the selected period.">Peak Read IOPS</td>
+                <td class="py-1.5 pr-3" title="{% translate "Highest recorded read I/O operations per second value for this disk/device during the selected period." %}">{% translate "Peak Read IOPS" %}</td>
                 <td class="text-right py-1.5 px-2">{{ disk.disk_read_iops_max|default:"—" }}</td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Highest recorded write I/O operations per second value for this disk/device during the selected period.">Peak Write IOPS</td>
+                <td class="py-1.5 pr-3" title="{% translate "Highest recorded write I/O operations per second value for this disk/device during the selected period." %}">{% translate "Peak Write IOPS" %}</td>
                 <td class="text-right py-1.5 px-2">{{ disk.disk_write_iops_max|default:"—" }}</td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Highest recorded disk/device utilization percentage during the selected period.">Peak Utilization</td>
+                <td class="py-1.5 pr-3" title="{% translate "Highest recorded disk/device utilization percentage during the selected period." %}">{% translate "Peak Utilization" %}</td>
                 <td class="text-right py-1.5 px-2">{{ disk.disk_utilization_pct_max|floatformat:1 }}%</td>
             </tr>
         </tbody>
@@ -619,28 +620,28 @@
 {% endfor %}
 
 <!-- Network Section (per-interface) -->
-<h3 class="text-sm font-medium text-gray-200 mt-4 mb-2">Network</h3>
+<h3 class="text-sm font-medium text-gray-200 mt-4 mb-2">{% translate "Network" %}</h3>
 {% for iface in net_interfaces %}
 <div class="overflow-x-auto mb-4">
     <div class="text-xs text-gray-300 mb-1">{{ iface.interface }}</div>
     <table class="w-full text-xs">
         <thead class="text-gray-300 border-b border-gray-700">
             <tr>
-                <th class="text-left py-1.5 pr-3 font-medium">Metric</th>
-                <th class="text-right py-1.5 px-2 font-medium" title="Accumulated total over the selected period.">Total</th>
+                <th class="text-left py-1.5 pr-3 font-medium">{% translate "Metric" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium" title="{% translate "Accumulated total over the selected period." %}">{% translate "Total" %}</th>
             </tr>
         </thead>
         <tbody class="text-gray-200">
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Total bytes received by this network interface during the selected period.">Received</td>
+                <td class="py-1.5 pr-3" title="{% translate "Total bytes received by this network interface during the selected period." %}">{% translate "Received" %}</td>
                 <td class="text-right py-1.5 px-2">{{ iface.net_rx_bytes_sum|filesizeformat }}</td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Total bytes transmitted by this network interface during the selected period.">Transmitted</td>
+                <td class="py-1.5 pr-3" title="{% translate "Total bytes transmitted by this network interface during the selected period." %}">{% translate "Transmitted" %}</td>
                 <td class="text-right py-1.5 px-2">{{ iface.net_tx_bytes_sum|filesizeformat }}</td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Total receive and transmit errors reported for this network interface during the selected period.">Errors</td>
+                <td class="py-1.5 pr-3" title="{% translate "Total receive and transmit errors reported for this network interface during the selected period." %}">{% translate "Errors" %}</td>
                 <td class="text-right py-1.5 px-2">{{ iface.net_rx_errors_sum|add:iface.net_tx_errors_sum }}</td>
             </tr>
         </tbody>
@@ -649,36 +650,36 @@
 {% endfor %}
 
 <!-- System Section -->
-<h3 class="text-sm font-medium text-gray-200 mt-4 mb-2">System</h3>
+<h3 class="text-sm font-medium text-gray-200 mt-4 mb-2">{% translate "System" %}</h3>
 <div class="overflow-x-auto mb-4">
     <table class="w-full text-xs">
         <thead class="text-gray-300 border-b border-gray-700">
             <tr>
-                <th class="text-left py-1.5 pr-3 font-medium">Metric</th>
-                <th class="text-right py-1.5 px-2 font-medium">Value</th>
+                <th class="text-left py-1.5 pr-3 font-medium">{% translate "Metric" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium">{% translate "Value" %}</th>
             </tr>
         </thead>
         <tbody class="text-gray-200">
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Average total system power reported by snapshots in the selected period.">Avg Power</td>
+                <td class="py-1.5 pr-3" title="{% translate "Average total system power reported by snapshots in the selected period." %}">{% translate "Avg Power" %}</td>
                 <td class="text-right py-1.5 px-2">{{ total_system_power_w_avg|floatformat:1 }}W</td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Highest total system power reported by a snapshot in the selected period.">Max Power</td>
+                <td class="py-1.5 pr-3" title="{% translate "Highest total system power reported by a snapshot in the selected period." %}">{% translate "Max Power" %}</td>
                 <td class="text-right py-1.5 px-2">{{ total_system_power_w_max|floatformat:1 }}W</td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Estimated energy consumed during the selected period, calculated from average system power multiplied by the selected period duration.">Total Energy</td>
+                <td class="py-1.5 pr-3" title="{% translate "Estimated energy consumed during the selected period, calculated from average system power multiplied by the selected period duration." %}">{% translate "Total Energy" %}</td>
                 <td class="text-right py-1.5 px-2">{{ power_total_kwh }} kWh</td>
             </tr>
             {% if power_cost_estimate != None %}
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Estimated electricity cost for the calculated total energy, using the electricity rate configured for your account.">Cost Estimate</td>
+                <td class="py-1.5 pr-3" title="{% translate "Estimated electricity cost for the calculated total energy, using the electricity rate configured for your account." %}">{% translate "Cost Estimate" %}</td>
                 <td class="text-right py-1.5 px-2 text-green-400">${{ power_cost_estimate }}</td>
             </tr>
             {% endif %}
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Estimated electricity cost per GPU-hour with GPU utilization at least 5% while a system job is active. Active GPU-hours are estimated from per-GPU samples and intervals, capped at one hour across gaps; this is a utilization-based proxy, not a per-GPU job assignment.">Cost per Active GPU-Hour</td>
+                <td class="py-1.5 pr-3" title="{% translate "Estimated electricity cost per GPU-hour with GPU utilization at least 5% while a system job is active. Active GPU-hours are estimated from per-GPU samples and intervals, capped at one hour across gaps; this is a utilization-based proxy, not a per-GPU job assignment." %}">{% translate "Cost per Active GPU-Hour" %}</td>
                 <td class="text-right py-1.5 px-2 font-semibold text-yellow-300">
                     {% if cost_per_active_gpu_hour != None %}
                         ${{ cost_per_active_gpu_hour|floatformat:4 }}
@@ -688,7 +689,7 @@
                 </td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Estimated electricity cost during periods where no system job is active. Uses average system power from idle samples and the estimated idle share of the selected period; assumes roughly regular snapshot intervals.">Idle Power Waste Cost</td>
+                <td class="py-1.5 pr-3" title="{% translate "Estimated electricity cost during periods where no system job is active. Uses average system power from idle samples and the estimated idle share of the selected period; assumes roughly regular snapshot intervals." %}">{% translate "Idle Power Waste Cost" %}</td>
                 <td class="text-right py-1.5 px-2 font-semibold text-yellow-300">
                     {% if idle_power_waste_cost != None %}
                         ${{ idle_power_waste_cost|floatformat:2 }}
@@ -698,19 +699,19 @@
                 </td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Sum of the system error counts reported by snapshots during the selected period.">Total Errors</td>
+                <td class="py-1.5 pr-3" title="{% translate "Sum of the system error counts reported by snapshots during the selected period." %}">{% translate "Total Errors" %}</td>
                 <td class="text-right py-1.5 px-2">{{ error_count_sum|default:"0" }}</td>
             </tr>
             <tr class="border-b border-gray-700/50">
-                <td class="py-1.5 pr-3" title="Percentage of snapshots in the selected period that reported an active job. Snapshots with an unknown job state are excluded.">Job Saturation</td>
+                <td class="py-1.5 pr-3" title="{% translate "Percentage of snapshots in the selected period that reported an active job. Snapshots with an unknown job state are excluded." %}">{% translate "Job Saturation" %}</td>
                 <td class="text-right py-1.5 px-2 font-semibold text-yellow-300">
                     {{ job_saturation_pct|floatformat:1 }}%
                 </td>
             </tr>
             <tr class="border-b border-gray-700/50">
                 <td class="py-1.5 pr-3"
-                    title="Average system power with no active job divided by average system power with an active job. This is a relative power ratio, not a percentage of total energy consumed. Unknown job-state samples are excluded.">
-                    Idle Power Waste Ratio
+                    title="{% translate "Average system power with no active job divided by average system power with an active job. This is a relative power ratio, not a percentage of total energy consumed. Unknown job-state samples are excluded." %}">
+                    {% translate "Idle Power Waste Ratio" %}
                 </td>
                 <td class="text-right py-1.5 px-2 font-semibold text-yellow-300">
                     {% if idle_power_waste_ratio != None %}
@@ -722,8 +723,8 @@
             </tr>
             <tr class="border-b border-gray-700/50">
                 <td class="py-1.5 pr-3"
-                    title="Number of transitions between active and idle job states during the selected period. Higher values indicate a more frequently starting and stopping workload. Unknown job-state samples break the sequence.">
-                    Job State Transition Frequency
+                    title="{% translate "Number of transitions between active and idle job states during the selected period. Higher values indicate a more frequently starting and stopping workload. Unknown job-state samples break the sequence." %}">
+                    {% translate "Job State Transition Frequency" %}
                 </td>
                 <td class="text-right py-1.5 px-2 font-semibold text-yellow-300">
                     {{ job_state_transition_count }}
@@ -731,8 +732,8 @@
             </tr>
             <tr class="border-b border-gray-700/50">
                 <td class="py-1.5 pr-3"
-                    title="Average observed uptime immediately before detected reboots during the selected period. Only completed uptime periods are included; if no reboot is detected, the value is unavailable.">
-                    Power-on Hours Before Restart
+                    title="{% translate "Average observed uptime immediately before detected reboots during the selected period. Only completed uptime periods are included; if no reboot is detected, the value is unavailable." %}">
+                    {% translate "Power-on Hours Before Restart" %}
                 </td>
                 <td class="text-right py-1.5 px-2 font-semibold text-yellow-300">
                     {% if power_on_hours_before_restart_avg != None %}
@@ -748,16 +749,16 @@
 
 <!-- Database Storage Section -->
 <h3 class="text-sm font-medium text-gray-200 mt-4 mb-2"
-    title="PostgreSQL database storage occupied by this rig's metric data. Calculated using SUM(pg_column_size) per table for this rig's rows (includes TOAST, compression, NULL bitmap). This reflects total database footprint including all retention tiers (raw 1-min, 15-min buckets, 1-hour buckets). Not affected by the selected report range.">
-    Database Storage for this Rig
+    title="{% translate "PostgreSQL database storage occupied by this rig's metric data. Calculated using SUM(pg_column_size) per table for this rig's rows (includes TOAST, compression, NULL bitmap). This reflects total database footprint including all retention tiers (raw 1-min, 15-min buckets, 1-hour buckets). Not affected by the selected report range." %}">
+    {% translate "Database Storage for this Rig" %}
 </h3>
 <div class="overflow-x-auto mb-4">
     <table class="w-full text-xs">
         <thead class="text-gray-300 border-b border-gray-700">
             <tr>
-                <th class="text-left py-1.5 pr-3 font-medium">Table</th>
-                <th class="text-right py-1.5 px-2 font-medium">Rows</th>
-                <th class="text-right py-1.5 px-2 font-medium">MB</th>
+                <th class="text-left py-1.5 pr-3 font-medium">{% translate "Table" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium">{% translate "Rows" %}</th>
+                <th class="text-right py-1.5 px-2 font-medium">{% translate "MB" %}</th>
             </tr>
         </thead>
         <tbody class="text-gray-200">
@@ -769,7 +770,7 @@
             </tr>
             {% endfor %}
             <tr class="border-t-2 border-gray-600 font-semibold">
-                <td class="py-1.5 pr-3">Total</td>
+                <td class="py-1.5 pr-3">{% translate "Total" %}</td>
                 <td class="text-right py-1.5 px-2">{{ database_storage.breakdown|dict_values_sum:"rows"|default:0|intcomma }}</td>
                 <td class="text-right py-1.5 px-2 text-yellow-300">{{ database_storage.total_mb|floatformat:2 }} MB</td>
             </tr>

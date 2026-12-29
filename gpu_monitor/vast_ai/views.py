@@ -1,4 +1,5 @@
 from django.contrib.auth.decorators import login_required
+from django.utils.translation import gettext_lazy as _
 from django.shortcuts import render, redirect
 from django.contrib import messages
 from django.views.decorators.http import require_GET
@@ -11,6 +12,7 @@ from .services.security import (
 )
 from .services.api import (
     VastAIAuthenticationError,
+    VastAIAccessDeniedError,
     VastAIRateLimitError,
     VastAIUnavailableError,
     VastAIAPIError,
@@ -32,7 +34,7 @@ def report(request):
     if not connection or not connection.has_stored_token:
         messages.info(
             request,
-            "Connect your Vast.ai account in your profile to view this dashboard.",
+            _("Connect your Vast.ai account in your profile to view this dashboard."),
         )
         return redirect("accounts:profile")
 
@@ -41,13 +43,13 @@ def report(request):
     except VastAIEncryptionNotConfigured:
         return render(request, "vast_ai/report.html", {
             "report_state": "encryption_unavailable",
-            "report_error": "Vast.ai credential encryption is not configured on the server.",
+            "report_error": _("Vast.ai credential encryption is not configured on the server."),
             "period_options": PERIOD_OPTIONS,
         }, status=503)
     except VastAICredentialNeedsReconnect:
         return render(request, "vast_ai/report.html", {
             "report_state": "reconnect_required",
-            "report_error": "Your saved Vast.ai credential needs to be entered again in your profile.",
+            "report_error": _("Your saved Vast.ai credential needs to be entered again in your profile."),
             "period_options": PERIOD_OPTIONS,
         }, status=409)
 
@@ -73,34 +75,34 @@ def report(request):
     except VastAIAuthenticationError:
         return render(request, "vast_ai/report.html", {
             "report_state": "invalid_credentials",
-            "report_error": "Vast.ai rejected the saved token. Re-enter it in your profile.",
+            "report_error": _("Vast.ai rejected the saved token. Re-enter it in your profile."),
             "period_options": PERIOD_OPTIONS,
         }, status=401)
     except VastAIAccessDeniedError:
         return render(request, "vast_ai/report.html", {
             "report_state": "insufficient_permissions",
             "report_error": (
-                "Your Vast.ai token does not have permission to read all "
-                "required account data. Check Users, Machines and "
-                "Billing/Earnings permissions."
+                _("Your Vast.ai token does not have permission to read all "
+                  "required account data. Check Users, Machines and "
+                  "Billing/Earnings permissions.")
             ),
             "period_options": PERIOD_OPTIONS,
         }, status=403)
     except VastAIRateLimitError:
         return render(request, "vast_ai/report.html", {
             "report_state": "rate_limited",
-            "report_error": "Vast.ai is rate limiting requests. Wait briefly before refreshing.",
+            "report_error": _("Vast.ai is rate limiting requests. Wait briefly before refreshing."),
             "period_options": PERIOD_OPTIONS,
         }, status=429)
     except VastAIUnavailableError:
         return render(request, "vast_ai/report.html", {
             "report_state": "upstream_unavailable",
-            "report_error": "Vast.ai is temporarily unavailable. Try again later.",
+            "report_error": _("Vast.ai is temporarily unavailable. Try again later."),
             "period_options": PERIOD_OPTIONS,
         }, status=502)
     except VastAIAPIError:
         return render(request, "vast_ai/report.html", {
             "report_state": "api_error",
-            "report_error": "Vast.ai returned an unexpected response. Try again later.",
+            "report_error": _("Vast.ai returned an unexpected response. Try again later."),
             "period_options": PERIOD_OPTIONS,
         }, status=502)

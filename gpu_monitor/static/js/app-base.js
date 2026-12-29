@@ -42,7 +42,7 @@
 
     // Write "Loaded @ HH:MM:SS" to all known clock elements.
     function initClocks() {
-        var text = 'Loaded @ ' + formatTime(new Date());
+        var text = interpolate(gettext('Loaded @ %s'), [formatTime(new Date())], false);
         CLOCK_IDS.forEach(function (id) {
             var el = document.getElementById(id);
             if (el) el.textContent = text;
@@ -53,7 +53,7 @@
     // Simplified: uses direct selector instead of fragile evt.detail parsing.
     function updateClocksOnHtmxSwap() {
         document.body.addEventListener('htmx:afterSwap', function () {
-            var text = 'Refreshed @ ' + formatTime(new Date());
+            var text = interpolate(gettext('Refreshed @ %s'), [formatTime(new Date())], false);
             CLOCK_IDS.forEach(function (id) {
                 var el = document.getElementById(id);
                 if (el) el.textContent = text;
@@ -66,7 +66,10 @@
     function toggleAllOwnerEmails() {
         var btn = document.getElementById('toggle-owner-emails');
         if (!btn) return;
-        var showEmails = btn.querySelector('span').textContent === 'Show emails';
+        var label = btn.querySelector('span');
+        // State lives in a data attribute, not in the translated label text:
+        // comparing localized strings broke the toggle in non-English locales.
+        var showEmails = label.dataset.showing !== '1';
         document.querySelectorAll('.owner-row').forEach(function (row) {
             var safe = row.querySelector('.owner-safe');
             var email = row.querySelector('.owner-email');
@@ -78,7 +81,8 @@
                 if (email) email.classList.add('hidden');
             }
         });
-        btn.querySelector('span').textContent = showEmails ? 'Hide emails' : 'Show emails';
+        label.dataset.showing = showEmails ? '1' : '0';
+        label.textContent = showEmails ? label.dataset.ownerLabelHide : label.dataset.ownerLabelShow;
     }
 
     // Mobile hamburger menu: open on tap, close on outside click or

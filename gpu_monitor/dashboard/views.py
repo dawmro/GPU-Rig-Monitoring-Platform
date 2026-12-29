@@ -4,6 +4,8 @@ from django.http import Http404, HttpResponse
 from django.views.decorators.http import require_POST
 from django.core.cache import cache
 from django.utils import timezone
+from django.utils.translation import gettext as _
+from django.utils.translation import get_language
 from datetime import timedelta
 from functools import wraps
 from statistics import pstdev, median
@@ -138,7 +140,7 @@ def rate_limit(max_requests, window_s):
 
             if len(timestamps) >= max_requests:
                 return HttpResponse(
-                    'Rate limit exceeded. Please slow down.',
+                    _('Rate limit exceeded. Please slow down.'),
                     status=429,
                     content_type='text/plain'
                 )
@@ -902,8 +904,10 @@ def htmx_report_data(request, uuid):
     if range_hours not in (24, 168, 720):
         range_hours = 24
 
-    # Cache report data per rig+range (55s TTL — under heartbeat interval)
-    cache_key = f'report_{uuid}_{range_hours}'
+    # Cache report data per rig+range+language (55s TTL — under heartbeat
+    # interval). The language suffix keeps translated labels from leaking
+    # between users of different languages.
+    cache_key = f'report_{uuid}_{range_hours}_{get_language()}'
     context = cache.get(cache_key)
     if context is None:
         context = _build_report_context(uuid, str(uuid), range_hours)
@@ -1187,14 +1191,14 @@ def _build_report_context(uuid, uuid_str, range_hours):
     gpu_percentiles_by_index = {}
     gpu_robust_stats_by_index = {}
     gpu_robust_metric_labels = {
-        'gpu_util_pct': ('Core Utilization', '%'),
-        'gpu_temp_c': ('Temperature', '°C'),
-        'power_draw_w': ('Power Draw', 'W'),
-        'gpu_core_clock_mhz': ('Core Clock', 'MHz'),
-        'fan_speed_pct': ('Fan Speed', '%'),
-        'gpu_mem_clock_mhz': ('Memory Clock', 'MHz'),
-        'mem_controller_util_pct': ('Memory Controller Utilization', '%'),
-        'mem_used_mb': ('VRAM Used', 'MB'),
+        'gpu_util_pct': (_('Core Utilization'), '%'),
+        'gpu_temp_c': (_('Temperature'), '°C'),
+        'power_draw_w': (_('Power Draw'), 'W'),
+        'gpu_core_clock_mhz': (_('Core Clock'), 'MHz'),
+        'fan_speed_pct': (_('Fan Speed'), '%'),
+        'gpu_mem_clock_mhz': (_('Memory Clock'), 'MHz'),
+        'mem_controller_util_pct': (_('Memory Controller Utilization'), '%'),
+        'mem_used_mb': (_('VRAM Used'), 'MB'),
     }
     for idx, field_values in gpu_values_by_index.items():
         per_gpu_percentiles = {}
@@ -1237,9 +1241,9 @@ def _build_report_context(uuid, uuid_str, range_hours):
     # raw 24h window because longer windows contain compacted bucket averages.
     CONDITIONAL_MIN_SAMPLES = 5
     UTILIZATION_BANDS = (
-        ('Low', 0.0, 30.0),
-        ('Medium', 30.0, 70.0),
-        ('High', 70.0, 100.000001),
+        ('Low', _('Low'), 0.0, 30.0),
+        ('Medium', _('Medium'), 30.0, 70.0),
+        ('High', _('High'), 70.0, 100.000001),
     )
     POWER_PERCENT_BAND_WIDTH = 10
 
@@ -1301,7 +1305,7 @@ def _build_report_context(uuid, uuid_str, range_hours):
         if range_hours != 24:
             unavailable = {
                 'available': False,
-                'reason': 'Conditional distributions require raw GPUMetric samples; 7d/30d data contains compacted bucket averages.',
+                'reason': _('Conditional distributions require raw GPUMetric samples; 7d/30d data contains compacted bucket averages.'),
                 'utilization_bands': [],
                 'power_bands': [],
                 'power_band_width_pct': POWER_PERCENT_BAND_WIDTH,
@@ -1311,13 +1315,14 @@ def _build_report_context(uuid, uuid_str, range_hours):
             gpu_conditional_temperature_by_index[idx] = unavailable
             continue
 
-        def summarize_conditional_band(label, observations, lower=None, upper=None):
+        def summarize_conditional_band(label, observations, lower=None, upper=None, display_label=None):
             temps = [sample['temperature_c'] for sample in observations]
             enough = len(temps) >= CONDITIONAL_MIN_SAMPLES
             limits = [sample['power_limit_w'] for sample in observations if sample.get('power_limit_w') is not None]
             avg_limit_w = (sum(limits) / len(limits)) if limits else None
             return {
                 'label': label,
+                'display_label': display_label if display_label is not None else label,
                 'lower': lower,
                 'upper': upper,
                 'sample_count': len(temps),
@@ -1330,13 +1335,15 @@ def _build_report_context(uuid, uuid_str, range_hours):
             }
 
         utilization_bands = []
-        for label, lower, upper in UTILIZATION_BANDS:
+        for label, display_label, lower, upper in UTILIZATION_BANDS:
             observations = [
                 sample for sample in samples
                 if sample['utilization_pct'] is not None
                 and lower <= sample['utilization_pct'] < upper
             ]
-            utilization_bands.append(summarize_conditional_band(label, observations, lower, upper))
+            utilization_bands.append(
+                summarize_conditional_band(label, observations, lower, upper, display_label)
+            )
 
         power_bands = []
         normalized_samples = [
@@ -1360,7 +1367,7 @@ def _build_report_context(uuid, uuid_str, range_hours):
         ]
         if over_limit_observations:
             power_bands.append(summarize_conditional_band(
-                '>100%', over_limit_observations, 100.0, None
+                '>100%', over_limit_observations, 100.0, None, _('>100%')
             ))
 
         usable_util = [band for band in utilization_bands if band['available']]
@@ -1560,7 +1567,7 @@ def _build_report_context(uuid, uuid_str, range_hours):
         device['gpu_robust_stats'] = gpu_robust_stats_by_index.get(idx, [])
         device['gpu_conditional_temperature'] = gpu_conditional_temperature_by_index.get(idx, {
             'available': False,
-            'reason': 'No valid GPU temperature samples in this reporting period.',
+            'reason': _('No valid GPU temperature samples in this reporting period.'),
             'utilization_bands': [],
             'power_bands': [],
             'power_band_width_pct': POWER_PERCENT_BAND_WIDTH,

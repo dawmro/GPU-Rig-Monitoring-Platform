@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
-{% load i18n %}
+{% load i18n %}{% load l10n %}
 
 {% block title %}{% translate "Vast.ai Dashboard" %}{% endblock %}
 
@@ -274,10 +274,10 @@
                          data-location="{{ machine.raw.geolocation|default:'' }}"
                          data-listed="{{ machine.listed_bool|yesno:'true,false' }}"
                          data-verified="{{ machine.verified_bool|yesno:'true,false' }}"
-                         data-earn-day="{{ machine.earn_day|default_if_none:'' }}"
-                         data-historical-avg="{{ machine.historical_daily_average|default_if_none:'' }}"
-                         data-reliability="{{ machine.reliability_pct|default_if_none:'' }}"
-                         data-temperature="{{ machine.raw.gpu_max_cur_temp|default_if_none:'' }}">
+                         data-earn-day="{{ machine.earn_day|default_if_none:''|unlocalize }}"
+                         data-historical-avg="{{ machine.historical_daily_average|default_if_none:''|unlocalize }}"
+                         data-reliability="{{ machine.reliability_pct|default_if_none:''|unlocalize }}"
+                         data-temperature="{{ machine.raw.gpu_max_cur_temp|default_if_none:''|unlocalize }}">
                         <!-- Header -->
                         <div class="flex items-start justify-between mb-3">
                             <div>

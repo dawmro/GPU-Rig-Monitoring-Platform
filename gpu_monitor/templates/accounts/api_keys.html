@@ -40,7 +40,7 @@
                     {% if key.rig_count > 1 %}
                     <div class="mt-2 flex items-center gap-1.5 text-xs text-yellow-500">
                         <span>⚠️</span>
-                        <span>{% blocktranslate count counter=key.rig_count trimmed %}⚠️ This key is used by {{ counter }} rigs. For better security, use a unique key per rig.{% plural %}⚠️ This key is used by {{ counter }} rigs. For better security, use a unique key per rig.{% endblocktranslate %}</span>
+                        <span>{% blocktranslate count counter=key.rig_count trimmed %}⚠️ This key is used by {{ counter }} rig. For better security, use a unique key per rig.{% plural %}⚠️ This key is used by {{ counter }} rigs. For better security, use a unique key per rig.{% endblocktranslate %}</span>
                     </div>
                     {% endif %}
                     {% if key.rig_count == 1 %}

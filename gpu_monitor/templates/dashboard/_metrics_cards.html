@@ -1,6 +1,6 @@
 {# Live Metrics — Detailed Display #}
 {# Polled every 30s via HTMX #}
-{% load gpu_filters %}{% load i18n %}
+{% load gpu_filters %}{% load i18n %}{% translate "Unknown" as t_unknown %}
 
 {# Color threshold specs (Phase 0.3). #}
 {# These map a numeric value to a color name via the #}
@@ -95,7 +95,7 @@ on the page. This keeps the bar from being noise.
     </h3>
     {% if snapshot.cpu_model %}
     <div class="text-lg font-bold text-white mb-1">
-        {{ snapshot.cpu_model|default:"Unknown" }}
+        {{ snapshot.cpu_model|default:t_unknown }}
     </div>
     <div class="text-sm text-gray-300 mb-2">
         {{ snapshot.cpu_physical_cores|default:"?" }} {% translate "cores" %} / {{ snapshot.cpu_logical_cores|default:"?" }} threads

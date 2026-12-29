@@ -1305,7 +1305,7 @@ def _build_report_context(uuid, uuid_str, range_hours):
         if range_hours != 24:
             unavailable = {
                 'available': False,
-                'reason': 'Conditional distributions require raw GPUMetric samples; 7d/30d data contains compacted bucket averages.',
+                'reason': _('Conditional distributions require raw GPUMetric samples; 7d/30d data contains compacted bucket averages.'),
                 'utilization_bands': [],
                 'power_bands': [],
                 'power_band_width_pct': POWER_PERCENT_BAND_WIDTH,
@@ -1567,7 +1567,7 @@ def _build_report_context(uuid, uuid_str, range_hours):
         device['gpu_robust_stats'] = gpu_robust_stats_by_index.get(idx, [])
         device['gpu_conditional_temperature'] = gpu_conditional_temperature_by_index.get(idx, {
             'available': False,
-            'reason': 'No valid GPU temperature samples in this reporting period.',
+            'reason': _('No valid GPU temperature samples in this reporting period.'),
             'utilization_bands': [],
             'power_bands': [],
             'power_band_width_pct': POWER_PERCENT_BAND_WIDTH,

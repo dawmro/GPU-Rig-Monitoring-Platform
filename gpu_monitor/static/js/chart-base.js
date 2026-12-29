@@ -224,11 +224,11 @@
                     var value = ctx.parsed.y;
 
                     if (value === 1) {
-                        return 'Active job';
+                        return gettext('Active job');
                     }
 
                     if (value === 0) {
-                        return 'No active job';
+                        return gettext('No active job');
                     }
 
                     return '—';

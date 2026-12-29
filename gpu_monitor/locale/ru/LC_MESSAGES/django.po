@@ -12,3 +12,3157 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+# Translators: base.html nav
+msgid "Fleet"
+msgstr "Парк"
+
+# Translators: base.html nav
+msgid "Add Rig"
+msgstr "Добавить rig"
+
+# Translators: base.html nav; dashboard/_rig_table.html th
+msgid "Tags"
+msgstr "Теги"
+
+# Translators: base.html nav
+msgid "API Keys"
+msgstr "Ключи API"
+
+# Translators: base.html nav
+msgid "Activity"
+msgstr "Активность"
+
+# Translators: base.html nav
+msgid "Transfer Keys"
+msgstr "Передать ключи"
+
+# Translators: base.html nav
+msgid "Logout"
+msgstr "Выйти"
+
+# Translators: base.html mobile menu aria-label
+msgid "Menu"
+msgstr "Меню"
+
+# Translators: base.html footer
+msgid "GPU Rig Monitoring Platform"
+msgstr "GPU Rig Monitoring Platform"
+
+# Translators: base.html language selector label
+msgid "Language"
+msgstr "Язык"
+
+# Translators: base.html language submit (sr-only)
+msgid "Switch language"
+msgstr "Сменить язык"
+
+# Translators: accounts/login.html button+h1
+msgid "Sign In"
+msgstr "Войти"
+
+# Translators: accounts/login.html label
+msgid "Password"
+msgstr "Пароль"
+
+# Translators: accounts/login.html label
+msgid "Email"
+msgstr "Email"
+
+# Translators: accounts/login.html link
+msgid "Forgot password?"
+msgstr "Забыли пароль?"
+
+# Translators: accounts/login.html link
+msgid "Don't have an account? Create Account"
+msgstr "Нет аккаунта? Создать аккаунт"
+
+# Translators: accounts/register.html button+h1
+msgid "Create Account"
+msgstr "Создать аккаунт"
+
+# Translators: accounts/register.html h1
+msgid "Create your account"
+msgstr "Создайте свой аккаунт"
+
+# Translators: accounts/register.html label
+msgid "Confirm Password"
+msgstr "Подтвердите пароль"
+
+# Translators: accounts/register.html help
+msgid "Minimum 8 characters"
+msgstr "Минимум 8 символов"
+
+# Translators: accounts/register.html link
+msgid "Already have an account? Sign In"
+msgstr "Уже есть аккаунт? Войти"
+
+# Translators: accounts/password_reset.html title
+msgid "GPU Rig Monitor - Reset Password"
+msgstr "GPU Rig Monitor — сброс пароля"
+
+# Translators: accounts/password_reset.html h1
+msgid "Reset your password"
+msgstr "Сбросьте пароль"
+
+# Translators: accounts/password_reset.html
+msgid "Please correct the errors below."
+msgstr "Исправьте ошибки ниже."
+
+# Translators: accounts/password_reset.html label
+msgid "Email address"
+msgstr "Адрес email"
+
+# Translators: accounts/password_reset.html button
+msgid "Send Reset Link"
+msgstr "Отправить ссылку для сброса"
+
+# Translators: accounts/password_reset.html link
+msgid "← Back to Sign In"
+msgstr "← Назад ко входу"
+
+# Translators: accounts/password_reset_complete.html title
+msgid "GPU Rig Monitor - Password Reset Complete"
+msgstr "GPU Rig Monitor — пароль сброшен"
+
+# Translators: accounts/password_reset_complete.html h1
+msgid "Password reset complete"
+msgstr "Пароль сброшен"
+
+# Translators: accounts/password_reset_complete.html
+msgid "Your password has been set. You can now sign in with your new password."
+msgstr "Пароль установлен. Теперь вы можете войти с новым паролем."
+
+# Translators: accounts/password_reset_confirm.html title
+msgid "GPU Rig Monitor - Set New Password"
+msgstr "GPU Rig Monitor — новый пароль"
+
+# Translators: accounts/password_reset_confirm.html h1
+msgid "Set your new password"
+msgstr "Установите новый пароль"
+
+# Translators: accounts/password_reset_confirm.html label
+msgid "New Password"
+msgstr "Новый пароль"
+
+# Translators: accounts/password_reset_confirm.html button
+msgid "Set New Password"
+msgstr "Установить новый пароль"
+
+# Translators: accounts/password_reset_confirm.html
+msgid "This password reset link is invalid or has expired. Please request a new one."
+msgstr "Эта ссылка для сброса пароля недействительна или истекла. Запросите новую."
+
+# Translators: accounts/password_reset_confirm.html link
+msgid "Request new reset link"
+msgstr "Запросить новую ссылку"
+
+# Translators: accounts/password_reset_done.html title
+msgid "GPU Rig Monitor - Reset Email Sent"
+msgstr "GPU Rig Monitor — письмо отправлено"
+
+# Translators: accounts/password_reset_done.html h1
+msgid "Check your email"
+msgstr "Проверьте почту"
+
+# Translators: accounts/password_reset_done.html
+msgid "We've sent you a password reset link. Check your email inbox (and spam folder)."
+msgstr "Мы отправили вам ссылку для сброса пароля. Проверьте входящие (и папку со спамом)."
+
+# Translators: accounts/password_reset_done.html
+msgid "Didn't receive the email? Make sure you entered the correct email address, or try again."
+msgstr "Не получили письмо? Проверьте правильность адреса email или попробуйте ещё раз."
+
+# Translators: accounts/password_reset_email.html body
+msgid "You're receiving this email because you requested a password reset for your account at GPU Rig Monitor."
+msgstr "Вы получили это письмо, потому что запросили сброс пароля для аккаунта в GPU Rig Monitor."
+
+# Translators: accounts/password_reset_email.html
+msgid "Please go to the following page and choose a new password:"
+msgstr "Перейдите на следующую страницу и выберите новый пароль:"
+
+# Translators: accounts/password_reset_email.html
+msgid "Your email address:"
+msgstr "Ваш адрес email:"
+
+# Translators: accounts/password_reset_email.html
+msgid "Thanks for using GPU Rig Monitor!"
+msgstr "Спасибо, что используете GPU Rig Monitor!"
+
+# Translators: accounts/password_reset_email.html
+msgid "The GPU Rig Monitor team"
+msgstr "Команда GPU Rig Monitor"
+
+# Translators: accounts/profile.html h1+title
+msgid "Profile"
+msgstr "Профиль"
+
+# Translators: accounts/profile.html section
+msgid "Account Information"
+msgstr "Данные аккаунта"
+
+# Translators: accounts/profile.html
+msgid "Email:"
+msgstr "Email:"
+
+# Translators: accounts/profile.html
+msgid "Role:"
+msgstr "Роль:"
+
+# Translators: accounts/profile.html role value
+msgid "Admin"
+msgstr "Администратор"
+
+# Translators: accounts/profile.html role value; dashboard/_metrics_cards.html th
+msgid "User"
+msgstr "Пользователь"
+
+# Translators: accounts/profile.html; accounts/admin_transfer_keys.html
+msgid "Rigs:"
+msgstr "Rig'и:"
+
+# Translators: accounts/profile.html
+msgid "API Keys:"
+msgstr "Ключи API:"
+
+# Translators: accounts/profile.html section
+msgid "Power Settings"
+msgstr "Настройки питания"
+
+# Translators: accounts/profile.html
+msgid "Configure your electricity rate to estimate power consumption costs per rig."
+msgstr "Настройте тариф на электроэнергию, чтобы оценивать расходы на питание каждого rig'а."
+
+# Translators: accounts/profile.html label
+msgid "Electricity Rate ($/kWh)"
+msgstr "Тариф на электроэнергию ($/kWh)"
+
+# Translators: accounts/profile.html help
+msgid "Your local electricity cost per kilowatt-hour. Used to estimate running costs."
+msgstr "Ваша локальная стоимость электроэнергии за киловатт-час. Используется для оценки расходов."
+
+# Translators: accounts/profile.html button
+msgid "Save Power Settings"
+msgstr "Сохранить настройки питания"
+
+# Translators: accounts/profile.html section
+msgid "Vast.ai Integration"
+msgstr "Интеграция Vast.ai"
+
+# Translators: accounts/profile.html
+msgid "Connect your Vast.ai account to view your machines, earnings and invoices. On the Vast.ai site, open the API Keys page and create a token with Read permissions and no 2FA for Users, Machines and Billing/Earnings."
+msgstr "Подключите аккаунт Vast.ai, чтобы видеть машины, доходы и счета. На сайте Vast.ai откройте страницу API Keys и создайте токен с правами Read и без 2FA для Users, Machines и Billing/Earnings."
+
+# Translators: accounts/profile.html img alt
+msgid "Vast.ai API key permission settings"
+msgstr "Настройки прав ключа API Vast.ai"
+
+# Translators: accounts/profile.html img caption
+msgid "Example of the required Vast.ai API key permissions."
+msgstr "Пример необходимых прав ключа API Vast.ai."
+
+# Translators: accounts/profile.html status
+msgid "Credential stored"
+msgstr "Учётные данные сохранены"
+
+# Translators: accounts/profile.html status
+msgid "Reconnect required"
+msgstr "Требуется повторное подключение"
+
+# Translators: accounts/profile.html status
+msgid "Server configuration issue"
+msgstr "Проблема конфигурации сервера"
+
+# Translators: accounts/profile.html status
+msgid "Not connected"
+msgstr "Не подключено"
+
+# Translators: accounts/profile.html
+msgid "Last successfully validated:"
+msgstr "Последняя успешная проверка:"
+
+# Translators: accounts/profile.html label
+msgid "Vast.ai API token"
+msgstr "Токен API Vast.ai"
+
+# Translators: accounts/profile.html placeholder
+msgid "Enter a new Vast.ai API token"
+msgstr "Введите новый токен API Vast.ai"
+
+# Translators: accounts/profile.html help
+msgid "The saved token is never displayed. Enter a new token to replace it. The monitoring-agent API keys listed elsewhere in this profile are unrelated."
+msgstr "Сохранённый токен никогда не отображается. Введите новый токен, чтобы заменить его. Ключи API агента мониторинга, указанные в других местах этого профиля, к нему не относятся."
+
+# Translators: accounts/profile.html button
+msgid "Validate and save Vast.ai token"
+msgstr "Проверить и сохранить токен Vast.ai"
+
+# Translators: accounts/profile.html button
+msgid "Remove Vast.ai connection"
+msgstr "Удалить подключение Vast.ai"
+
+# Translators: accounts/profile.html section+button
+msgid "Change Password"
+msgstr "Смена пароля"
+
+# Translators: accounts/profile.html label
+msgid "Current Password"
+msgstr "Текущий пароль"
+
+# Translators: accounts/profile.html label
+msgid "Confirm New Password"
+msgstr "Подтвердите новый пароль"
+
+# Translators: accounts/api_keys.html intro
+msgid "API keys are used by the monitoring agent to authenticate with the server. Each key should ideally be used by only one rig for better security. A key can be used by multiple rigs, but this is not recommended — if the key is compromised, all rigs using it are affected."
+msgstr "Ключи API используются агентом мониторинга для аутентификации на сервере. Для лучшей безопасности каждый ключ должен использоваться только одним rig'ом. Ключ может использоваться несколькими rig'ами, но это не рекомендуется — при компрометации ключа затрагиваются все rig'и, которые его используют."
+
+# Translators: accounts/api_keys.html
+msgid "To transfer a rig to another user, the admin can transfer the API key (and all rigs enrolled by it) via the Transfer Keys page. The agent keeps working with the same key — no reconfiguration needed."
+msgstr "Чтобы передать rig другому пользователю, администратор может передать ключ API (и все зарегистрированные им rig'и) через страницу «Передать ключи». Агент продолжает работать с тем же ключом — переконфигурация не нужна."
+
+# Translators: accounts/api_keys.html placeholder
+msgid "Key name (e.g., rig-farm-1)"
+msgstr "Название ключа (напр., rig-farm-1)"
+
+# Translators: accounts/api_keys.html button
+msgid "Create Key"
+msgstr "Создать ключ"
+
+# Translators: accounts/_key_row.html status
+msgid "🟢 Active"
+msgstr "🟢 Активен"
+
+# Translators: accounts/_key_row.html status
+msgid "🔴 Revoked"
+msgstr "🔴 Отозван"
+
+# Translators: accounts/_key_row.html button
+msgid "Revoke"
+msgstr "Отозвать"
+
+# Translators: accounts/_key_row.html button
+msgid "Reactivate"
+msgstr "Реактивировать"
+
+# Translators: accounts/_key_row.html button
+msgid "Delete"
+msgstr "Удалить"
+
+# Translators: accounts/_key_row.html; vast_ai/report.html
+msgid "ID:"
+msgstr "ID:"
+
+# Translators: accounts/_key_row.html
+msgid "Base name:"
+msgstr "Базовое имя:"
+
+# Translators: accounts/_key_row.html
+msgid "Created:"
+msgstr "Создан:"
+
+# Translators: accounts/_key_row.html
+msgid "Revoked:"
+msgstr "Отозван:"
+
+# Translators: accounts/_key_row.html
+msgid "Last used:"
+msgstr "Последнее использование:"
+
+# Translators: accounts/_key_row.html last used fallback; gpu_filters.py last_seen_short fallback
+msgid "Never"
+msgstr "Никогда"
+
+# Translators: accounts/_key_row.html
+msgid "Enrolled rigs:"
+msgstr "Зарегистрированные rig'и:"
+
+# Translators: accounts/_key_reveal.html
+msgid "✅ Key \"%(name)s\" created! Copy it now — it won't be shown again."
+msgstr "✅ Ключ «%(name)s» создан! Скопируйте его сейчас — повторно он показан не будет."
+
+# Translators: accounts/_key_row.html count-pair
+msgid "Transferred %(counter)s time"
+msgid_plural "Transferred %(counter)s times"
+msgstr[0] "Передано %(counter)s раз"
+msgstr[1] "Передано %(counter)s раза"
+msgstr[2] "Передано %(counter)s раз"
+
+# Translators: accounts/_key_row.html; accounts/tags.html count-pair
+msgid "%(counter)s rig"
+msgid_plural "%(counter)s rigs"
+msgstr[0] "%(counter)s rig"
+msgstr[1] "%(counter)s rig'а"
+msgstr[2] "%(counter)s rig'ов"
+
+# Translators: accounts/_key_row.html count-pair
+msgid "⚠️ This key is used by %(counter)s rigs. For better security, use a unique key per rig."
+msgid_plural "⚠️ This key is used by %(counter)s rigs. For better security, use a unique key per rig."
+msgstr[0] "⚠️ Этот ключ используется %(counter)s rig'ом. Для лучшей безопасности используйте уникальный ключ для каждого rig'а."
+msgstr[1] "⚠️ Этот ключ используется %(counter)s rig'ами. Для лучшей безопасности используйте уникальный ключ для каждого rig'а."
+msgstr[2] "⚠️ Этот ключ используется %(counter)s rig'ами. Для лучшей безопасности используйте уникальный ключ для каждого rig'а."
+
+# Translators: accounts/_key_row.html
+msgid "✓ Unique key — only one rig uses this key."
+msgstr "✓ Уникальный ключ — только один rig использует этот ключ."
+
+# Translators: accounts/api_keys.html empty
+msgid "No API keys yet. Create one above."
+msgstr "Ключей API пока нет. Создайте первый выше."
+
+# Translators: accounts/admin_transfer_keys.html h1+title
+msgid "Transfer API Keys"
+msgstr "Передача ключей API"
+
+# Translators: accounts/admin_transfer_keys.html intro
+msgid "Transfer API keys and their enrolled rigs from one user to another."
+msgstr "Передайте ключи API и зарегистрированные ими rig'и от одного пользователя другому."
+
+# Translators: accounts/admin_transfer_keys.html
+msgid "Step 1: Select Source User"
+msgstr "Шаг 1: Выберите исходного пользователя"
+
+# Translators: accounts/admin_transfer_keys.html option
+msgid "Select user..."
+msgstr "Выберите пользователя..."
+
+# Translators: accounts/admin_transfer_keys.html
+msgid "Step 2: Select Key(s) from %(email)s"
+msgstr "Шаг 2: Выберите ключи пользователя %(email)s"
+
+# Translators: accounts/admin_transfer_keys.html
+msgid "Step 3: Select Target User"
+msgstr "Шаг 3: Выберите целевого пользователя"
+
+# Translators: accounts/admin_transfer_keys.html
+msgid "Select target user..."
+msgstr "Выберите целевого пользователя..."
+
+# Translators: accounts/admin_transfer_keys.html warning
+msgid "⚠️ This will transfer the selected key(s) and all their enrolled rigs to the target user. Rig tags will be cleared (tags are per-user). This action cannot be undone."
+msgstr "⚠️ Выбранные ключи и все зарегистрированные ими rig'и будут переданы целевому пользователю. Теги rig'ов будут очищены (теги привязаны к пользователю). Действие нельзя отменить."
+
+# Translators: accounts/admin_transfer_keys.html button
+msgid "Transfer Selected Keys"
+msgstr "Передать выбранные ключи"
+
+# Translators: accounts/admin_transfer_keys.html empty
+msgid "This user has no API keys."
+msgstr "У этого пользователя нет ключей API."
+
+# Translators: accounts/tags.html intro
+msgid "Tags help you organize and filter your rigs in the fleet overview."
+msgstr "Теги помогают организовывать и фильтровать rig'и в обзоре парка."
+
+# Translators: accounts/tags.html label
+msgid "Tag Name"
+msgstr "Название тега"
+
+# Translators: accounts/tags.html placeholder
+msgid "e.g., production, farm-01, a100-gpus"
+msgstr "напр., production, farm-01, a100-gpus"
+
+# Translators: accounts/tags.html label
+msgid "Color"
+msgstr "Цвет"
+
+# Translators: accounts/tags.html button
+msgid "Create"
+msgstr "Создать"
+
+# Translators: accounts/tags.html button
+msgid "Edit"
+msgstr "Изменить"
+
+# Translators: accounts/tags.html button
+msgid "Save"
+msgstr "Сохранить"
+
+# Translators: accounts/tags.html button
+msgid "Cancel"
+msgstr "Отмена"
+
+# Translators: accounts/tags.html table header; dashboard/_metrics_cards.html th
+msgid "Name"
+msgstr "Название"
+
+# Translators: accounts/tags.html empty
+msgid "No tags yet. Create one above."
+msgstr "Тегов пока нет. Создайте первый выше."
+
+# Translators: audit/audit_log.html h1+title
+msgid "Activity Feed"
+msgstr "Журнал активности"
+
+# Translators: audit/audit_log.html filter
+msgid "All Actions"
+msgstr "Все действия"
+
+# Translators: audit/audit_log.html button
+msgid "Filter"
+msgstr "Фильтр"
+
+# Translators: audit/audit_log.html
+msgid "by user #%(id)s"
+msgstr "пользователем #%(id)s"
+
+# Translators: audit/audit_log.html
+msgid "by system"
+msgstr "системой"
+
+# Translators: audit/audit_log.html empty
+msgid "No audit log entries found."
+msgstr "Записей в журнале активности не найдено."
+
+# Translators: audit/audit_log.html pager
+msgid "← Prev Page"
+msgstr "← Назад"
+
+# Translators: audit/audit_log.html pager
+msgid "Next →"
+msgstr "Далее →"
+
+# Translators: audit/audit_log.html pager
+msgid "Page %(number)s of %(total)s"
+msgstr "Страница %(number)s из %(total)s"
+
+# Translators: audit/_log_description.html
+msgid "Created API key \"%(name)s\""
+msgstr "Создан ключ API «%(name)s»"
+
+# Translators: audit/_log_description.html
+msgid "Revoked API key \"%(name)s\""
+msgstr "Отозван ключ API «%(name)s»"
+
+# Translators: audit/_log_description.html
+msgid "Reactivated API key \"%(name)s\""
+msgstr "Реактивирован ключ API «%(name)s»"
+
+# Translators: audit/_log_description.html
+msgid "Deleted API key \"%(name)s\""
+msgstr "Удалён ключ API «%(name)s»"
+
+# Translators: audit/_log_description.html
+msgid "Transferred API key \"%(name)s\" from %(from)s to %(to)s"
+msgstr "Ключ API «%(name)s» передан от %(from)s пользователю %(to)s"
+
+# Translators: audit/_log_description.html
+msgid "Transferred API key \"%(name)s\" from user #%(from_id)s to user #%(to_id)s"
+msgstr "Ключ API «%(name)s» передан от пользователя #%(from_id)s пользователю #%(to_id)s"
+
+# Translators: audit/_log_description.html count-pair
+msgid "(%(counter)s rig affected)"
+msgid_plural "(%(counter)s rigs affected)"
+msgstr[0] "(%(counter)s затронут rig)"
+msgstr[1] "(%(counter)s затронуто rig'а)"
+msgstr[2] "(%(counter)s затронуто rig'ов)"
+
+# Translators: audit/_log_description.html
+msgid "Transferred rig ownership \"%(name)s\" from user #%(from_id)s to user #%(to_id)s"
+msgstr "Передано владение rig'ом «%(name)s» от пользователя #%(from_id)s пользователю #%(to_id)s"
+
+# Translators: audit/_log_description.html
+msgid "New rig enrolled \"%(name)s\""
+msgstr "Зарегистрирован новый rig «%(name)s»"
+
+# Translators: audit/_log_description.html
+msgid "(agent v%(version)s)"
+msgstr "(агент v%(version)s)"
+
+# Translators: audit/_log_description.html
+msgid "Renamed rig \"%(old)s\" to \"%(new)s\""
+msgstr "Переименован rig с «%(old)s» на «%(new)s»"
+
+# Translators: audit/_log_description.html
+msgid "Deleted rig \"%(name)s\""
+msgstr "Удалён rig «%(name)s»"
+
+# Translators: audit/_log_description.html
+msgid "Created tag \"%(name)s\""
+msgstr "Создан тег «%(name)s»"
+
+# Translators: audit/_log_description.html
+msgid "Updated tag \"%(name)s\""
+msgstr "Обновлён тег «%(name)s»"
+
+# Translators: audit/_log_description.html
+msgid "Deleted tag \"%(name)s\""
+msgstr "Удалён тег «%(name)s»"
+
+# Translators: audit/_log_description.html
+msgid "Added tag \"%(tag)s\" to rig \"%(rig)s\""
+msgstr "Тег «%(tag)s» добавлен rig'у «%(rig)s»"
+
+# Translators: audit/_log_description.html
+msgid "Removed tag \"%(tag)s\" from rig \"%(rig)s\""
+msgstr "Тег «%(tag)s» удалён с rig'а «%(rig)s»"
+
+# Translators: audit/_log_description.html
+msgid "Logged in (IP: %(ip)s)"
+msgstr "Выполнен вход (IP: %(ip)s)"
+
+# Translators: audit/_log_description.html
+msgid "Logged out"
+msgstr "Выполнен выход"
+
+# Translators: audit/_log_description.html
+msgid "Failed login attempt for %(email)s"
+msgstr "Неудачная попытка входа для %(email)s"
+
+# Translators: audit/_log_description.html
+msgid "New user registered %(email)s"
+msgstr "Зарегистрирован новый пользователь %(email)s"
+
+# Translators: audit/_log_description.html
+msgid "(admin)"
+msgstr "(администратор)"
+
+# Translators: audit/_log_description.html
+msgid "Password changed"
+msgstr "Пароль изменён"
+
+# Translators: audit/_log_description.html
+msgid "Access denied (attempted: %(action)s)"
+msgstr "Доступ запрещён (попытка: %(action)s)"
+
+# Translators: accounts/views.py
+msgid "Email and password are required"
+msgstr "Необходимы email и пароль"
+
+# Translators: accounts/views.py
+msgid "Passwords do not match"
+msgstr "Пароли не совпадают"
+
+# Translators: accounts/views.py
+msgid "Password must be at least 8 characters"
+msgstr "Пароль должен содержать минимум 8 символов"
+
+# Translators: accounts/views.py
+msgid "An account with this email already exists"
+msgstr "Аккаунт с этим email уже существует"
+
+# Translators: accounts/views.py
+msgid "Account created successfully!"
+msgstr "Аккаунт успешно создан!"
+
+# Translators: accounts/views.py
+msgid "Invalid email or password"
+msgstr "Неверный email или пароль"
+
+# Translators: accounts/views.py
+msgid "Key name is required"
+msgstr "Необходимо указать название ключа"
+
+# Translators: accounts/views.py
+msgid "Key \"%(name)s\" revoked"
+msgstr "Ключ «%(name)s» отозван"
+
+# Translators: accounts/views.py
+msgid "Cannot delete an active key. Revoke it first."
+msgstr "Нельзя удалить активный ключ. Сначала отзовите его."
+
+# Translators: accounts/views.py
+msgid "Key \"%(name)s\" deleted permanently"
+msgstr "Ключ «%(name)s» удалён навсегда"
+
+# Translators: accounts/views.py
+msgid "Only staff users can transfer API keys."
+msgstr "Переносить ключи API могут только сотрудники."
+
+# Translators: accounts/views.py
+msgid "Select at least one key to transfer."
+msgstr "Выберите хотя бы один ключ для передачи."
+
+# Translators: accounts/views.py
+msgid "Select a target user."
+msgstr "Выберите целевого пользователя."
+
+# Translators: accounts/views.py
+msgid "Cannot transfer to the same user."
+msgstr "Нельзя передать тому же пользователю."
+
+# Translators: accounts/views.py
+msgid "Transferred %(count)s key(s) from %(from)s to %(to)s"
+msgstr "Передано ключей: %(count)s — от %(from)s пользователю %(to)s"
+
+# Translators: accounts/views.py
+msgid "Key is already active."
+msgstr "Ключ уже активен."
+
+# Translators: accounts/views.py
+msgid "Key \"%(name)s\" reactivated"
+msgstr "Ключ «%(name)s» реактивирован"
+
+# Translators: accounts/views.py
+msgid "Current password is incorrect"
+msgstr "Текущий пароль неверен"
+
+# Translators: accounts/views.py
+msgid "New passwords do not match"
+msgstr "Новые пароли не совпадают"
+
+# Translators: accounts/views.py
+msgid "Password changed successfully"
+msgstr "Пароль успешно изменён"
+
+# Translators: accounts/views.py
+msgid "Electricity rate must be between 0 and 10 $/kWh"
+msgstr "Тариф на электроэнергию должен быть от 0 до 10 $/kWh"
+
+# Translators: accounts/views.py
+msgid "Power settings updated successfully"
+msgstr "Настройки питания успешно обновлены"
+
+# Translators: accounts/views.py
+msgid "Power settings reset to default (0.3300 $/kWh)"
+msgstr "Настройки питания сброшены к значению по умолчанию (0.3300 $/кВтч)"
+
+# Translators: accounts/views.py
+msgid "Invalid electricity rate format — please enter a number (e.g. 0.12)"
+msgstr "Неверный формат тарифа — введите число (напр., 0.12)"
+
+# Translators: accounts/views.py
+msgid "Enter a Vast.ai API token. Leave the field empty only when you do not intend to replace the saved token."
+msgstr "Введите токен API Vast.ai. Оставьте поле пустым, только если не хотите заменять сохранённый токен."
+
+# Translators: accounts/views.py
+msgid "Vast.ai account connected successfully."
+msgstr "Аккаунт Vast.ai успешно подключён."
+
+# Translators: accounts/views.py
+msgid "Vast.ai rejected this token. The existing saved token was not changed."
+msgstr "Vast.ai отклонил этот токен. Сохранённый токен не изменён."
+
+# Translators: accounts/views.py
+msgid "Could not validate the token with Vast.ai. Please try again later."
+msgstr "Не удалось проверить токен через Vast.ai. Попробуйте позже."
+
+# Translators: accounts/views.py
+msgid "Vast.ai credential encryption is not configured on this server."
+msgstr "Шифрование учётных данных Vast.ai на этом сервере не настроено."
+
+# Translators: accounts/views.py
+msgid "Vast.ai connection removed."
+msgstr "Подключение Vast.ai удалено."
+
+# Translators: accounts/views.py
+msgid "Tag name is required"
+msgstr "Необходимо указать название тега"
+
+# Translators: accounts/views.py
+msgid "Invalid color format"
+msgstr "Неверный формат цвета"
+
+# Translators: accounts/views.py
+msgid "Tag \"%(name)s\" created"
+msgstr "Тег «%(name)s» создан"
+
+# Translators: accounts/views.py
+msgid "Tag \"%(name)s\" already exists"
+msgstr "Тег «%(name)s» уже существует"
+
+# Translators: accounts/views.py
+msgid "Tag \"%(name)s\" updated"
+msgstr "Тег «%(name)s» обновлён"
+
+# Translators: accounts/views.py
+msgid "Tag \"%(name)s\" deleted"
+msgstr "Тег «%(name)s» удалён"
+
+# Translators: accounts/admin.py
+msgid "API key not found."
+msgstr "Ключ API не найден."
+
+# Translators: accounts/admin.py
+msgid "Target user not found."
+msgstr "Целевой пользователь не найден."
+
+# Translators: accounts/admin.py
+msgid "Key \"%(name)s\" transferred from %(from)s to %(to)s. %(count)s rig(s) affected."
+msgstr "Ключ «%(name)s» передан от %(from)s пользователю %(to)s. Затронуто rig'ов: %(count)s."
+
+# Translators: vast_ai/views.py
+msgid "Connect your Vast.ai account in your profile to view this dashboard."
+msgstr "Подключите аккаунт Vast.ai в профиле, чтобы увидеть этот дашборд."
+
+# Translators: vast_ai/views.py report_error
+msgid "Vast.ai credential encryption is not configured on the server."
+msgstr "Шифрование учётных данных Vast.ai на сервере не настроено."
+
+# Translators: vast_ai/views.py report_error
+msgid "Your saved Vast.ai credential needs to be entered again in your profile."
+msgstr "Сохранённые учётные данные Vast.ai нужно заново ввести в профиле."
+
+# Translators: vast_ai/views.py report_error
+msgid "Vast.ai rejected the saved token. Re-enter it in your profile."
+msgstr "Vast.ai отклонил сохранённый токен. Введите его заново в профиле."
+
+# Translators: vast_ai/views.py report_error
+msgid "Your Vast.ai token does not have permission to read all required account data. Check Users, Machines and Billing/Earnings permissions."
+msgstr "Ваш токен Vast.ai не имеет прав на чтение всех необходимых данных аккаунта. Проверьте права Users, Machines и Billing/Earnings."
+
+# Translators: vast_ai/views.py report_error
+msgid "Vast.ai is rate limiting requests. Wait briefly before refreshing."
+msgstr "Vast.ai ограничивает частоту запросов. Подождите немного перед обновлением."
+
+# Translators: vast_ai/views.py report_error
+msgid "Vast.ai is temporarily unavailable. Try again later."
+msgstr "Vast.ai временно недоступен. Попробуйте позже."
+
+# Translators: vast_ai/views.py report_error
+msgid "Vast.ai returned an unexpected response. Try again later."
+msgstr "Vast.ai вернул неожиданный ответ. Попробуйте позже."
+
+# Translators: dashboard/views.py 429 text
+msgid "Rate limit exceeded. Please slow down."
+msgstr "Превышен лимит запросов. Пожалуйста, медленнее."
+
+# Translators: dashboard/views.py reason (cached)
+msgid "Conditional distributions require raw GPUMetric samples; 7d/30d data contains compacted bucket averages."
+msgstr "Условные распределения требуют необработанных сэмплов GPUMetric; данные за 7/30 дней содержат агрегированные средние по бакетам."
+
+# Translators: dashboard/views.py reason (cached)
+msgid "No valid GPU temperature samples in this reporting period."
+msgstr "Нет корректных сэмплов температуры GPU за этот отчётный период."
+
+# Translators: dashboard/rig_list.html h1+title
+msgid "Fleet Overview"
+msgstr "Обзор парка"
+
+# Translators: dashboard/rig_list.html counters
+msgid "%(count)s online"
+msgstr "%(count)s онлайн"
+
+# Translators: dashboard/rig_list.html counters
+msgid "%(count)s stale"
+msgstr "%(count)s устаревших"
+
+# Translators: dashboard/rig_list.html counters
+msgid "%(count)s offline"
+msgstr "%(count)s офлайн"
+
+# Translators: dashboard/rig_list.html title attr
+msgid "Toggle owner email visibility for all rows"
+msgstr "Показать/скрыть email владельцев для всех строк"
+
+# Translators: dashboard/rig_list.html placeholder
+msgid "Search rigs..."
+msgstr "Поиск rig'ов..."
+
+# Translators: dashboard/rig_list.html filter
+msgid "All Status"
+msgstr "Все статусы"
+
+# Translators: dashboard/rig_list.html filter+badge
+msgid "Online"
+msgstr "Онлайн"
+
+# Translators: dashboard/rig_list.html filter+badge
+msgid "Stale"
+msgstr "Устарел"
+
+# Translators: dashboard/rig_list.html filter+badge
+msgid "Offline"
+msgstr "Офлайн"
+
+# Translators: dashboard/rig_list.html filter
+msgid "All Tags"
+msgstr "Все теги"
+
+# Translators: dashboard/rig_list.html indicator
+msgid "⟳ Refreshing..."
+msgstr "⟳ Обновление..."
+
+# Translators: dashboard/_rig_table.html th
+msgid "Rig Name"
+msgstr "Название rig'а"
+
+# Translators: dashboard/_rig_table.html th; dashboard/_metrics_cards.html th
+msgid "Status"
+msgstr "Статус"
+
+# Translators: dashboard/_rig_table.html th
+msgid "Job"
+msgstr "Задача"
+
+# Translators: dashboard/_rig_table.html th
+msgid "Last Seen"
+msgstr "Последняя активность"
+
+# Translators: dashboard/_rig_table.html th
+msgid "Uptime"
+msgstr "Время работы"
+
+# Translators: dashboard/_rig_table.html th; dashboard/_metrics_cards.html power split; vast_ai/report.html th
+msgid "GPU"
+msgstr "GPU"
+
+# Translators: dashboard/_rig_table.html th
+msgid "GPU Temp [°C]"
+msgstr "Темп. GPU [°C]"
+
+# Translators: dashboard/_rig_table.html th
+msgid "GPU Fan [%]"
+msgstr "Вентилятор GPU [%]"
+
+# Translators: dashboard/_rig_table.html th
+msgid "GPU Util [%]"
+msgstr "Загрузка GPU [%]"
+
+# Translators: dashboard/_rig_table.html th
+msgid "CPU Temp [°C]"
+msgstr "Темп. CPU [°C]"
+
+# Translators: dashboard/_rig_table.html th
+msgid "CPU [%]"
+msgstr "CPU [%]"
+
+# Translators: dashboard/_rig_table.html th
+msgid "Disk Util [%]"
+msgstr "Загрузка диска [%]"
+
+# Translators: dashboard/_rig_table.html th
+msgid "Power [W]"
+msgstr "Мощность [Вт]"
+
+# Translators: dashboard/_rig_table.html th
+msgid "Agent"
+msgstr "Агент"
+
+# Translators: dashboard/_rig_table.html empty
+msgid "No rigs found. Deploy the monitoring agent to enroll your first rig."
+msgstr "Rig'ы не найдены. Установите агент мониторинга, чтобы зарегистрировать первый rig."
+
+# Translators: dashboard/_rig_status_badge.html
+msgid "Last payload: %(time)s ago"
+msgstr "Последние данные: %(time)s назад"
+
+# Translators: dashboard/_rig_status_badge.html
+msgid "No payload"
+msgstr "Нет данных"
+
+# Translators: dashboard/_rig_tags.html title attr
+msgid "Remove tag"
+msgstr "Удалить тег"
+
+# Translators: dashboard/_rig_tags.html button
+msgid "+ Add tag"
+msgstr "+ Добавить тег"
+
+# Translators: dashboard/rig_detail.html title attr
+msgid "Rename rig"
+msgstr "Переименовать rig"
+
+# Translators: dashboard/rig_detail.html title attr
+msgid "Delete rig"
+msgstr "Удалить rig"
+
+# Translators: dashboard/rig_detail.html tab
+msgid "📊 Live Metrics"
+msgstr "📊 Метрики в реальном времени"
+
+# Translators: dashboard/rig_detail.html title attr
+msgid "Reload charts"
+msgstr "Перезагрузить графики"
+
+# Translators: dashboard/rig_detail.html tab
+msgid "📈 Historical Charts ↻"
+msgstr "📈 Исторические графики ↻"
+
+# Translators: dashboard/rig_detail.html tab
+msgid "📦 Containers"
+msgstr "📦 Контейнеры"
+
+# Translators: dashboard/rig_detail.html tab
+msgid "⚠️ Errors"
+msgstr "⚠️ Ошибки"
+
+# Translators: dashboard/rig_detail.html tab
+msgid "📋 Report"
+msgstr "📋 Отчёт"
+
+# Translators: dashboard/rig_detail.html
+msgid "Historical telemetry"
+msgstr "Историческая телеметрия"
+
+# Translators: dashboard/rig_detail.html
+msgid "Charts not loaded"
+msgstr "Графики не загружены"
+
+# Translators: dashboard/rig_detail.html section
+msgid "Container History"
+msgstr "История контейнеров"
+
+# Translators: dashboard/rig_detail.html count-pair
+msgid "%(counter)s state change"
+msgid_plural "%(counter)s state changes"
+msgstr[0] "%(counter)s смена состояния"
+msgstr[1] "%(counter)s смены состояния"
+msgstr[2] "%(counter)s смен состояния"
+
+# Translators: dashboard/rig_detail.html empty
+msgid "✓ No container history recorded."
+msgstr "✓ История контейнеров не записана."
+
+# Translators: dashboard/rig_detail.html section
+msgid "Error History"
+msgstr "История ошибок"
+
+# Translators: dashboard/rig_detail.html count-pair
+msgid "%(counter)s error"
+msgid_plural "%(counter)s errors"
+msgstr[0] "%(counter)s ошибка"
+msgstr[1] "%(counter)s ошибки"
+msgstr[2] "%(counter)s ошибок"
+
+# Translators: dashboard/rig_detail.html empty
+msgid "✓ No errors recorded."
+msgstr "✓ Ошибки не записаны."
+
+# Translators: dashboard/rig_detail.html
+msgid "Range:"
+msgstr "Диапазон:"
+
+# Translators: dashboard/rig_detail.html button
+msgid "Delete Rig"
+msgstr "Удалить rig"
+
+# Translators: dashboard/rig_detail.html modal
+msgid "Are you sure you want to delete \"%(name)s\"?"
+msgstr "Вы уверены, что хотите удалить «%(name)s»?"
+
+# Translators: dashboard/rig_detail.html modal
+msgid "⚠ This action will permanently remove the rig and all associated data from the database. This cannot be undone."
+msgstr "⚠ Это действие навсегда удалит rig и все связанные данные из базы данных. Его нельзя отменить."
+
+# Translators: dashboard/rig_detail.html modal button
+msgid "Delete Permanently"
+msgstr "Удалить навсегда"
+
+# Translators: dashboard/_rig_deleted_notice.html
+msgid "Rig \"%(name)s\" has been permanently deleted."
+msgstr "Rig «%(name)s» удалён навсегда."
+
+# Translators: dashboard/_rig_deleted_notice.html
+msgid "Redirecting to fleet overview..."
+msgstr "Переход к обзору парка..."
+
+# Translators: dashboard/add_rig.html h1+title
+msgid "Add New Rig"
+msgstr "Добавить новый rig"
+
+# Translators: dashboard/add_rig.html intro
+msgid "Follow these steps on each GPU rig you want to monitor. The agent collects hardware metrics every 60 seconds via cron and sends them to this server."
+msgstr "Выполните эти шаги на каждом GPU-rig'е, который хотите мониторить. Агент собирает метрики оборудования каждые 60 секунд через cron и отправляет их на этот сервер."
+
+# Translators: dashboard/add_rig.html h3
+msgid "Transfer Agent Files to the Rig"
+msgstr "Перенесите файлы агента на rig"
+
+# Translators: dashboard/add_rig.html li
+msgid "Clone the repository on the rig and navigate to the agent directory."
+msgstr "Склонируйте репозиторий на rig'е и перейдите в каталог агента."
+
+# Translators: dashboard/add_rig.html (path stays)
+msgid "Suggested path: ~/workspace/GPU-Rig-Monitoring-Platform/agent"
+msgstr "Рекомендуемый путь: ~/workspace/GPU-Rig-Monitoring-Platform/agent"
+
+# Translators: dashboard/add_rig.html h3
+msgid "Run the Installer"
+msgstr "Запустите установщик"
+
+# Translators: dashboard/add_rig.html li
+msgid "The installer creates the monitoring user, directories, virtualenv, config, sudoers, cron job, and auto-update check."
+msgstr "Установщик создаёт пользователя мониторинга, каталоги, virtualenv, конфигурацию, sudoers, cron-задание и проверку автообновления."
+
+# Translators: dashboard/add_rig.html summary
+msgid "Ubuntu 22.04 (Python 3.10) — click to expand"
+msgstr "Ubuntu 22.04 (Python 3.10) — нажмите, чтобы развернуть"
+
+# Translators: dashboard/add_rig.html
+msgid "Note: Must be run with bash, not sh. Uses set -o pipefail."
+msgstr "Примечание: запускать через bash, а не sh. Использует set -o pipefail."
+
+# Translators: dashboard/add_rig.html th
+msgid "Step"
+msgstr "Шаг"
+
+# Translators: dashboard/add_rig.html th
+msgid "What It Does"
+msgstr "Что делает"
+
+# Translators: dashboard/add_rig.html li
+msgid "Creates monitoring-agent system user (no-login shell)"
+msgstr "Создаёт системного пользователя monitoring-agent (без входа в оболочку)"
+
+# Translators: dashboard/add_rig.html li
+msgid "Creates directories: /opt/monitoring-agent/, /etc/monitoring-agent/, /opt/monitoring-agent/var/log/"
+msgstr "Создаёт каталоги: /opt/monitoring-agent/, /etc/monitoring-agent/, /opt/monitoring-agent/var/log/"
+
+# Translators: dashboard/add_rig.html li
+msgid "Creates Python virtualenv; installs psutil, py-cpuinfo, requests, pyyaml, pynvml; Docker via CLI (no Python SDK)"
+msgstr "Создаёт virtualenv Python; устанавливает psutil, py-cpuinfo, requests, pyyaml, pynvml; Docker через CLI (без Python SDK)"
+
+# Translators: dashboard/add_rig.html li
+msgid "Copies run.py; creates config template at /etc/monitoring-agent/config.yaml"
+msgstr "Копирует run.py; создаёт шаблон конфигурации в /etc/monitoring-agent/config.yaml"
+
+# Translators: dashboard/add_rig.html li
+msgid "Configures sudoers (/etc/sudoers.d/monitoring-agent) for SMART, NVMe, journalctl, docker (read-only, passwordless)"
+msgstr "Настраивает sudoers (/etc/sudoers.d/monitoring-agent) для SMART, NVMe, journalctl, docker (только чтение, без пароля)"
+
+# Translators: dashboard/add_rig.html li
+msgid "Creates cron job — runs every 60s with flock to prevent overlaps"
+msgstr "Создаёт cron-задание — запускается каждые 60 с с flock, чтобы избежать наложений"
+
+# Translators: dashboard/add_rig.html li
+msgid "Schedules daily auto-update check (random time to avoid thundering herd)"
+msgstr "Планирует ежедневную проверку автообновления (случайное время, чтобы избежать одновременных запросов)"
+
+# Translators: dashboard/add_rig.html h3
+msgid "Configure the Agent"
+msgstr "Настройте агент"
+
+# Translators: dashboard/add_rig.html li
+msgid "Edit the config file on the rig and add your API key."
+msgstr "Отредактируйте конфигурационный файл на rig'е и добавьте свой ключ API."
+
+# Translators: dashboard/add_rig.html li
+msgid "Create API Key in Dashboard"
+msgstr "Создайте ключ API в панели"
+
+# Translators: dashboard/add_rig.html link
+msgid "← Click to open API Keys page"
+msgstr "← Нажмите, чтобы открыть страницу ключей API"
+
+# Translators: dashboard/add_rig.html (config doc)
+msgid "rig_uuid: \"auto\" — auto-generates permanent UUID on first run"
+msgstr "rig_uuid: \"auto\" — при первом запуске автоматически создаёт постоянный UUID"
+
+# Translators: dashboard/add_rig.html (config doc)
+msgid "rig_name: Initial name (used once at registration). Leave empty to use hostname. Rename later via dashboard."
+msgstr "rig_name: начальное имя (используется один раз при регистрации). Оставьте пустым, чтобы использовать имя хоста. Позже можно изменить в панели."
+
+# Translators: dashboard/add_rig.html (config doc)
+msgid "api_key: Required. From Dashboard → API Keys → Create (shown only once)"
+msgstr "api_key: обязательно. Из Панель → Ключи API → Создать (показывается только один раз)"
+
+# Translators: dashboard/add_rig.html (config doc)
+msgid "server_endpoint: Required. Your server HTTPS URL, no trailing slash (auto-filled: %(url)s)"
+msgstr "server_endpoint: обязательно. HTTPS-адрес вашего сервера, без слэша на конце (заполнено автоматически: %(url)s)"
+
+# Translators: dashboard/add_rig.html (config doc)
+msgid "expected_gpu_count: 0 = auto-detect, or set exact count to flag mismatches"
+msgstr "expected_gpu_count: 0 = автоопределение, либо укажите точное количество для отслеживания несоответствий"
+
+# Translators: dashboard/add_rig.html h3
+msgid "Test the Agent Optional"
+msgstr "Протестируйте агент (необязательно)"
+
+# Translators: dashboard/add_rig.html li
+msgid "Run the agent manually to verify it can collect metrics and reach the server. This step is optional — the cron job starts automatically within 1 minute and the rig will appear in Fleet Overview within 2 minutes if configured correctly."
+msgstr "Запустите агент вручную, чтобы проверить, что он собирает метрики и достаёт до сервера. Этот шаг необязателен — cron-задание запустится автоматически в течение минуты, а rig появится в обзоре парка в течение 2 минут при корректной настройке."
+
+# Translators: dashboard/add_rig.html li
+msgid "Expected output (JSON logs):"
+msgstr "Ожидаемый вывод (JSON-логи):"
+
+# Translators: dashboard/add_rig.html li
+msgid "The cron job starts automatically within 1 minute. Check /opt/monitoring-agent/var/log/agent.log for ongoing logs."
+msgstr "Cron-задание запускается автоматически в течение минуты. Текущие логи смотрите в /opt/monitoring-agent/var/log/agent.log."
+
+# Translators: dashboard/add_rig.html h3
+msgid "Next Steps"
+msgstr "Дальнейшие шаги"
+
+# Translators: dashboard/add_rig.html li
+msgid "The rig will appear in Fleet Overview within 2 minutes."
+msgstr "Rig появится в обзоре парка в течение 2 минут."
+
+# Translators: dashboard/add_rig.html li
+msgid "For troubleshooting, see the Agent README."
+msgstr "По вопросам устранения неполадок см. README агента."
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "Software"
+msgstr "Программное обеспечение"
+
+# Translators: dashboard/_metrics_cards.html; vast_ai/report.html
+msgid "Hostname:"
+msgstr "Имя хоста:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "OS:"
+msgstr "ОС:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Kernel:"
+msgstr "Ядро:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Uptime:"
+msgstr "Время работы:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "NVIDIA Driver:"
+msgstr "Драйвер NVIDIA:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Docker:"
+msgstr "Docker:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Agent:"
+msgstr "Агент:"
+
+# Translators: dashboard/_metrics_cards.html card; dashboard/_report_table.html section; vast_ai/report.html row label
+msgid "CPU"
+msgstr "Процессор"
+
+# Translators: dashboard/_metrics_cards.html summary
+msgid "CPUs:"
+msgstr "CPU:"
+
+# Translators: dashboard/_metrics_cards.html summary
+msgid "GPUs:"
+msgstr "GPU:"
+
+# Translators: dashboard/_metrics_cards.html summary
+msgid "Disks:"
+msgstr "Диски:"
+
+# Translators: dashboard/_metrics_cards.html unit
+msgid "cores"
+msgstr "ядер"
+
+# Translators: dashboard/_metrics_cards.html unit
+msgid "threads"
+msgstr "потоков"
+
+# Translators: dashboard/_metrics_cards.html; dashboard/_metrics_cards.html gpu row
+msgid "Temp:"
+msgstr "Темп.:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Freq:"
+msgstr "Частота:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Load:"
+msgstr "Нагрузка:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Per-Core Utilization (%(count)s logical cores)"
+msgstr "Загрузка по ядрам (%(count)s логических ядер)"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Per-Core Temperature (%(count)s logical cores)"
+msgstr "Температура по ядрам (%(count)s логических ядер)"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Per-Core Frequency (%(count)s logical cores)"
+msgstr "Частота по ядрам (%(count)s логических ядер)"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Core %(index)s:"
+msgstr "Ядро %(index)s:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Utilization:"
+msgstr "Загрузка:"
+
+# Translators: dashboard/_metrics_cards.html empty
+msgid "No data"
+msgstr "Нет данных"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "Power Consumption"
+msgstr "Энергопотребление"
+
+# Translators: dashboard/_metrics_cards.html power split
+msgid "Other"
+msgstr "Прочее"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "est."
+msgstr "расч."
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Cost: $%(cost)s/hr"
+msgstr "Стоимость: $%(cost)s/ч"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Est. daily: $%(cost)s"
+msgstr "Расч. в день: $%(cost)s"
+
+# Translators: dashboard/_metrics_cards.html empty
+msgid "No power data"
+msgstr "Нет данных о питании"
+
+# Translators: dashboard/_metrics_cards.html card; dashboard/_report_table.html section
+msgid "Memory"
+msgstr "Память"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Used:"
+msgstr "Занято:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Total:"
+msgstr "Всего:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Free:"
+msgstr "Свободно:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Cached:"
+msgstr "Кэш:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Swap:"
+msgstr "Swap:"
+
+# Translators: dashboard/_metrics_cards.html card; vast_ai/report.html row label
+msgid "Motherboard"
+msgstr "Материнская плата"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "BIOS:"
+msgstr "BIOS:"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "Storage (%(count)s)"
+msgstr "Диски (%(count)s)"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Model:"
+msgstr "Модель:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Serial:"
+msgstr "Серийный номер:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "WWN:"
+msgstr "WWN:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Capacity:"
+msgstr "Ёмкость:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "SMART:"
+msgstr "SMART:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Total: Read %(read)s · Write %(write)s"
+msgstr "Всего: чтение %(read)s · запись %(write)s"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Since last update — Read: %(read)s MB · Write: %(write)s MB"
+msgstr "С последнего обновления — чтение: %(read)s МБ · запись: %(write)s МБ"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "IOPS: %(read)s / %(write)s"
+msgstr "IOPS: %(read)s / %(write)s"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Util:"
+msgstr "Загр.:"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "GPU (%(count)s)"
+msgstr "GPU (%(count)s)"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Board:"
+msgstr "Плата:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Subvendor:"
+msgstr "Субвендор:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "VBIOS:"
+msgstr "VBIOS:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "PCI Bus:"
+msgstr "Шина PCI:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Arch:"
+msgstr "Архитектура:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Bus:"
+msgstr "Шина:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Board ID:"
+msgstr "ID платы:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "PCI Subsystem:"
+msgstr "Подсистема PCI:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "INFOROM:"
+msgstr "INFOROM:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Thermal: shutdown=%(shutdown)s°C slowdown=%(slowdown)s°C mem_max=%(mem_max)s°C"
+msgstr "Термические: shutdown=%(shutdown)s°C троттлинг=%(slowdown)s°C mem_max=%(mem_max)s°C"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Max clocks: Gfx=%(gfx)s Mem=%(mem)s SM=%(sm)s MHz"
+msgstr "Макс. частоты: Gfx=%(gfx)s Mem=%(mem)s SM=%(sm)s МГц"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "P-states:"
+msgstr "P-состояния:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "MIG: ENABLED"
+msgstr "MIG: ВКЛЮЧЕНО"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "BAR1: %(used)s/%(total)s MB"
+msgstr "BAR1: %(used)s/%(total)s МБ"
+
+# Translators: dashboard/_metrics_cards.html util label; chart dataset label prefix (Core 0, Core 1)
+msgid "Core"
+msgstr "Ядро"
+
+# Translators: dashboard/_metrics_cards.html util label
+msgid "Mem"
+msgstr "Память"
+
+# Translators: dashboard/_metrics_cards.html gpu row
+msgid "Fan:"
+msgstr "Вентилятор:"
+
+# Translators: dashboard/_metrics_cards.html gpu row
+msgid "Power:"
+msgstr "Мощность:"
+
+# Translators: dashboard/_metrics_cards.html gpu row
+msgid "PCIe:"
+msgstr "PCIe:"
+
+# Translators: dashboard/_metrics_cards.html empty
+msgid "No GPU"
+msgstr "Нет GPU"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "GPU Processes (%(count)s)"
+msgstr "Процессы GPU (%(count)s)"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "Top Processes (%(count)s total)"
+msgstr "Топ процессов (всего %(count)s)"
+
+# Translators: dashboard/_metrics_cards.html table header
+msgid "By CPU"
+msgstr "По CPU"
+
+# Translators: dashboard/_metrics_cards.html table header
+msgid "By Memory"
+msgstr "По памяти"
+
+# Translators: dashboard/_metrics_cards.html th
+msgid "PID"
+msgstr "PID"
+
+# Translators: dashboard/_metrics_cards.html th
+msgid "Process"
+msgstr "Процесс"
+
+# Translators: dashboard/_metrics_cards.html th
+msgid "CPU%"
+msgstr "CPU%"
+
+# Translators: dashboard/_metrics_cards.html th
+msgid "Mem%"
+msgstr "Память%"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "Process Details"
+msgstr "Сведения о процессе"
+
+# Translators: dashboard/_metrics_cards.html th
+msgid "Command"
+msgstr "Команда"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "Network (%(count)s)"
+msgstr "Сеть (%(count)s)"
+
+# Translators: dashboard/_metrics_cards.html th
+msgid "Interface"
+msgstr "Интерфейс"
+
+# Translators: dashboard/_metrics_cards.html th
+msgid "IPv4"
+msgstr "IPv4"
+
+# Translators: dashboard/_metrics_cards.html th
+msgid "Speed"
+msgstr "Скорость"
+
+# Translators: dashboard/_metrics_cards.html th
+msgid "RX"
+msgstr "RX"
+
+# Translators: dashboard/_metrics_cards.html th
+msgid "TX"
+msgstr "TX"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "Docker (%(count)s)"
+msgstr "Docker (%(count)s)"
+
+# Translators: dashboard/_metrics_cards.html th
+msgid "Image"
+msgstr "Образ"
+
+# Translators: dashboard/_metrics_cards.html th
+msgid "Container ID"
+msgstr "ID контейнера"
+
+# Translators: dashboard/_metrics_cards.html th
+msgid "Created"
+msgstr "Создан"
+
+# Translators: dashboard/_metrics_cards.html empty
+msgid "No containers"
+msgstr "Нет контейнеров"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "Container Details (%(count)s running)"
+msgstr "Сведения о контейнерах (%(count)s запущено)"
+
+# Translators: dashboard/_metrics_cards.html; vast_ai/report.html row label
+msgid "Running"
+msgstr "Запущено"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "Manifest"
+msgstr "Манифест"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Image:"
+msgstr "Образ:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Digest:"
+msgstr "Digest:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Platform:"
+msgstr "Платформа:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "State:"
+msgstr "Состояние:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Started"
+msgstr "Запущен"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "OOM Exit"
+msgstr "Выход по OOM"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Mounts:"
+msgstr "Монтирования:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Networks:"
+msgstr "Сети:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Labels:"
+msgstr "Метки:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Annotations:"
+msgstr "Аннотации:"
+
+# Translators: dashboard/_metrics_cards.html empty
+msgid "No manifest data"
+msgstr "Нет данных манифеста"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "Extended Details"
+msgstr "Расширенные сведения"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Port Bindings:"
+msgstr "Привязки портов:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Resources:"
+msgstr "Ресурсы:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Restart:"
+msgstr "Рестарт:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Reservations:"
+msgstr "Резервации:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Restarts:"
+msgstr "Рестарты:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Exposed:"
+msgstr "Открытые:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Workdir:"
+msgstr "Рабочий каталог:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Entrypoint:"
+msgstr "Точка входа:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Cmd:"
+msgstr "Cmd:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "User:"
+msgstr "Пользователь:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Healthcheck:"
+msgstr "Healthcheck:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Security:"
+msgstr "Безопасность:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "DNS:"
+msgstr "DNS:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Env:"
+msgstr "Переменные:"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "Logs (last 100 lines)"
+msgstr "Логи (последние 100 строк)"
+
+# Translators: dashboard/_metrics_cards.html empty
+msgid "No logs (non-json-file driver or unreadable)"
+msgstr "Нет логов (драйвер не json-file или нечитаемо)"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "Container Details"
+msgstr "Сведения о контейнере"
+
+# Translators: dashboard/_metrics_cards.html empty
+msgid "No running containers"
+msgstr "Нет запущенных контейнеров"
+
+# Translators: dashboard/_metrics_cards.html card
+msgid "Latest Errors"
+msgstr "Последние ошибки"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Last 5 shown"
+msgstr "Показаны последние 5"
+
+# Translators: dashboard/_metrics_cards.html empty
+msgid "✓ No errors"
+msgstr "✓ Нет ошибок"
+
+# Translators: dashboard/_metrics_cards.html stale suffix
+msgid "(stale)"
+msgstr "(устарело)"
+
+# Translators: dashboard/_report_table.html link
+msgid "Show full UUID comparison"
+msgstr "Показать полное сравнение UUID"
+
+# Translators: dashboard/_report_table.html th
+msgid "Metric"
+msgstr "Метрика"
+
+# Translators: dashboard/_report_table.html th
+msgid "Value"
+msgstr "Значение"
+
+# Translators: dashboard/_report_table.html th+tooltip
+msgid "Average"
+msgstr "Среднее"
+
+# Translators: dashboard/_report_table.html th+tooltip; vast_ai/report.html row label
+msgid "Max"
+msgstr "Макс."
+
+# Translators: dashboard/_report_table.html row label
+msgid "Temperature"
+msgstr "Температура"
+
+# Translators: dashboard/_report_table.html row label; dashboard/views.py robust label (display-only)
+msgid "Core Utilization"
+msgstr "Загрузка ядра"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Underutilization Duration"
+msgstr "Длительность недозагрузки"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Thermal Degradation Slope"
+msgstr "Наклон термической деградации"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Mem Controller Util"
+msgstr "Загр. контроллера памяти"
+
+# Translators: dashboard/_report_table.html row label; dashboard/views.py robust label (display-only)
+msgid "Power Draw"
+msgstr "Потребление мощности"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Cooling Efficiency"
+msgstr "Эффективность охлаждения"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Fan-Adjusted Cooling Response"
+msgstr "Реакция охлаждения с поправкой на вентилятор"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Temperature-to-Power Stability"
+msgstr "Стабильность температура-мощность"
+
+# Translators: dashboard/_report_table.html row label
+msgid "VRAM Used"
+msgstr "Использовано VRAM"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Fan Speed"
+msgstr "Скорость вентилятора"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Core Clock"
+msgstr "Частота ядер"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Memory Clock"
+msgstr "Частота памяти"
+
+# Translators: dashboard/_report_table.html section
+msgid "Temperature Threshold Exceedance (%(threshold)s°C)"
+msgstr "Превышение порога температуры (%(threshold)s°C)"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Exceedance Events"
+msgstr "Случаи превышения"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Total Exceedance Duration"
+msgstr "Суммарная длительность превышения"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Longest Exceedance"
+msgstr "Самое долгое превышение"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Observed Time Above Threshold"
+msgstr "Наблюдаемое время выше порога"
+
+# Translators: dashboard/_report_table.html section
+msgid "GPU Telemetry Coverage"
+msgstr "Покрытие телеметрии GPU"
+
+# Translators: dashboard/_report_table.html th
+msgid "Coverage Metric"
+msgstr "Метрика покрытия"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Recorded Samples"
+msgstr "Записанные сэмплы"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Time Coverage"
+msgstr "Временное покрытие"
+
+# Translators: dashboard/_report_table.html section
+msgid "GPU Data Completeness"
+msgstr "Полнота данных GPU"
+
+# Translators: dashboard/_report_table.html th
+msgid "Data Completeness %"
+msgstr "Полнота данных %"
+
+# Translators: dashboard/_report_table.html row label; dashboard/views.py robust label (display-only)
+msgid "Memory Controller Utilization"
+msgstr "Загрузка контроллера памяти"
+
+# Translators: dashboard/_report_table.html section
+msgid "GPU Percentiles"
+msgstr "Перцентили GPU"
+
+# Translators: dashboard/_report_table.html section
+msgid "GPU Robust Distribution"
+msgstr "Устойчивое распределение GPU"
+
+# Translators: dashboard/_report_table.html section
+msgid "Robust Distribution & Outlier Detection"
+msgstr "Устойчивое распределение и обнаружение выбросов"
+
+# Translators: dashboard/_report_table.html th
+msgid "MAD"
+msgstr "MAD"
+
+# Translators: dashboard/_report_table.html th
+msgid "IQR"
+msgstr "IQR"
+
+# Translators: dashboard/_report_table.html th
+msgid "Outliers"
+msgstr "Выбросы"
+
+# Translators: dashboard/_report_table.html th
+msgid "Rate"
+msgstr "Доля"
+
+# Translators: dashboard/_report_table.html th
+msgid "Samples"
+msgstr "Сэмплы"
+
+# Translators: dashboard/_report_table.html note
+msgid "Outliers are statistical candidates, not confirmed hardware faults. Startup/shutdown and workload transitions can be legitimate causes."
+msgstr "Выбросы — статистические кандидаты, а не подтверждённые неисправности оборудования. Запуск/остановка и смены нагрузки могут быть их законной причиной."
+
+# Translators: dashboard/_report_table.html note
+msgid "Robust Distribution & Outlier Detection require raw GPUMetric samples; 7d/30d data contains compacted bucket averages."
+msgstr "Устойчивое распределение и обнаружение выбросов требуют необработанных сэмплов GPUMetric; данные за 7/30 дней содержат агрегированные средние по бакетам."
+
+# Translators: dashboard/_report_table.html section
+msgid "Conditional Temperature Statistics"
+msgstr "Условная статистика температуры"
+
+# Translators: dashboard/_report_table.html sub; chart title
+msgid "Temperature by normalized GPU power draw"
+msgstr "Температура по нормированному потреблению GPU"
+
+# Translators: dashboard/_report_table.html sub
+msgid "Power-limit usage"
+msgstr "Использование лимита мощности"
+
+# Translators: dashboard/_report_table.html th
+msgid "Avg temp"
+msgstr "Средняя темп."
+
+# Translators: dashboard/_report_table.html th
+msgid "P95 temp"
+msgstr "Темп. P95"
+
+# Translators: dashboard/_report_table.html empty
+msgid "No samples with a valid power limit and power draw."
+msgstr "Нет сэмплов с корректным лимитом мощности и потреблением."
+
+# Translators: dashboard/_report_table.html sub; chart title (dup of report)
+msgid "Temperature by GPU utilization"
+msgstr "Температура по загрузке GPU"
+
+# Translators: dashboard/_report_table.html th
+msgid "Utilization"
+msgstr "Загрузка"
+
+# Translators: dashboard/_report_table.html section
+msgid "GPU Identity Changes (%(range)sh)"
+msgstr "Изменения идентичности GPU (%(range)s ч)"
+
+# Translators: dashboard/_report_table.html counter
+msgid "%(counter)s change"
+msgid_plural "%(counter)s changes"
+msgstr[0] "%(counter)s изменение"
+msgstr[1] "%(counter)s изменения"
+msgstr[2] "%(counter)s изменений"
+
+# Translators: dashboard/_report_table.html
+msgid "GPU Replacement"
+msgstr "Замена GPU"
+
+# Translators: dashboard/_report_table.html
+msgid "Model Change"
+msgstr "Смена модели"
+
+# Translators: dashboard/_report_table.html
+msgid "UUID Only"
+msgstr "Только UUID"
+
+# Translators: dashboard/_report_table.html
+msgid "BEFORE"
+msgstr "ДО"
+
+# Translators: dashboard/_report_table.html
+msgid "AFTER"
+msgstr "ПОСЛЕ"
+
+# Translators: dashboard/_report_table.html
+msgid "OLD UUID"
+msgstr "СТАРЫЙ UUID"
+
+# Translators: dashboard/_report_table.html
+msgid "NEW UUID"
+msgstr "НОВЫЙ UUID"
+
+# Translators: dashboard/_report_table.html
+msgid "Detected at %(time)s ago"
+msgstr "Обнаружено %(time)s назад"
+
+# Translators: dashboard/_report_table.html section
+msgid "CPU and System Percentiles"
+msgstr "Перцентили CPU и системы"
+
+# Translators: dashboard/_report_table.html row label; chart title
+msgid "CPU Utilization"
+msgstr "Загрузка CPU"
+
+# Translators: dashboard/_report_table.html row label; chart title
+msgid "CPU Temperature"
+msgstr "Температура CPU"
+
+# Translators: dashboard/_report_table.html row label; chart title
+msgid "CPU Power"
+msgstr "Мощность CPU"
+
+# Translators: dashboard/_report_table.html row label; chart title
+msgid "CPU Frequency"
+msgstr "Частота CPU"
+
+# Translators: dashboard/_report_table.html row label; chart title (dup)
+msgid "Total System Power"
+msgstr "Общая мощность системы"
+
+# Translators: dashboard/_report_table.html section
+msgid "System Telemetry Coverage"
+msgstr "Покрытие телеметрии системы"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Recorded Snapshots"
+msgstr "Записанные снапшоты"
+
+# Translators: dashboard/_report_table.html section
+msgid "System Data Completeness"
+msgstr "Полнота данных системы"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Active Job State"
+msgstr "Состояние активной задачи"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Error Count"
+msgstr "Количество ошибок"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Used"
+msgstr "Занято"
+
+# Translators: dashboard/_report_table.html row label; chart title
+msgid "Swap Used"
+msgstr "Занятый swap"
+
+# Translators: dashboard/_report_table.html section
+msgid "Disk"
+msgstr "Диск"
+
+# Translators: dashboard/_report_table.html th
+msgid "Total / Peak"
+msgstr "Всего / Пик"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Max Usage"
+msgstr "Макс. использование"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Read"
+msgstr "Чтение"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Write"
+msgstr "Запись"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Peak Read IOPS"
+msgstr "Пиковое чтение IOPS"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Peak Write IOPS"
+msgstr "Пиковая запись IOPS"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Peak Utilization"
+msgstr "Пиковая загрузка"
+
+# Translators: dashboard/_report_table.html section; vast_ai/report.html row label
+msgid "Network"
+msgstr "Сеть"
+
+# Translators: dashboard/_report_table.html th
+msgid "Total"
+msgstr "Всего"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Received"
+msgstr "Получено"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Transmitted"
+msgstr "Отправлено"
+
+# Translators: dashboard/_report_table.html section
+msgid "System"
+msgstr "Система"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Avg Power"
+msgstr "Средняя мощность"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Max Power"
+msgstr "Макс. мощность"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Total Energy"
+msgstr "Общая энергия"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Cost Estimate"
+msgstr "Оценка стоимости"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Cost per Active GPU-Hour"
+msgstr "Стоимость на активный GPU-час"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Idle Power Waste Cost"
+msgstr "Стоимость потерь в простое"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Total Errors"
+msgstr "Всего ошибок"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Job Saturation"
+msgstr "Насыщенность задачами"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Idle Power Waste Ratio"
+msgstr "Коэффициент потерь в простое"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Job State Transition Frequency"
+msgstr "Частота смен состояния задач"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Power-on Hours Before Restart"
+msgstr "Часы работы до перезапуска"
+
+# Translators: dashboard/_report_table.html section
+msgid "Database Storage for this Rig"
+msgstr "Хранилище БД для этого rig'а"
+
+# Translators: dashboard/_report_table.html th
+msgid "Table"
+msgstr "Таблица"
+
+# Translators: dashboard/_report_table.html th
+msgid "Rows"
+msgstr "Строки"
+
+# Translators: chart title
+msgid "GPU Temperature"
+msgstr "Температура GPU"
+
+# Translators: chart title
+msgid "GPU Utilization"
+msgstr "Загрузка GPU"
+
+# Translators: chart title
+msgid "GPU Memory Utilization"
+msgstr "Загрузка памяти GPU"
+
+# Translators: chart title
+msgid "VRAM Usage"
+msgstr "Использование VRAM"
+
+# Translators: chart title
+msgid "GPU Power Draw"
+msgstr "Потребление GPU"
+
+# Translators: chart title
+msgid "GPU Core Clock"
+msgstr "Частота ядер GPU"
+
+# Translators: chart title
+msgid "GPU Memory Clock"
+msgstr "Частота памяти GPU"
+
+# Translators: chart title
+msgid "GPU Fan Speed"
+msgstr "Скорость вентилятора GPU"
+
+# Translators: chart title
+msgid "GPU Mem Controller Util"
+msgstr "Загр. контроллера памяти GPU"
+
+# Translators: chart title
+msgid "CPU Load Average"
+msgstr "Средняя нагрузка CPU"
+
+# Translators: chart title
+msgid "Memory Used"
+msgstr "Занятая память"
+
+# Translators: chart title + dataset label
+msgid "Uptime (days)"
+msgstr "Время работы (дни)"
+
+# Translators: chart title + dataset label
+msgid "Active Job"
+msgstr "Активная задача"
+
+# Translators: chart title + dataset label
+msgid "Errors/min"
+msgstr "Ошибки/мин"
+
+# Translators: chart title
+msgid "Error Frequency"
+msgstr "Частота ошибок"
+
+# Translators: chart title + dataset label
+msgid "Disk Usage %"
+msgstr "Использование диска %"
+
+# Translators: chart title
+msgid "Disk Utilization"
+msgstr "Загрузка диска"
+
+# Translators: chart title
+msgid "Disk Read/Write"
+msgstr "Чтение/запись диска"
+
+# Translators: chart title
+msgid "Disk Read/Write IOPS"
+msgstr "IOPS чтения/записи диска"
+
+# Translators: chart title
+msgid "Network RX/TX"
+msgstr "Сеть RX/TX"
+
+# Translators: chart title
+msgid "Network RX/TX Errors"
+msgstr "Ошибки RX/TX сети"
+
+# Translators: chart title
+msgid "GPU VRAM Usage"
+msgstr "Использование VRAM GPU"
+
+# Translators: chart title
+msgid "GPU Cooling Efficiency"
+msgstr "Эффективность охлаждения GPU"
+
+# Translators: chart title
+msgid "GPU Fan-Adjusted Cooling"
+msgstr "Охлаждение GPU с поправкой на вентилятор"
+
+# Translators: chart title
+msgid "CPU/GPU Power Ratio"
+msgstr "Соотношение мощности CPU/GPU"
+
+# Translators: chart title
+msgid "CPU Temperature Per Core"
+msgstr "Температура CPU по ядрам"
+
+# Translators: chart title
+msgid "CPU Utilization Per Core"
+msgstr "Загрузка CPU по ядрам"
+
+# Translators: chart title
+msgid "CPU Frequency Per Core"
+msgstr "Частота CPU по ядрам"
+
+# Translators: chart title
+msgid "VRAM Bandwidth Saturation"
+msgstr "Насыщение пропускной способности VRAM"
+
+# Translators: chart dataset label
+msgid "Load %(minutes)sm"
+msgstr "Нагрузка %(minutes)sм"
+
+# Translators: _report_table.html tooltip (avg col)
+msgid "Arithmetic mean of the available measurements in the selected period, except where the metric tooltip states otherwise."
+msgstr "Среднее арифметическое доступных измерений за выбранный период, если иное не указано в подсказке метрики."
+
+# Translators: _report_table.html tooltip (max col)
+msgid "Highest available measurement in the selected period, except where the metric tooltip states otherwise."
+msgstr "Наивысшее доступное измерение за выбранный период, если иное не указано в подсказке метрики."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum GPU temperature recorded during the selected reporting period."
+msgstr "Средняя и максимальная температура GPU, зафиксированные за выбранный отчётный период."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum GPU core utilization during the selected period, expressed as a percentage."
+msgstr "Средняя и максимальная загрузка ядра GPU за выбранный период, в процентах."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum GPU memory-controller utilization during the selected period, expressed as a percentage."
+msgstr "Средняя и максимальная загрузка контроллера памяти GPU за выбранный период, в процентах."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum electrical power drawn by this GPU during the selected period."
+msgstr "Среднее и максимальное потребление электроэнергии этим GPU за выбранный период."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum of the cooling-efficiency index, calculated as GPU temperature change divided by GPU power-draw change (°C/W). It describes temperature response per watt of power change, not cooling efficiency in the thermodynamic sense."
+msgstr "Среднее и максимальное значение индекса эффективности охлаждения, рассчитываемого как изменение температуры GPU, делённое на изменение потребления GPU (°C/Вт). Он описывает отклик температуры на ватт изменения мощности, а не эффективность охлаждения в термодинамическом смысле."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum of (temperature change / power-draw change) adjusted by the change in fan speed: (ΔTemp / ΔPower) / (1 + ΔFan% / 100), in °C/W."
+msgstr "Среднее и максимальное значение (изменение температуры / изменение потребления), скорректированное на изменение скорости вентилятора: (ΔTemp / ΔPower) / (1 + ΔFan% / 100), в °C/Вт."
+
+# Translators: _report_table.html tooltip
+msgid "Standard deviation across samples of GPU temperature divided by GPU power draw (°C/W). Lower values mean this ratio varied less during the selected period; this is not an average or maximum despite the table column headings."
+msgstr "Стандартное отклонение по сэмплам отношения температуры GPU к потреблению GPU (°C/Вт). Меньшие значения означают, что это отношение меньше колебалось за выбранный период; это не среднее и не максимум, вопреки заголовкам колонок."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum amount of GPU video memory (VRAM) in use during the selected period."
+msgstr "Средний и максимальный объём видеопамяти GPU (VRAM), использованной за выбранный период."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum reported GPU fan speed as a percentage."
+msgstr "Средняя и максимальная заявленная скорость вентилятора GPU в процентах."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum GPU core clock frequency reported during the selected period."
+msgstr "Средняя и максимальная заявленная частота ядер GPU за выбранный период."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum GPU memory clock frequency reported during the selected period."
+msgstr "Средняя и максимальная заявленная частота памяти GPU за выбранный период."
+
+# Translators: _report_table.html tooltip
+msgid "Total observed duration when GPU utilization was below 5% while a job was active. Only intervals bounded by observed samples are counted; unmatched job-state timestamps are treated as unknown."
+msgstr "Суммарное наблюдаемое время, когда загрузка GPU была ниже 5 % при активной задаче. Учитываются только интервалы между наблюдаемыми сэмплами; несопоставленные метки времени состояния задачи считаются неизвестными."
+
+# Translators: _report_table.html tooltip
+msgid "Linear-regression slope of GPU temperature over time, using samples whose GPU utilization is within ±10% of that GPU's median utilization for this period. Positive values mean temperature rose over time at approximately comparable utilization; negative values mean it fell. This is a diagnostic indicator, not proof of cooling degradation. At least two matched samples at distinct timestamps are required."
+msgstr "Наклон линейной регрессии температуры GPU по времени, рассчитанный по сэмплам, загрузка GPU в которых находится в пределах ±10 % от медианной загрузки этого GPU за период. Положительные значения означают рост температуры во времени при примерно сопоставимой загрузке; отрицательные — падение. Это диагностический индикатор, а не доказательство деградации охлаждения. Требуются минимум два сопоставленных сэмпла в разные моменты времени."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum CPU utilization during the selected period, expressed as a percentage."
+msgstr "Средняя и максимальная загрузка CPU за выбранный период, в процентах."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum CPU temperature recorded during the selected reporting period."
+msgstr "Средняя и максимальная температура CPU, зафиксированные за выбранный отчётный период."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum CPU power consumption reported during the selected period."
+msgstr "Среднее и максимальное заявленное потребление мощности CPU за выбранный период."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum reported current CPU frequency during the selected period."
+msgstr "Средняя и максимальная заявленная текущая частота CPU за выбранный период."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum amount of physical system memory in use during the selected period."
+msgstr "Средний и максимальный объём физической памяти системы, использованной за выбранный период."
+
+# Translators: _report_table.html tooltip
+msgid "Average and maximum amount of swap space in use during the selected period."
+msgstr "Средний и максимальный объём используемого swap за выбранный период."
+
+# Translators: _report_table.html tooltip
+msgid "Totals are accumulated over the selected period; peak values are the highest observed values."
+msgstr "Суммы накапливаются за выбранный период; пиковые значения — это наивысшие наблюдаемые значения."
+
+# Translators: _report_table.html tooltip
+msgid "Highest reported percentage of space used on this disk/device during the selected period."
+msgstr "Наивысший заявленный процент занятого места на этом диске/устройстве за выбранный период."
+
+# Translators: _report_table.html tooltip
+msgid "Total bytes read from this disk/device during the selected period, summed from recorded read-byte deltas."
+msgstr "Суммарное количество байт, прочитанных с этого диска/устройства за выбранный период, из записанных дельт чтения."
+
+# Translators: _report_table.html tooltip
+msgid "Total bytes written to this disk/device during the selected period, summed from recorded write-byte deltas."
+msgstr "Суммарное количество байт, записанных на этот диск/устройство за выбранный период, из записанных дельт записи."
+
+# Translators: _report_table.html tooltip
+msgid "Highest recorded read I/O operations per second value for this disk/device during the selected period."
+msgstr "Наивысшее зафиксированное значение чтения IOPS для этого диска/устройства за выбранный период."
+
+# Translators: _report_table.html tooltip
+msgid "Highest recorded write I/O operations per second value for this disk/device during the selected period."
+msgstr "Наивысшее зафиксированное значение записи IOPS для этого диска/устройства за выбранный период."
+
+# Translators: _report_table.html tooltip
+msgid "Highest recorded disk/device utilization percentage during the selected period."
+msgstr "Наивысший зафиксированный процент загрузки этого диска/устройства за выбранный период."
+
+# Translators: _report_table.html tooltip
+msgid "Accumulated total over the selected period."
+msgstr "Сумма, накопленная за выбранный период."
+
+# Translators: _report_table.html tooltip
+msgid "Total bytes received by this network interface during the selected period."
+msgstr "Суммарное количество байт, полученных этим сетевым интерфейсом за выбранный период."
+
+# Translators: _report_table.html tooltip
+msgid "Total bytes transmitted by this network interface during the selected period."
+msgstr "Суммарное количество байт, отправленных этим сетевым интерфейсом за выбранный период."
+
+# Translators: _report_table.html tooltip
+msgid "Total receive and transmit errors reported for this network interface during the selected period."
+msgstr "Суммарное количество ошибок приёма и передачи, заявленных для этого сетевого интерфейса за выбранный период."
+
+# Translators: _report_table.html tooltip
+msgid "Average total system power reported by snapshots in the selected period."
+msgstr "Средняя общая мощность системы по снапшотам за выбранный период."
+
+# Translators: _report_table.html tooltip
+msgid "Highest total system power reported by a snapshot in the selected period."
+msgstr "Наивысшая общая мощность системы, заявленная снапшотом за выбранный период."
+
+# Translators: _report_table.html tooltip
+msgid "Estimated energy consumed during the selected period, calculated from average system power multiplied by the selected period duration."
+msgstr "Расчётное энергопотребление за выбранный период, вычисленное как средняя мощность системы, умноженная на длительность периода."
+
+# Translators: _report_table.html tooltip
+msgid "Estimated electricity cost for the calculated total energy, using the electricity rate configured for your account."
+msgstr "Расчётная стоимость электроэнергии для вычисленной общей энергии по тарифу, настроенному в вашем аккаунте."
+
+# Translators: _report_table.html tooltip
+msgid "Estimated electricity cost per GPU-hour with GPU utilization at least 5% while a system job is active. Active GPU-hours are estimated from per-GPU samples and intervals, capped at one hour across gaps; this is a utilization-based proxy, not a per-GPU job assignment."
+msgstr "Расчётная стоимость электроэнергии на GPU-час при загрузке GPU не ниже 5 % при активной системной задаче. Активные GPU-часы оцениваются по сэмплам и интервалам каждого GPU с ограничением в один час на пропуски; это приближение на основе загрузки, а не привязка задач к GPU."
+
+# Translators: _report_table.html tooltip
+msgid "Estimated electricity cost during periods where no system job is active. Uses average system power from idle samples and the estimated idle share of the selected period; assumes roughly regular snapshot intervals."
+msgstr "Расчётная стоимость электроэнергии в периоды без активной системной задачи. Использует среднюю мощность системы по сэмплам простоя и оценённую долю простоя за выбранный период; предполагает примерно регулярные интервалы снапшотов."
+
+# Translators: _report_table.html tooltip
+msgid "Sum of the system error counts reported by snapshots during the selected period."
+msgstr "Сумма количества системных ошибок, заявленных снапшотами за выбранный период."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of snapshots in the selected period that reported an active job. Snapshots with an unknown job state are excluded."
+msgstr "Доля снапшотов за выбранный период, в которых заявлена активная задача. Снапшоты с неизвестным состоянием задачи исключены."
+
+# Translators: _report_table.html tooltip
+msgid "Average system power with no active job divided by average system power with an active job. This is a relative power ratio, not a percentage of total energy consumed. Unknown job-state samples are excluded."
+msgstr "Средняя мощность системы без активной задачи, делённая на среднюю мощность с активной задачей. Это относительное соотношение мощностей, а не процент общего энергопотребления. Сэмплы с неизвестным состоянием задачи исключены."
+
+# Translators: _report_table.html tooltip
+msgid "Number of transitions between active and idle job states during the selected period. Higher values indicate a more frequently starting and stopping workload. Unknown job-state samples break the sequence."
+msgstr "Количество переходов между активным и неактивным состояниями задачи за выбранный период. Большие значения означают чаще запускающуюся и останавливающуюся нагрузку. Сэмплы с неизвестным состоянием задачи разрывают последовательность."
+
+# Translators: _report_table.html tooltip
+msgid "Average observed uptime immediately before detected reboots during the selected period. Only completed uptime periods are included; if no reboot is detected, the value is unavailable."
+msgstr "Среднее наблюдаемое время работы непосредственно перед обнаруженными перезагрузками за выбранный период. Учитываются только завершённые периоды работы; если перезагрузка не обнаружена, значение недоступно."
+
+# Translators: _report_table.html tooltip
+msgid "PostgreSQL database storage occupied by this rig's metric data. Calculated using SUM(pg_column_size) per table for this rig's rows (includes TOAST, compression, NULL bitmap). This reflects total database footprint including all retention tiers (raw 1-min, 15-min buckets, 1-hour buckets). Not affected by the selected report range."
+msgstr "Хранилище PostgreSQL, занятое метриками этого rig'а. Рассчитывается через SUM(pg_column_size) по таблицам для строк этого rig'а (включая TOAST, сжатие, NULL-битмап). Отражает общий объём в БД со всеми уровнями хранения (сырые 1-мин, бакеты 15-мин, бакеты 1-час). Не зависит от выбранного диапазона отчёта."
+
+# Translators: _report_table.html tooltip
+msgid "Temperature is grouped into 10% bands of the GPUMetric-reported power limit, with utilization bands shown as a secondary comparison. Each band requires at least five valid temperature samples before average and P95 are displayed. These are associations, not causal estimates."
+msgstr "Температура группируется в полосы по 10 % лимита мощности, заявленного в GPUMetric, а полосы загрузки показаны как вторичное сравнение. Каждая полоса требует минимум пяти корректных сэмплов температуры, прежде чем будут показаны среднее и P95. Это ассоциации, а не причинные оценки."
+
+# Translators: _report_table.html tooltip
+msgid "Power draw is normalized to the power limit recorded on the same GPUMetric time-series row, using 10% bands so bands represent comparable fractions of different GPUs’ power limits. The wattage range shown is based on the average power limit of samples in that band. Samples without a valid power limit are excluded from the power-band table. Bands with fewer than %(count)s samples show counts only."
+msgstr "Потребление нормируется к лимиту мощности, записанному в той же строке временного ряда GPUMetric, полосами по 10 %, чтобы полосы представляли сопоставимые доли лимитов разных GPU. Показанный диапазон ватт основан на среднем лимите мощности сэмплов в этой полосе. Сэмплы без корректного лимита мощности исключены из таблицы полос. Полосы с числом сэмплов менее %(count)s показывают только количества."
+
+# Translators: _report_table.html
+msgid "Power-limit coverage: %(used)s samples used; %(excluded)s samples excluded because power-limit telemetry was missing or invalid."
+msgstr "Покрытие лимита мощности: использовано сэмплов — %(used)s; исключено — %(excluded)s из-за отсутствия или некорректности телеметрии лимита мощности."
+
+# Translators: _report_table.html tooltip
+msgid "Thermal threshold statistics for GPU %(index)s. An exceedance means a recorded GPU temperature strictly greater than 85°C. Durations are estimated between adjacent valid temperature samples no more than one hour apart; missing values and longer gaps break events and are excluded from the observed-time denominator."
+msgstr "Статистика термических порогов для GPU %(index)s. Превышение означает зафиксированную температуру GPU строго выше 85 °C. Длительности оцениваются между соседними корректными сэмплами температуры с интервалом не более часа; пропущенные значения и большие разрывы прерывают события и исключаются из знаменателя наблюдаемого времени."
+
+# Translators: gpu_filters.py short time unit (pgettext)
+msgid "d"
+msgstr "д"
+
+# Translators: gpu_filters.py short time unit (pgettext)
+msgid "h"
+msgstr "ч"
+
+# Translators: gpu_filters.py short time unit (pgettext)
+msgid "m"
+msgstr "м"
+
+# Translators: gpu_filters.py short time unit (pgettext)
+msgid "s"
+msgstr "с"
+
+# Translators: dashboard/views.py band label
+msgid "Low"
+msgstr "Низкая"
+
+# Translators: dashboard/views.py band label
+msgid "Medium"
+msgstr "Средняя"
+
+# Translators: dashboard/views.py band label
+msgid "High"
+msgstr "Высокая"
+
+# Translators: vast_ai/report.html h1+title
+msgid "Vast.ai Dashboard"
+msgstr "Дашборд Vast.ai"
+
+# Translators: vast_ai/report.html
+msgid "Manage Vast.ai Connection"
+msgstr "Управление подключением Vast.ai"
+
+# Translators: vast_ai/report.html
+msgid "Contact your administrator to configure VAST_AI_ENCRYPTION_KEY."
+msgstr "Обратитесь к администратору для настройки VAST_AI_ENCRYPTION_KEY."
+
+# Translators: vast_ai/report.html button
+msgid "Try Again"
+msgstr "Попробовать снова"
+
+# Translators: vast_ai/report.html
+msgid "Vast.ai Account • Balance: $%(balance)s"
+msgstr "Аккаунт Vast.ai • баланс: $%(balance)s"
+
+# Translators: vast_ai/report.html
+msgid "Period:"
+msgstr "Период:"
+
+# Translators: vast_ai/report.html option
+msgid "Last %(days)s days"
+msgid_plural "Last %(days)s days"
+msgstr[0] "Последние %(days)s дн."
+msgstr[1] "Последние %(days)s дн."
+msgstr[2] "Последние %(days)s дн."
+
+# Translators: vast_ai/report.html button
+msgid "Refresh"
+msgstr "Обновить"
+
+# Translators: vast_ai/report.html aria
+msgid "Dashboard navigation"
+msgstr "Навигация по дашборду"
+
+# Translators: vast_ai/report.html aria
+msgid "Dashboard tabs"
+msgstr "Вкладки дашборда"
+
+# Translators: vast_ai/report.html tab
+msgid "Overview"
+msgstr "Обзор"
+
+# Translators: vast_ai/report.html tab
+msgid "Machines"
+msgstr "Машины"
+
+# Translators: vast_ai/report.html tab
+msgid "Earnings"
+msgstr "Доходы"
+
+# Translators: vast_ai/report.html tab
+msgid "Invoices"
+msgstr "Счета"
+
+# Translators: vast_ai/report.html tab
+msgid "Account"
+msgstr "Аккаунт"
+
+# Translators: vast_ai/report.html stat
+msgid "Total Machines"
+msgstr "Всего машин"
+
+# Translators: vast_ai/report.html stat
+msgid "GPU Earnings"
+msgstr "Доходы с GPU"
+
+# Translators: vast_ai/report.html stat
+msgid "Storage Earnings"
+msgstr "Доходы с хранилища"
+
+# Translators: vast_ai/report.html stat
+msgid "Bandwidth Earnings"
+msgstr "Доходы с трафика"
+
+# Translators: vast_ai/report.html stat
+msgid "Total Earnings"
+msgstr "Всего доходов"
+
+# Translators: vast_ai/report.html section
+msgid "Current Account"
+msgstr "Текущий аккаунт"
+
+# Translators: vast_ai/report.html row label
+msgid "Balance"
+msgstr "Баланс"
+
+# Translators: vast_ai/report.html row label
+msgid "Service Fee"
+msgstr "Сервисный сбор"
+
+# Translators: vast_ai/report.html row label
+msgid "Total (after fees)"
+msgstr "Итого (после сборов)"
+
+# Translators: vast_ai/report.html row label
+msgid "Credit"
+msgstr "Кредит"
+
+# Translators: vast_ai/report.html section
+msgid "Latest 3 Transactions"
+msgstr "Последние 3 транзакции"
+
+# Translators: vast_ai/report.html fallback type
+msgid "Transaction"
+msgstr "Транзакция"
+
+# Translators: vast_ai/report.html
+msgid "Invoice Date: %(date)s"
+msgstr "Дата счёта: %(date)s"
+
+# Translators: vast_ai/report.html
+msgid "Date unknown"
+msgstr "Дата неизвестна"
+
+# Translators: vast_ai/report.html
+msgid "Paid Date: %(date)s"
+msgstr "Дата оплаты: %(date)s"
+
+# Translators: vast_ai/report.html
+msgid "Status: Pending"
+msgstr "Статус: ожидает"
+
+# Translators: vast_ai/report.html empty
+msgid "No recent transactions"
+msgstr "Нет недавних транзакций"
+
+# Translators: vast_ai/report.html placeholder
+msgid "Search machines..."
+msgstr "Поиск машин..."
+
+# Translators: vast_ai/report.html filter
+msgid "All Listing Status"
+msgstr "Все статусы размещения"
+
+# Translators: vast_ai/report.html filter
+msgid "Listed"
+msgstr "Выставлена"
+
+# Translators: vast_ai/report.html filter
+msgid "Unlisted"
+msgstr "Не выставлена"
+
+# Translators: vast_ai/report.html filter
+msgid "All Verification"
+msgstr "Вся верификация"
+
+# Translators: vast_ai/report.html filter
+msgid "Verified"
+msgstr "Верифицирована"
+
+# Translators: vast_ai/report.html filter
+msgid "Unverified"
+msgstr "Не верифицирована"
+
+# Translators: vast_ai/report.html sort
+msgid "Sort: Machine ID"
+msgstr "Сортировка: ID машины"
+
+# Translators: vast_ai/report.html sort
+msgid "Sort: GPU Name"
+msgstr "Сортировка: название GPU"
+
+# Translators: vast_ai/report.html sort
+msgid "Sort: Machine API Earn/Day"
+msgstr "Сортировка: доход API машины/день"
+
+# Translators: vast_ai/report.html sort
+msgid "Sort: Historical Daily Avg"
+msgstr "Сортировка: историч. средний дневной"
+
+# Translators: vast_ai/report.html sort
+msgid "Sort: Reliability"
+msgstr "Сортировка: надёжность"
+
+# Translators: vast_ai/report.html sort
+msgid "Sort: Temperature"
+msgstr "Сортировка: температура"
+
+# Translators: vast_ai/report.html button
+msgid "Clear"
+msgstr "Очистить"
+
+# Translators: vast_ai/report.html
+msgid "Showing %(shown)s of %(total)s machines"
+msgid_plural "Showing %(shown)s of %(total)s machines"
+msgstr[0] "Показано машин: %(shown)s из %(total)s"
+msgstr[1] "Показано машин: %(shown)s из %(total)s"
+msgstr[2] "Показано машин: %(shown)s из %(total)s"
+
+# Translators: vast_ai/report.html fallback
+msgid "Unknown GPU"
+msgstr "Неизвестный GPU"
+
+# Translators: vast_ai/report.html row label
+msgid "Temp"
+msgstr "Темп."
+
+# Translators: vast_ai/report.html row label
+msgid "Reliability"
+msgstr "Надёжность"
+
+# Translators: vast_ai/report.html row label
+msgid "Occupancy"
+msgstr "Занятость"
+
+# Translators: vast_ai/report.html
+msgid "Machine API: $%(hour)s/hr · $%(day)s/day"
+msgstr "API машины: $%(hour)s/ч · $%(day)s/день"
+
+# Translators: vast_ai/report.html
+msgid "Historical Avg (partial data):"
+msgstr "Историч. среднее (частичные данные):"
+
+# Translators: vast_ai/report.html
+msgid "Historical Avg (%(days)sd):"
+msgstr "Историч. среднее (%(days)s д):"
+
+# Translators: vast_ai/report.html button
+msgid "Show details"
+msgstr "Показать подробности"
+
+# Translators: vast_ai/report.html section
+msgid "GPU Hardware"
+msgstr "Оборудование GPU"
+
+# Translators: vast_ai/report.html row label
+msgid "Count"
+msgstr "Количество"
+
+# Translators: vast_ai/report.html row label
+msgid "Model"
+msgstr "Модель"
+
+# Translators: vast_ai/report.html row label
+msgid "RAM"
+msgstr "RAM"
+
+# Translators: vast_ai/report.html row label
+msgid "TFLOPS"
+msgstr "TFLOPS"
+
+# Translators: vast_ai/report.html row label
+msgid "Lanes"
+msgstr "Линии"
+
+# Translators: vast_ai/report.html row label
+msgid "Mem BW"
+msgstr "Пропуск. памяти"
+
+# Translators: vast_ai/report.html row label
+msgid "NVLink"
+msgstr "NVLink"
+
+# Translators: vast_ai/report.html row label
+msgid "PCIe Gen"
+msgstr "Поколение PCIe"
+
+# Translators: vast_ai/report.html row label
+msgid "PCIe BW"
+msgstr "Пропуск. PCIe"
+
+# Translators: vast_ai/report.html section
+msgid "Host System"
+msgstr "Система хоста"
+
+# Translators: vast_ai/report.html row label
+msgid "Cores/Threads"
+msgstr "Ядра/потоки"
+
+# Translators: vast_ai/report.html row label
+msgid "Arch"
+msgstr "Архитектура"
+
+# Translators: vast_ai/report.html row label
+msgid "Up"
+msgstr "Отдача"
+
+# Translators: vast_ai/report.html row label
+msgid "Down"
+msgstr "Приём"
+
+# Translators: vast_ai/report.html row label
+msgid "Direct Ports"
+msgstr "Прямые порты"
+
+# Translators: vast_ai/report.html row label
+msgid "Public IP"
+msgstr "Публичный IP"
+
+# Translators: vast_ai/report.html section; vast_ai/report.html th
+msgid "Storage"
+msgstr "Хранилище"
+
+# Translators: vast_ai/report.html row label
+msgid "Space"
+msgstr "Место"
+
+# Translators: vast_ai/report.html row label
+msgid "Available"
+msgstr "Доступно"
+
+# Translators: vast_ai/report.html row label
+msgid "Usage"
+msgstr "Использование"
+
+# Translators: vast_ai/report.html row label
+msgid "BW"
+msgstr "Пропуск."
+
+# Translators: vast_ai/report.html section
+msgid "Identity & Location"
+msgstr "Идентичность и расположение"
+
+# Translators: vast_ai/report.html row label
+msgid "Machine ID"
+msgstr "ID машины"
+
+# Translators: vast_ai/report.html row label
+msgid "Hostname"
+msgstr "Имя хоста"
+
+# Translators: vast_ai/report.html row label
+msgid "Location"
+msgstr "Расположение"
+
+# Translators: vast_ai/report.html row label
+msgid "Type"
+msgstr "Тип"
+
+# Translators: vast_ai/report.html section
+msgid "Rental Dates"
+msgstr "Даты аренды"
+
+# Translators: vast_ai/report.html row label
+msgid "Listed End"
+msgstr "Конец размещения"
+
+# Translators: vast_ai/report.html row label
+msgid "Rented End"
+msgstr "Конец аренды"
+
+# Translators: vast_ai/report.html section
+msgid "Rentals"
+msgstr "Аренды"
+
+# Translators: vast_ai/report.html row label
+msgid "Stored"
+msgstr "Хранится"
+
+# Translators: vast_ai/report.html section
+msgid "Listed Pricing"
+msgstr "Цены размещения"
+
+# Translators: vast_ai/report.html row label
+msgid "Min Bid/hr"
+msgstr "Мин. ставка/ч"
+
+# Translators: vast_ai/report.html row label
+msgid "GPU/hr"
+msgstr "GPU/ч"
+
+# Translators: vast_ai/report.html row label
+msgid "Storage/GB/hr"
+msgstr "Хранилище/ГБ/ч"
+
+# Translators: vast_ai/report.html row label
+msgid "Net Up/GB/hr"
+msgstr "Отдача/ГБ/ч"
+
+# Translators: vast_ai/report.html row label
+msgid "Net Down/GB/hr"
+msgstr "Приём/ГБ/ч"
+
+# Translators: vast_ai/report.html row label
+msgid "Volume/GB/hr"
+msgstr "Том/ГБ/ч"
+
+# Translators: vast_ai/report.html details
+msgid "Additional API fields"
+msgstr "Дополнительные поля API"
+
+# Translators: vast_ai/report.html empty
+msgid "No machines found. Connect your Vast.ai account to see machines."
+msgstr "Машины не найдены. Подключите аккаунт Vast.ai, чтобы увидеть машины."
+
+# Translators: vast_ai/report.html empty
+msgid "No machines match your filters."
+msgstr "Ни одна машина не подходит под фильтры."
+
+# Translators: vast_ai/report.html section
+msgid "Daily Earnings (%(days)s days)"
+msgid_plural "Daily Earnings (%(days)s days)"
+msgstr[0] "Ежедневные доходы (%(days)s дн.)"
+msgstr[1] "Ежедневные доходы (%(days)s дн.)"
+msgstr[2] "Ежедневные доходы (%(days)s дн.)"
+
+# Translators: vast_ai/report.html section
+msgid "Daily Earnings Breakdown"
+msgstr "Разбивка ежедневных доходов"
+
+# Translators: vast_ai/report.html
+msgid "Daily revenue by GPU, storage and bandwidth."
+msgstr "Ежедневная выручка по GPU, хранилищу и трафику."
+
+# Translators: vast_ai/report.html img alt
+msgid "Stacked bar chart showing daily earnings by category"
+msgstr "Накопительная гистограмма ежедневных доходов по категориям"
+
+# Translators: vast_ai/report.html img alt
+msgid "Daily earnings breakdown chart."
+msgstr "График разбивки ежедневных доходов."
+
+# Translators: vast_ai/report.html empty (inline JS)
+msgid "No earnings data available for this period."
+msgstr "Нет данных о доходах за этот период."
+
+# Translators: vast_ai/report.html section
+msgid "Period Totals"
+msgstr "Итоги за период"
+
+# Translators: vast_ai/report.html row label
+msgid "Bandwidth Up Earnings"
+msgstr "Доходы с отдачи"
+
+# Translators: vast_ai/report.html row label
+msgid "Bandwidth Down Earnings"
+msgstr "Доходы с приёма"
+
+# Translators: vast_ai/report.html th
+msgid "Date"
+msgstr "Дата"
+
+# Translators: vast_ai/report.html th
+msgid "BW Up"
+msgstr "Отдача"
+
+# Translators: vast_ai/report.html th
+msgid "BW Down"
+msgstr "Приём"
+
+# Translators: vast_ai/report.html section
+msgid "Latest 3 Billing Transactions"
+msgstr "Последние 3 расчётные транзакции"
+
+# Translators: vast_ai/report.html details
+msgid "Raw data"
+msgstr "Необработанные данные"
+
+# Translators: vast_ai/report.html empty
+msgid "No billing transactions found"
+msgstr "Расчётные транзакции не найдены"
+
+# Translators: vast_ai/report.html section
+msgid "Vast.ai Account"
+msgstr "Аккаунт Vast.ai"
+
+# Translators: vast_ai/report.html row label
+msgid "Account ID"
+msgstr "ID аккаунта"
+
+# Translators: vast_ai/report.html row label
+msgid "Username"
+msgstr "Имя пользователя"
+
+# Translators: vast_ai/report.html row label
+msgid "Key ID"
+msgstr "ID ключа"
+
+# Translators: vast_ai/report.html row label
+msgid "Current Balance"
+msgstr "Текущий баланс"
+
+# Translators: vast_ai/report.html row label
+msgid "Last Validated"
+msgstr "Последняя проверка"
+
+# Translators: vast_ai/report.html section
+msgid "Connection Status"
+msgstr "Статус подключения"
+
+# Translators: vast_ai/report.html status
+msgid "Active — Credential stored and validated"
+msgstr "Активно — учётные данные сохранены и проверены"
+
+# Translators: vast_ai/report.html status
+msgid "Reconnect Required — Encryption key changed, re-enter token"
+msgstr "Требуется повторное подключение — ключ шифрования изменён, введите токен заново"
+
+# Translators: vast_ai/report.html status
+msgid "Encryption Unavailable — Server configuration issue"
+msgstr "Шифрование недоступно — проблема конфигурации сервера"
+
+# Translators: vast_ai/report.html status
+msgid "Invalid Credentials — Token rejected by Vast.ai"
+msgstr "Неверные учётные данные — токен отклонён Vast.ai"
+
+# Translators: vast_ai/report.html status fallback
+msgid "Unknown"
+msgstr "Неизвестно"
+
+# Translators: vast_ai/report.html section
+msgid "Manage Connection"
+msgstr "Управление подключением"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Power"
+msgstr "Мощность"
+
+# Translators: dashboard/_report_table.html row label
+msgid "Frequency"
+msgstr "Частота"
+
+# Translators: dashboard/add_rig.html copy button
+msgid "Copy"
+msgstr "Копировать"
+
+# Translators: _report_table.html tooltip
+msgid "Number of distinct recorded episodes in which GPU temperature rose above 85°C. A new episode begins when an above-threshold sample follows a sample at or below 85°C, a missing temperature, or a gap longer than one hour."
+msgstr "Количество отдельных зафиксированных эпизодов, когда температура GPU поднималась выше 85 °C. Новый эпизод начинается, когда сэмпл выше порога следует за сэмплом ≤85 °C, пропущенной температурой или разрывом более часа."
+
+# Translators: _report_table.html tooltip
+msgid "Estimated cumulative duration above 85°C. Each above-threshold reading contributes the interval until the next valid temperature reading, provided the interval is positive and no longer than one hour. Long gaps are not counted."
+msgstr "Расчётная суммарная длительность выше 85 °C. Каждый замер выше порога добавляет интервал до следующего корректного замера температуры, если интервал положителен и не длиннее часа. Длинные разрывы не учитываются."
+
+# Translators: _report_table.html tooltip
+msgid "Longest estimated continuous above-threshold interval. Missing temperatures and gaps longer than one hour end an event; duration is based on valid adjacent sample intervals."
+msgstr "Самый длинный расчётный непрерывный интервал выше порога. Пропущенные температуры и разрывы более часа завершают событие; длительность основана на корректных соседних интервалах сэмплов."
+
+# Translators: _report_table.html tooltip
+msgid "Estimated percentage of observed GPU-temperature time spent strictly above 85°C. The denominator includes only intervals between adjacent valid temperature readings with gaps no longer than one hour; unavailable when no such intervals exist."
+msgstr "Расчётная доля наблюдаемого времени температуры GPU, проведённого строго выше 85 °C, в процентах. Знаменатель включает только интервалы между соседними корректными замерами с разрывами не более часа; недоступно, если таких интервалов нет."
+
+# Translators: _report_table.html tooltip
+msgid "Telemetry coverage estimates how much of the selected reporting window is represented by timestamp intervals between samples. Intervals longer than one hour are excluded, and time before the first or after the last sample is not extrapolated."
+msgstr "Покрытие телеметрии оценивает, какая часть выбранного отчётного окна представлена интервалами между сэмплами. Интервалы длиннее часа исключены; время до первого и после последнего сэмпла не экстраполируется."
+
+# Translators: _report_table.html tooltip
+msgid "Number of GPUMetric records for this GPU in the selected reporting window, including records where some fields are missing."
+msgstr "Количество записей GPUMetric для этого GPU в выбранном отчётном окне, включая записи с пропущенными полями."
+
+# Translators: _report_table.html tooltip
+msgid "Sum of adjacent sample intervals no longer than one hour, divided by the full selected reporting-window duration. No time is inferred before the first or after the last sample."
+msgstr "Сумма соседних интервалов сэмплов не длиннее часа, делённая на полную длительность выбранного отчётного окна. Время до первого и после последнего сэмпла не предполагается."
+
+# Translators: _report_table.html tooltip
+msgid "Total stored telemetry rows for this GPU in the selected period."
+msgstr "Всего сохранённых строк телеметрии для этого GPU за выбранный период."
+
+# Translators: _report_table.html tooltip
+msgid "Data completeness is the percentage of this GPU's stored samples containing a non-missing value for each metric. It is sample-based, not time-weighted."
+msgstr "Полнота данных — доля сохранённых сэмплов этого GPU с непропущенным значением по каждой метрике. Основана на сэмплах, не взвешена по времени."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of this GPU's stored samples with a non-missing value for the metric. This is sample-based, not time-weighted."
+msgstr "Доля сохранённых сэмплов этого GPU с непропущенным значением метрики, в процентах. Основано на сэмплах, не взвешено по времени."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of recorded GPU samples containing a temperature value."
+msgstr "Доля зафиксированных сэмплов GPU со значением температуры, в процентах."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of recorded GPU samples containing a core-utilization value."
+msgstr "Доля зафиксированных сэмплов GPU со значением загрузки ядра, в процентах."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of recorded GPU samples containing a memory-controller utilization value."
+msgstr "Доля зафиксированных сэмплов GPU со значением загрузки контроллера памяти, в процентах."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of recorded GPU samples containing a power-draw value."
+msgstr "Доля зафиксированных сэмплов GPU со значением потребления мощности, в процентах."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of recorded GPU samples containing a VRAM usage value."
+msgstr "Доля зафиксированных сэмплов GPU со значением использования VRAM, в процентах."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of recorded GPU samples containing a fan-speed value."
+msgstr "Доля зафиксированных сэмплов GPU со значением скорости вентилятора, в процентах."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of recorded GPU samples containing a core-clock value."
+msgstr "Доля зафиксированных сэмплов GPU со значением частоты ядра, в процентах."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of recorded GPU samples containing a memory-clock value."
+msgstr "Доля зафиксированных сэмплов GPU со значением частоты памяти, в процентах."
+
+# Translators: _report_table.html tooltip
+msgid "Distribution of recorded samples for this GPU during the selected reporting period. P50 is the median, P95 is the value at or below which 95% of valid observations fall, and P99 is the value at or below which 99% fall. Percentiles describe recorded observations, not necessarily the exact percentage of elapsed time spent below a value."
+msgstr "Распределение зафиксированных сэмплов этого GPU за выбранный отчётный период. P50 — медиана, P95 — значение, ниже которого лежат 95 % корректных наблюдений, P99 — 99 %. Перцентили описывают зафиксированные наблюдения и не обязательно точную долю времени ниже значения."
+
+# Translators: _report_table.html tooltip
+msgid "P50: the median; half of valid recorded observations are at or below this value."
+msgstr "P50: медиана; половина корректных зафиксированных наблюдений лежит на этом значении или ниже."
+
+# Translators: _report_table.html tooltip
+msgid "P95: 95% of valid recorded observations are at or below this value; useful for understanding high-end behavior."
+msgstr "P95: 95 % корректных зафиксированных наблюдений лежит на этом значении или ниже; полезно для оценки поведения на пике."
+
+# Translators: _report_table.html tooltip
+msgid "P99: 99% of valid recorded observations are at or below this value; useful for identifying rare high readings."
+msgstr "P99: 99 % корректных зафиксированных наблюдений лежит на этом значении или ниже; полезно для выявления редких высоких значений."
+
+# Translators: _report_table.html tooltip
+msgid "Distribution of recorded GPU temperature samples."
+msgstr "Распределение зафиксированных сэмплов температуры GPU."
+
+# Translators: _report_table.html tooltip
+msgid "Distribution of recorded GPU core-utilization samples."
+msgstr "Распределение зафиксированных сэмплов загрузки ядра GPU."
+
+# Translators: _report_table.html tooltip
+msgid "Distribution of recorded GPU power-draw samples."
+msgstr "Распределение зафиксированных сэмплов потребления GPU."
+
+# Translators: _report_table.html tooltip
+msgid "Distribution of recorded GPU video-memory usage samples."
+msgstr "Распределение зафиксированных сэмплов использования видеопамяти GPU."
+
+# Translators: _report_table.html tooltip
+msgid "Distribution of recorded GPU fan-speed samples."
+msgstr "Распределение зафиксированных сэмплов скорости вентилятора GPU."
+
+# Translators: _report_table.html tooltip
+msgid "Distribution of recorded GPU core-clock samples."
+msgstr "Распределение зафиксированных сэмплов частоты ядра GPU."
+
+# Translators: _report_table.html tooltip
+msgid "Distribution of recorded GPU memory-clock samples."
+msgstr "Распределение зафиксированных сэмплов частоты памяти GPU."
+
+# Translators: _report_table.html tooltip
+msgid "MAD is the median absolute deviation from the median. IQR is P75 minus P25. Candidate outliers use modified Z-score |M| > 3.5; when MAD is zero, IQR fences are used, and when both MAD and IQR are zero, values differing from the median are candidates. At least five valid samples are required for an outlier count/rate. Statistical outliers are not automatically hardware faults."
+msgstr "MAD — медианное абсолютное отклонение от медианы. IQR — P75 минус P25. Кандидаты в выбросы определяются модифицированным Z-score |M| > 3,5; при нулевом MAD используются границы IQR, а при нулевых MAD и IQR кандидатами являются значения, отличные от медианы. Для количества/доли выбросов требуется минимум пять корректных сэмплов. Статистические выбросы — не автоматически неисправности оборудования."
+
+# Translators: _report_table.html tooltip
+msgid "Median absolute deviation: median of the absolute differences from the sample median. Lower values indicate less typical absolute variation."
+msgstr "Медианное абсолютное отклонение: медиана абсолютных разностей от медианы выборки. Меньшие значения означают меньшее типичное абсолютное отклонение."
+
+# Translators: _report_table.html tooltip
+msgid "Interquartile range: P75 minus P25, describing the spread of the middle 50% of valid observations."
+msgstr "Межквартильный размах: P75 минус P25, описывает разброс средних 50 % корректных наблюдений."
+
+# Translators: _report_table.html tooltip
+msgid "Number of candidate outliers. Requires at least five valid samples."
+msgstr "Количество кандидатов в выбросы. Требуется минимум пять корректных сэмплов."
+
+# Translators: _report_table.html tooltip
+msgid "Candidate outliers divided by the number of valid observations, expressed as a percentage. Requires at least five valid samples."
+msgstr "Кандидаты в выбросы, делённые на количество корректных наблюдений, в процентах. Требуется минимум пять корректных сэмплов."
+
+# Translators: _report_table.html tooltip
+msgid "Number of valid observations used for this metric."
+msgstr "Количество корректных наблюдений, использованных для этой метрики."
+
+# Translators: _report_table.html tooltip
+msgid "Distribution of recorded CPU and system measurements during the selected reporting period. P50 is the median, P95 is the value at or below which 95% of valid observations fall, and P99 is the value at or below which 99% fall. Percentiles are based on available MetricSnapshot samples and do not necessarily represent the exact percentage of elapsed time below a value."
+msgstr "Распределение зафиксированных измерений CPU и системы за выбранный отчётный период. P50 — медиана, P95 — значение, ниже которого лежат 95 % корректных наблюдений, P99 — 99 %. Перцентили основаны на доступных сэмплах MetricSnapshot и не обязательно отражают точную долю времени ниже значения."
+
+# Translators: _report_table.html tooltip
+msgid "Distribution of recorded CPU utilization samples."
+msgstr "Распределение зафиксированных сэмплов загрузки CPU."
+
+# Translators: _report_table.html tooltip
+msgid "Distribution of recorded CPU temperature samples."
+msgstr "Распределение зафиксированных сэмплов температуры CPU."
+
+# Translators: _report_table.html tooltip
+msgid "Distribution of recorded CPU power-consumption samples."
+msgstr "Распределение зафиксированных сэмплов потребления мощности CPU."
+
+# Translators: _report_table.html tooltip
+msgid "Distribution of recorded total-system power samples."
+msgstr "Распределение зафиксированных сэмплов общей мощности системы."
+
+# Translators: _report_table.html tooltip
+msgid "System telemetry coverage is estimated from adjacent MetricSnapshot timestamps no more than one hour apart. Longer gaps and time outside the first and last sample are excluded."
+msgstr "Покрытие телеметрии системы оценивается по соседним меткам времени MetricSnapshot с интервалом не более часа. Более длинные разрывы и время вне первого и последнего сэмпла исключены."
+
+# Translators: _report_table.html tooltip
+msgid "Number of MetricSnapshot records in the selected reporting window, including rows with missing fields."
+msgstr "Количество записей MetricSnapshot в выбранном отчётном окне, включая строки с пропущенными полями."
+
+# Translators: _report_table.html tooltip
+msgid "Sum of adjacent snapshot intervals no longer than one hour, divided by the full selected reporting-window duration. Time before the first or after the last sample is not extrapolated."
+msgstr "Сумма соседних интервалов снапшотов не длиннее часа, делённая на полную длительность выбранного отчётного окна. Время до первого и после последнего сэмпла не экстраполируется."
+
+# Translators: _report_table.html tooltip
+msgid "Total MetricSnapshot records available for the selected reporting window."
+msgstr "Всего записей MetricSnapshot, доступных для выбранного отчётного окна."
+
+# Translators: _report_table.html tooltip
+msgid "Data completeness is the percentage of MetricSnapshot rows where each field is non-NULL. It is sample-based, not time-weighted, and does not imply continuous observation between snapshots."
+msgstr "Полнота данных — доля строк MetricSnapshot, где каждое поле не NULL. Основана на сэмплах, не взвешена по времени и не означает непрерывного наблюдения между снапшотами."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of MetricSnapshot rows containing a non-NULL value for the metric. This is sample-based, not time-weighted."
+msgstr "Доля строк MetricSnapshot со значением не NULL по метрике, в процентах. Основано на сэмплах, не взвешено по времени."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of snapshot rows containing a CPU utilization value."
+msgstr "Доля строк снапшотов со значением загрузки CPU, в процентах."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of snapshot rows containing a CPU temperature value."
+msgstr "Доля строк снапшотов со значением температуры CPU, в процентах."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of snapshot rows containing a CPU power value."
+msgstr "Доля строк снапшотов со значением мощности CPU, в процентах."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of snapshot rows containing a CPU frequency value."
+msgstr "Доля строк снапшотов со значением частоты CPU, в процентах."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of snapshot rows containing a physical-memory usage value."
+msgstr "Доля строк снапшотов со значением использования физической памяти, в процентах."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of snapshot rows containing a swap-usage value."
+msgstr "Доля строк снапшотов со значением использования swap, в процентах."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of snapshot rows containing a total-system power value."
+msgstr "Доля строк снапшотов со значением общей мощности системы, в процентах."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of snapshot rows containing a known true/false active-job state."
+msgstr "Доля строк снапшотов с известным состоянием задачи true/false, в процентах."
+
+# Translators: _report_table.html tooltip
+msgid "Percentage of snapshot rows containing an error-count value, including zero when explicitly recorded."
+msgstr "Доля строк снапшотов со значением количества ошибок, включая ноль, если записан явно, в процентах."
+
+# Translators: _report_table.html
+msgid "Average temperature difference between the lowest and highest populated normalized power bands with at least five samples (%(low)s vs %(high)s): %(delta)s°C. High-minus-low utilization average-temperature difference: %(util_delta)s°C."
+msgstr "Средняя разница температур между самой низкой и самой высокой заполненной полосой нормированной мощности с минимум пятью сэмплами (%(low)s и %(high)s): %(delta)s °C. Разница средних температур при высокой и низкой загрузке: %(util_delta)s °C."

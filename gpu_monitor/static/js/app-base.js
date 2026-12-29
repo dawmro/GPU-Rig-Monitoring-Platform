@@ -42,7 +42,7 @@
 
     // Write "Loaded @ HH:MM:SS" to all known clock elements.
     function initClocks() {
-        var text = 'Loaded @ ' + formatTime(new Date());
+        var text = interpolate(gettext('Loaded @ %s'), [formatTime(new Date())], true);
         CLOCK_IDS.forEach(function (id) {
             var el = document.getElementById(id);
             if (el) el.textContent = text;

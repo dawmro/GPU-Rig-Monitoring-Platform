@@ -19,19 +19,19 @@
             !Array.isArray(payload.labels) ||
             !Array.isArray(payload.datasets)) {
 
-            throw new Error('Invalid chart API response.');
+            throw new Error(gettext('Invalid chart API response.'));
         }
 
         var datasets = payload.datasets.map(function (dataset, index) {
             if (!dataset || !Array.isArray(dataset.data)) {
                 throw new Error(
-                    'Invalid dataset at index ' + index
+                    gettext('Invalid dataset at index %s').replace('%s', index)
                 );
             }
 
             if (dataset.data.length !== payload.labels.length) {
                 throw new Error(
-                    'Dataset length does not match chart labels.'
+                    gettext('Dataset length does not match chart labels.')
                 );
             }
 
@@ -41,13 +41,13 @@
                      !Number.isFinite(value))) {
 
                     throw new Error(
-                        'Chart dataset contains an invalid value.'
+                        gettext('Chart dataset contains an invalid value.')
                     );
                 }
             });
 
             return {
-                label: dataset.label || 'Unnamed series',
+                label: dataset.label || gettext('Unnamed series'),
                 data: dataset.data
             };
         });
@@ -85,7 +85,7 @@
                     payload = body ? JSON.parse(body) : {};
                 } catch (error) {
                     throw new Error(
-                        'The chart API returned invalid JSON.'
+                        gettext('The chart API returned invalid JSON.')
                     );
                 }
 
@@ -132,7 +132,7 @@
         responses.slice(1).forEach(function (response) {
             if (JSON.stringify(response.labels) !== reference) {
                 throw new Error(
-                    'Chart datasets use different time ranges.'
+                    gettext('Chart datasets use different time ranges.')
                 );
             }
         });
@@ -224,7 +224,7 @@
                     Base.setStatus(
                         canvasId,
                         'empty',
-                        'No data available for this period.'
+                        gettext('No data available for this period.')
                     );
 
                     return {
@@ -274,7 +274,7 @@
                 }
 
                 console.error(
-                    'Chart loading failed:',
+                    gettext('Chart loading failed:'),
                     canvasId,
                     error
                 );
@@ -287,7 +287,7 @@
                 Base.setStatus(
                     canvasId,
                     'error',
-                    'Unable to load chart data. Reload the chart to retry.'
+                    gettext('Unable to load chart data. Reload the chart to retry.')
                 );
 
                 return {
@@ -384,7 +384,7 @@
                 type: 'line',
 
                 chartOptions: {
-                    unit: 'Load',
+                    unit: gettext('Load'),
 
                     legend: Base.legendOptions(),
 
@@ -513,7 +513,7 @@
                     if (rx[name]) {
                         datasets.push(
                             Base.lineDataset(
-                                name + ' RX',
+                                interpolate(gettext('%(name)s RX'), {name: name}, true),
                                 rx[name].data,
                                 Colors.NETWORK[0].border,
                                 Colors.NETWORK[0].bg,
@@ -528,7 +528,7 @@
                     if (tx[name]) {
                         datasets.push(
                             Base.lineDataset(
-                                name + ' TX',
+                                interpolate(gettext('%(name)s TX'), {name: name}, true),
                                 tx[name].data,
                                 Colors.NETWORK[1].border,
                                 Colors.NETWORK[1].bg,
@@ -544,7 +544,7 @@
                     if (errors[name]) {
                         datasets.push(
                             Base.lineDataset(
-                                name + ' Errors',
+                                interpolate(gettext('%(name)s Errors'), {name: name}, true),
                                 errors[name].data,
                                 Colors.NETWORK[2].border,
                                 Colors.NETWORK[2].bg,
@@ -715,7 +715,7 @@
                 readData.datasets.forEach(function (dataset) {
                     datasets.push(
                         Base.lineDataset(
-                            dataset.label + ' Read',
+                            interpolate(gettext('%(name)s Read'), {name: dataset.label}, true),
                             dataset.data,
                             colorRead,
                             colorRead,
@@ -730,7 +730,7 @@
                 writeData.datasets.forEach(function (dataset) {
                     datasets.push(
                         Base.lineDataset(
-                            dataset.label + ' Write',
+                            interpolate(gettext('%(name)s Write'), {name: dataset.label}, true),
                             dataset.data,
                             colorWrite,
                             colorWrite,

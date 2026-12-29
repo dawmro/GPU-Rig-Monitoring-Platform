@@ -12,7 +12,7 @@
 
     if (!Base || !Loaders || !Loaders.registry) {
         throw new Error(
-            'Chart dependencies are not initialized.'
+            gettext('Chart dependencies are not initialized.')
         );
     }
 
@@ -144,7 +144,7 @@
         );
 
         if (!uuid) {
-            console.error('Cannot load charts: missing rig UUID.');
+            console.error(gettext('Cannot load charts: missing rig UUID.'));
 
             return Promise.resolve({
                 status: 'error'
@@ -179,12 +179,12 @@
             Base.setStatus(
                 entry.id,
                 'loading',
-                'Loading chart data...'
+                gettext('Loading chart data...')
             );
         });
 
         updateLoadSummary(
-            'Loading ' + total + ' charts...'
+            interpolate(ngettext('Loading %s chart…', 'Loading %s charts…', total), [total], true)
         );
 
         var stats = {
@@ -254,7 +254,7 @@
                     }
 
                     console.error(
-                        'Unexpected chart loader failure:',
+                        gettext('Unexpected chart loader failure:'),
                         entry.id,
                         error
                     );
@@ -264,7 +264,7 @@
                     Base.setStatus(
                         entry.id,
                         'error',
-                        'Unable to load chart data.'
+                        gettext('Unable to load chart data.')
                     );
                 })
 
@@ -300,9 +300,9 @@
             state.lastSummary = stats;
 
             var summary =
-                stats.success + ' charts loaded · ' +
-                stats.empty + ' without data · ' +
-                stats.error + ' failed';
+                interpolate(ngettext('%(n)s chart loaded', '%(n)s charts loaded', stats.success), {n: stats.success}, true) +
+                ' · ' + interpolate(ngettext('%(n)s without data', '%(n)s without data', stats.empty), {n: stats.empty}, true) +
+                ' · ' + interpolate(ngettext('%(n)s failed', '%(n)s failed', stats.error), {n: stats.error}, true);
 
             updateLoadSummary(summary);
 
@@ -323,7 +323,7 @@
 
         if (!isValidRange(rangeHours)) {
             console.error(
-                'Unsupported chart range:',
+                gettext('Unsupported chart range:'),
                 rangeHours
             );
 

@@ -12,3 +12,147 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+# Translators: dashboard/rig_list.html + app-base.js
+msgid "Show emails"
+msgstr "Pokaż adresy e-mail"
+
+# Translators: app-base.js
+msgid "Hide emails"
+msgstr "Ukryj adresy e-mail"
+
+# Translators: dashboard/_rig_table.html title attr; chart-base.js tooltip
+msgid "Active job"
+msgstr "Aktywne zadanie"
+
+# Translators: dashboard/_rig_table.html title attr; chart-base.js tooltip
+msgid "No active job"
+msgstr "Brak aktywnego zadania"
+
+# Translators: dashboard/_metrics_cards.html th; dashboard/_report_table.html row label; chart-loaders.js y-axis
+msgid "Errors"
+msgstr "Błędy"
+
+# Translators: dashboard/_report_table.html th; chart-loaders.js tooltip unit
+msgid "MB"
+msgstr "MB"
+
+# Translators: app-base.js clock
+msgid "Loaded @ "
+msgstr "Wczytano o "
+
+# Translators: app-base.js clock
+msgid "Refreshed @ "
+msgstr "Odświeżono o "
+
+# Translators: chart-runtime.js status
+msgid "Loading chart data..."
+msgstr "Ładowanie danych wykresu..."
+
+# Translators: chart-runtime.js plural
+msgid "Loading %s chart..."
+msgid_plural "Loading %s charts..."
+msgstr[0] "Ładowanie %s wykresu..."
+msgstr[1] "Ładowanie %s wykresów..."
+msgstr[2] "Ładowanie %s wykresów..."
+
+# Translators: chart-runtime.js summary ngettext pair
+msgid "%s chart loaded · %s without data · %s failed"
+msgid_plural "%s charts loaded · %s without data · %s failed"
+msgstr[0] "Wczytano wykres: %s · bez danych: %s · niepowodzeń: %s"
+msgstr[1] "Wczytano wykresy: %s · bez danych: %s · niepowodzeń: %s"
+msgstr[2] "Wczytano wykresów: %s · bez danych: %s · niepowodzeń: %s"
+
+# Translators: chart-runtime.js status
+msgid "Unable to load chart data."
+msgstr "Nie udało się wczytać danych wykresu."
+
+# Translators: chart-loaders.js status
+msgid "Unable to load chart data. Reload the chart to retry."
+msgstr "Nie udało się wczytać danych wykresu. Przeładuj wykres, aby spróbować ponownie."
+
+# Translators: chart-loaders.js status
+msgid "No data available for this period."
+msgstr "Brak danych za ten okres."
+
+# Translators: chart-loaders.js (logged)
+msgid "Invalid chart API response."
+msgstr "Nieprawidłowa odpowiedź API wykresu."
+
+# Translators: chart-loaders.js (logged)
+msgid "Invalid dataset at index %s"
+msgstr "Nieprawidłowy zbiór danych o indeksie %s"
+
+# Translators: chart-loaders.js (logged)
+msgid "Dataset length does not match chart labels."
+msgstr "Długość zbioru danych nie zgadza się z etykietami wykresu."
+
+# Translators: chart-loaders.js (logged)
+msgid "Chart dataset contains an invalid value."
+msgstr "Zestaw danych wykresu zawiera nieprawidłową wartość."
+
+# Translators: chart-loaders.js (logged)
+msgid "Chart datasets use different time ranges."
+msgstr "Zestawy danych wykresu obejmują różne zakresy czasu."
+
+# Translators: chart-loaders.js (logged)
+msgid "The chart API returned invalid JSON."
+msgstr "API wykresu zwróciło nieprawidłowy JSON."
+
+# Translators: chart-loaders.js fallback label
+msgid "Unnamed series"
+msgstr "Seria bez nazwy"
+
+# Translators: chart-loaders.js legend suffix
+msgid " Read"
+msgstr " Odczyt"
+
+# Translators: chart-loaders.js legend suffix
+msgid " Write"
+msgstr " Zapis"
+
+# Translators: chart-loaders.js legend suffix
+msgid " RX"
+msgstr " RX"
+
+# Translators: chart-loaders.js legend suffix
+msgid " TX"
+msgstr " TX"
+
+# Translators: chart-loaders.js legend suffix
+msgid " Errors"
+msgstr " Błędy"
+
+# Translators: chart-registry.js unit suffix
+msgid " MHz"
+msgstr " MHz"
+
+# Translators: chart-registry.js unit suffix
+msgid " IOPS"
+msgstr " IOPS"
+
+# Translators: chart-registry.js unit suffix
+msgid " days"
+msgid_plural " days"
+msgstr[0] " dni"
+msgstr[1] " dnia"
+msgstr[2] " dni"
+
+# Translators: chart-loaders.js tooltip unit
+msgid " errors"
+msgid_plural " errors"
+msgstr[0] " błędy"
+msgstr[1] " błąd"
+msgstr[2] " błędów"
+
+# Translators: chart-loaders.js tooltip unit
+msgid " MB"
+msgstr " MB"
+
+# Translators: chart-loaders.js y-axis unit
+msgid "Load"
+msgstr "Obciążenie"
+
+# Translators: chart-loaders.js tooltip unit
+msgid "GB"
+msgstr "GB"

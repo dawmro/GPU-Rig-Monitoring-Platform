@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% load static %}
+{% load i18n %}
 
-{% block title %}Vast.ai Dashboard{% endblock %}
+{% block title %}{% translate "Vast.ai Dashboard" %}{% endblock %}
 
 {% block content %}
 <div class="max-w-[95%] mx-auto">
@@ -23,13 +24,13 @@
             
             {% if report_state == "reconnect_required" or report_state == "invalid_credentials" %}
                 <a href="{% url 'accounts:profile' %}" class="inline-block bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded">
-                    Manage Vast.ai Connection
+                    {% translate "Manage Vast.ai Connection" %}
                 </a>
             {% elif report_state == "encryption_unavailable" %}
-                <p class="text-sm text-gray-400">Contact your administrator to configure VAST_AI_ENCRYPTION_KEY.</p>
+                <p class="text-sm text-gray-400">{% translate "Contact your administrator to configure VAST_AI_ENCRYPTION_KEY." %}</p>
             {% else %}
                 <button onclick="location.reload()" class="inline-block bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded mt-2">
-                    Try Again
+                    {% translate "Try Again" %}
                 </button>
             {% endif %}
         </div>
@@ -45,7 +46,7 @@
             </div>
             <div class="flex flex-wrap gap-2">
                 <form method="get" class="flex items-center gap-2">
-                    <label for="period" class="text-sm text-gray-300">Period:</label>
+                    <label for="period" class="text-sm text-gray-300">{% translate "Period:" %}</label>
                     <select name="days" id="period" onchange="this.form.submit()"
                             class="bg-gray-800 border border-gray-600 rounded px-3 py-1.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
                         {% for days in period_options %}
@@ -60,7 +61,7 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                     </svg>
-                    Refresh
+                    {% translate "Refresh" %}
                 </button>
             </div>
         </div>
@@ -83,7 +84,7 @@
                         class="tab-btn px-4 py-2 text-sm font-medium rounded-t-lg transition-colors bg-blue-600 text-white whitespace-nowrap"
                         data-tab="overview"
                     >
-                        Overview
+                        {% translate "Overview" %}
                     </button>
 
                     <button
@@ -96,7 +97,7 @@
                         class="tab-btn px-4 py-2 text-sm font-medium rounded-t-lg transition-colors bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-white whitespace-nowrap"
                         data-tab="machines"
                     >
-                        Machines
+                        {% translate "Machines" %}
                     </button>
 
                     <button
@@ -109,7 +110,7 @@
                         class="tab-btn px-4 py-2 text-sm font-medium rounded-t-lg transition-colors bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-white whitespace-nowrap"
                         data-tab="earnings"
                     >
-                        Earnings
+                        {% translate "Earnings" %}
                     </button>
 
                     <button
@@ -122,7 +123,7 @@
                         class="tab-btn px-4 py-2 text-sm font-medium rounded-t-lg transition-colors bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-white whitespace-nowrap"
                         data-tab="invoices"
                     >
-                        Invoices
+                        {% translate "Invoices" %}
                     </button>
 
                     <button
@@ -135,7 +136,7 @@
                         class="tab-btn px-4 py-2 text-sm font-medium rounded-t-lg transition-colors bg-gray-800 text-gray-300 hover:bg-gray-700 hover:text-white whitespace-nowrap"
                         data-tab="account"
                     >
-                        Account
+                        {% translate "Account" %}
                     </button>
                 </div>
             </nav>
@@ -153,25 +154,25 @@
             >
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
                     <div class="bg-gray-800 border border-gray-700 rounded-lg p-4">
-                        <p class="text-sm text-gray-400">Total Machines</p>
+                        <p class="text-sm text-gray-400">{% translate "Total Machines" %}</p>
                         <p class="text-2xl font-bold">{{ machine_count }}</p>
                     </div>
                     <div class="bg-gray-800 border border-gray-700 rounded-lg p-4">
-                        <p class="text-sm text-gray-400">GPU Earnings</p>
+                        <p class="text-sm text-gray-400">{% translate "GPU Earnings" %}</p>
                         <p class="text-2xl font-bold text-blue-400">${{ earnings_summary.total_gpu|floatformat:2 }}</p>
                     </div>
                     <div class="bg-gray-800 border border-gray-700 rounded-lg p-4">
-                        <p class="text-sm text-gray-400">Storage Earnings</p>
+                        <p class="text-sm text-gray-400">{% translate "Storage Earnings" %}</p>
                         <p class="text-2xl font-bold text-green-400">${{ earnings_summary.total_storage|floatformat:2 }}</p>
                     </div>
                     <div class="bg-gray-800 border border-gray-700 rounded-lg p-4">
-                        <p class="text-sm text-gray-400">Bandwidth Earnings</p>
+                        <p class="text-sm text-gray-400">{% translate "Bandwidth Earnings" %}</p>
                         <p class="text-2xl font-bold text-yellow-400">
                             ${{ earnings_summary.total_bandwidth|floatformat:2 }}
                         </p>
                     </div>
                     <div class="bg-gray-800 border border-gray-700 rounded-lg p-4">
-                        <p class="text-sm text-gray-400">Total Earnings</p>
+                        <p class="text-sm text-gray-400">{% translate "Total Earnings" %}</p>
                         <p class="text-2xl font-bold text-white">${{ earnings_summary.total|floatformat:2 }}</p>
                     </div>
                 </div>
@@ -179,22 +180,22 @@
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     <!-- Current Account Status -->
                     <div class="bg-gray-800 border border-gray-700 rounded-lg p-6">
-                        <h3 class="text-lg font-semibold mb-4">Current Account</h3>
+                        <h3 class="text-lg font-semibold mb-4">{% translate "Current Account" %}</h3>
                         <dl class="grid grid-cols-2 gap-4 text-sm">
-                            <dt class="text-gray-400">Balance</dt>
+                            <dt class="text-gray-400">{% translate "Balance" %}</dt>
                             <dd class="text-white font-medium">${{ earnings_current.balance|floatformat:2|default:"0.00" }}</dd>
-                            <dt class="text-gray-400">Service Fee</dt>
+                            <dt class="text-gray-400">{% translate "Service Fee" %}</dt>
                             <dd class="text-white">${{ earnings_current.service_fee|floatformat:2|default:"0.00" }}</dd>
-                            <dt class="text-gray-400">Total (after fees)</dt>
+                            <dt class="text-gray-400">{% translate "Total (after fees)" %}</dt>
                             <dd class="text-white font-medium">${{ earnings_current.total|floatformat:2|default:"0.00" }}</dd>
-                            <dt class="text-gray-400">Credit</dt>
+                            <dt class="text-gray-400">{% translate "Credit" %}</dt>
                             <dd class="text-white">${{ earnings_current.credit|floatformat:2|default:"0.00" }}</dd>
                         </dl>
                     </div>
 
                     <!-- Latest Invoices -->
                     <div class="bg-gray-800 border border-gray-700 rounded-lg p-6">
-                        <h3 class="text-lg font-semibold mb-4">Latest 3 Transactions</h3>
+                        <h3 class="text-lg font-semibold mb-4">{% translate "Latest 3 Transactions" %}</h3>
                         {% if invoice_results %}
                             <div class="space-y-3">
                                 {% for invoice in invoice_results %}
@@ -221,7 +222,7 @@
                                 {% endfor %}
                             </div>
                         {% else %}
-                            <p class="text-gray-400 text-center py-4">No recent transactions</p>
+                            <p class="text-gray-400 text-center py-4">{% translate "No recent transactions" %}</p>
                         {% endif %}
                     </div>
                 </div>
@@ -239,28 +240,28 @@
                     <input type="text" id="machine-search" placeholder="Search machines..." 
                            class="bg-gray-800 border border-gray-600 rounded px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500 flex-1 min-w-[200px]">
                     <select id="machine-listed-filter" class="bg-gray-800 border border-gray-600 rounded px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                        <option value="">All Listing Status</option>
-                        <option value="true">Listed</option>
-                        <option value="false">Unlisted</option>
+                        <option value="">{% translate "All Listing Status" %}</option>
+                        <option value="true">{% translate "Listed" %}</option>
+                        <option value="false">{% translate "Unlisted" %}</option>
                     </select>
                     <select id="machine-verified-filter" class="bg-gray-800 border border-gray-600 rounded px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                        <option value="">All Verification</option>
-                        <option value="true">Verified</option>
-                        <option value="false">Unverified</option>
+                        <option value="">{% translate "All Verification" %}</option>
+                        <option value="true">{% translate "Verified" %}</option>
+                        <option value="false">{% translate "Unverified" %}</option>
                     </select>
                     <select id="machine-sort" class="bg-gray-800 border border-gray-600 rounded px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                        <option value="machine_id">Sort: Machine ID</option>
-                        <option value="gpu_name">Sort: GPU Name</option>
-                        <option value="earn_day">Sort: Machine API Earn/Day</option>
-                        <option value="historical_daily_average">Sort: Historical Daily Avg</option>
-                        <option value="reliability">Sort: Reliability</option>
-                        <option value="temperature">Sort: Temperature</option>
+                        <option value="machine_id">{% translate "Sort: Machine ID" %}</option>
+                        <option value="gpu_name">{% translate "Sort: GPU Name" %}</option>
+                        <option value="earn_day">{% translate "Sort: Machine API Earn/Day" %}</option>
+                        <option value="historical_daily_average">{% translate "Sort: Historical Daily Avg" %}</option>
+                        <option value="reliability">{% translate "Sort: Reliability" %}</option>
+                        <option value="temperature">{% translate "Sort: Temperature" %}</option>
                     </select>
-                    <button id="clear-filters" class="bg-gray-700 hover:bg-gray-600 text-white px-3 py-2 rounded text-sm transition-colors">Clear</button>
+                    <button id="clear-filters" class="bg-gray-700 hover:bg-gray-600 text-white px-3 py-2 rounded text-sm transition-colors">{% translate "Clear" %}</button>
                 </div>
 
                 <div id="machine-count" class="text-sm text-gray-400 mb-2">
-                    Showing <span id="visible-count">{{ machine_cards|length }}</span> of {{ machine_cards|length }} machines
+                    {% blocktranslate count total=machine_cards|length shown=machine_cards|length trimmed %}Showing {{ shown }} of {{ total }} machines{% plural %}Showing {{ shown }} of {{ total }} machines{% endblocktranslate %}
                 </div>
 
                 <div id="machine-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -290,14 +291,14 @@
                             </div>
                             <div class="flex items-center gap-1">
                                 {% if machine.raw.listed %}
-                                    <span class="px-2 py-0.5 text-xs bg-green-900/50 text-green-300 rounded">Listed</span>
+                                    <span class="px-2 py-0.5 text-xs bg-green-900/50 text-green-300 rounded">{% translate "Listed" %}</span>
                                 {% else %}
-                                    <span class="px-2 py-0.5 text-xs bg-gray-700 text-gray-300 rounded">Unlisted</span>
+                                    <span class="px-2 py-0.5 text-xs bg-gray-700 text-gray-300 rounded">{% translate "Unlisted" %}</span>
                                 {% endif %}
                                 {% if machine.verified_bool %}
-                                    <span class="px-2 py-0.5 text-xs bg-blue-900/50 text-blue-300 rounded">Verified</span>
+                                    <span class="px-2 py-0.5 text-xs bg-blue-900/50 text-blue-300 rounded">{% translate "Verified" %}</span>
                                 {% else %}
-                                    <span class="px-2 py-0.5 text-xs bg-yellow-900/50 text-yellow-300 rounded">Unverified</span>
+                                    <span class="px-2 py-0.5 text-xs bg-yellow-900/50 text-yellow-300 rounded">{% translate "Unverified" %}</span>
                                 {% endif %}
                             </div>
                         </div>
@@ -305,13 +306,13 @@
                         <!-- Quick Metrics -->
                         <div class="grid grid-cols-2 gap-2 mb-3 text-sm">
                             <div class="bg-gray-900 rounded p-2">
-                                <p class="text-xs text-gray-400">Temp</p>
+                                <p class="text-xs text-gray-400">{% translate "Temp" %}</p>
                                 <p class="font-medium {% if machine.raw.gpu_max_cur_temp and machine.raw.gpu_max_cur_temp > 80 %}text-red-400{% elif machine.raw.gpu_max_cur_temp and machine.raw.gpu_max_cur_temp > 70 %}text-yellow-400{% else %}text-green-400{% endif %}">
                                     {{ machine.raw.gpu_max_cur_temp|default:"N/A" }}°C
                                 </p>
                             </div>
                             <div class="bg-gray-900 rounded p-2">
-                                <p class="text-xs text-gray-400">Reliability</p>
+                                <p class="text-xs text-gray-400">{% translate "Reliability" %}</p>
                                 <p class="font-medium text-blue-400">
                                     {% if machine.reliability_pct is not None %}
                                         {{ machine.reliability_pct|floatformat:2 }}%
@@ -321,11 +322,11 @@
                                 </p>
                             </div>
                             <div class="bg-gray-900 rounded p-2">
-                                <p class="text-xs text-gray-400">Running</p>
+                                <p class="text-xs text-gray-400">{% translate "Running" %}</p>
                                 <p class="font-medium text-green-400">{{ machine.raw.current_rentals_running|default:0 }}</p>
                             </div>
                             <div class="bg-gray-900 rounded p-2">
-                                <p class="text-xs text-gray-400">Occupancy</p>
+                                <p class="text-xs text-gray-400">{% translate "Occupancy" %}</p>
                                 <p class="font-medium text-purple-400">{{ machine.raw.gpu_occupancy|default:"N/A" }}</p>
                             </div>
                         </div>
@@ -333,7 +334,7 @@
                         <!-- Earnings Row -->
                         <div class="border-t border-gray-700 pt-3 mb-3">
                             <div class="flex justify-between text-sm">
-                                <span class="text-gray-400">Machine API:</span>
+                                <span class="text-gray-400">{% translate "Machine API:" %}</span>
                                 <span class="font-medium">
                                     ${{ machine.earn_hour|floatformat:4|default:"0.00" }}/hr · 
                                     ${{ machine.earn_day|floatformat:2|default:"0.00" }}/day
@@ -359,7 +360,7 @@
                         <!-- Expandable Details -->
                         <details class="group">
                             <summary class="text-sm text-gray-400 hover:text-gray-200 cursor-pointer flex items-center gap-1">
-                                <span>Show details</span>
+                                <span>{% translate "Show details" %}</span>
                                 <svg class="w-4 h-4 transition-transform group-open:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                                 </svg>
@@ -368,17 +369,17 @@
                                 <!-- GPU Hardware -->
                                 {% if machine.raw.gpu_name or machine.raw.num_gpus or machine.gpu_ram_gb %}
                                 <div>
-                                    <h5 class="font-medium text-gray-300 mb-1">GPU Hardware</h5>
+                                    <h5 class="font-medium text-gray-300 mb-1">{% translate "GPU Hardware" %}</h5>
                                     <dl class="grid grid-cols-2 gap-2 text-xs">
-                                        {% if machine.raw.num_gpus %}<dt class="text-gray-400">Count</dt><dd>{{ machine.raw.num_gpus }}</dd>{% endif %}
-                                        {% if machine.raw.gpu_name %}<dt class="text-gray-400">Model</dt><dd>{{ machine.raw.gpu_name }}</dd>{% endif %}
-                                        {% if machine.gpu_ram_gb %}<dt class="text-gray-400">RAM</dt><dd>{{ machine.gpu_ram_gb|floatformat:1 }} GB</dd>{% endif %}
-                                        {% if machine.total_flops_tflops %}<dt class="text-gray-400">TFLOPS</dt><dd>{{ machine.total_flops_tflops|floatformat:1 }}</dd>{% endif %}
-                                        {% if machine.raw.gpu_lanes %}<dt class="text-gray-400">Lanes</dt><dd>{{ machine.raw.gpu_lanes }}</dd>{% endif %}
-                                        {% if machine.gpu_mem_bw_gbps %}<dt class="text-gray-400">Mem BW</dt><dd>{{ machine.gpu_mem_bw_gbps|floatformat:1 }} GB/s</dd>{% endif %}
-                                        {% if machine.raw.bw_nvlink %}<dt class="text-gray-400">NVLink</dt><dd>{{ machine.raw.bw_nvlink }} GB/s</dd>{% endif %}
-                                        {% if machine.raw.pci_gen %}<dt class="text-gray-400">PCIe Gen</dt><dd>{{ machine.raw.pci_gen }}</dd>{% endif %}
-                                        {% if machine.pcie_bw_gbps %}<dt class="text-gray-400">PCIe BW</dt><dd>{{ machine.pcie_bw_gbps|floatformat:1 }} GB/s</dd>{% endif %}
+                                        {% if machine.raw.num_gpus %}<dt class="text-gray-400">{% translate "Count" %}</dt><dd>{{ machine.raw.num_gpus }}</dd>{% endif %}
+                                        {% if machine.raw.gpu_name %}<dt class="text-gray-400">{% translate "Model" %}</dt><dd>{{ machine.raw.gpu_name }}</dd>{% endif %}
+                                        {% if machine.gpu_ram_gb %}<dt class="text-gray-400">{% translate "RAM" %}</dt><dd>{{ machine.gpu_ram_gb|floatformat:1 }} GB</dd>{% endif %}
+                                        {% if machine.total_flops_tflops %}<dt class="text-gray-400">{% translate "TFLOPS" %}</dt><dd>{{ machine.total_flops_tflops|floatformat:1 }}</dd>{% endif %}
+                                        {% if machine.raw.gpu_lanes %}<dt class="text-gray-400">{% translate "Lanes" %}</dt><dd>{{ machine.raw.gpu_lanes }}</dd>{% endif %}
+                                        {% if machine.gpu_mem_bw_gbps %}<dt class="text-gray-400">{% translate "Mem BW" %}</dt><dd>{{ machine.gpu_mem_bw_gbps|floatformat:1 }} GB/s</dd>{% endif %}
+                                        {% if machine.raw.bw_nvlink %}<dt class="text-gray-400">{% translate "NVLink" %}</dt><dd>{{ machine.raw.bw_nvlink }} GB/s</dd>{% endif %}
+                                        {% if machine.raw.pci_gen %}<dt class="text-gray-400">{% translate "PCIe Gen" %}</dt><dd>{{ machine.raw.pci_gen }}</dd>{% endif %}
+                                        {% if machine.pcie_bw_gbps %}<dt class="text-gray-400">{% translate "PCIe BW" %}</dt><dd>{{ machine.pcie_bw_gbps|floatformat:1 }} GB/s</dd>{% endif %}
                                     </dl>
                                 </div>
                                 {% endif %}
@@ -386,13 +387,13 @@
                                 <!-- Host System -->
                                 {% if machine.raw.cpu_name or machine.cpu_ram_gb or machine.raw.cpu_cores %}
                                 <div>
-                                    <h5 class="font-medium text-gray-300 mb-1">Host System</h5>
+                                    <h5 class="font-medium text-gray-300 mb-1">{% translate "Host System" %}</h5>
                                     <dl class="grid grid-cols-2 gap-2 text-xs">
-                                        {% if machine.raw.cpu_name %}<dt class="text-gray-400">CPU</dt><dd>{{ machine.raw.cpu_name }}</dd>{% endif %}
-                                        {% if machine.raw.cpu_cores %}<dt class="text-gray-400">Cores/Threads</dt><dd>{{ machine.raw.cpu_cores }}</dd>{% endif %}
-                                        {% if machine.raw.cpu_arch %}<dt class="text-gray-400">Arch</dt><dd>{{ machine.raw.cpu_arch }}</dd>{% endif %}
-                                        {% if machine.cpu_ram_gb %}<dt class="text-gray-400">RAM</dt><dd>{{ machine.cpu_ram_gb|floatformat:1 }} GB</dd>{% endif %}
-                                        {% if machine.raw.mobo_name %}<dt class="text-gray-400">Motherboard</dt><dd>{{ machine.raw.mobo_name }}</dd>{% endif %}
+                                        {% if machine.raw.cpu_name %}<dt class="text-gray-400">{% translate "CPU" %}</dt><dd>{{ machine.raw.cpu_name }}</dd>{% endif %}
+                                        {% if machine.raw.cpu_cores %}<dt class="text-gray-400">{% translate "Cores/Threads" %}</dt><dd>{{ machine.raw.cpu_cores }}</dd>{% endif %}
+                                        {% if machine.raw.cpu_arch %}<dt class="text-gray-400">{% translate "Arch" %}</dt><dd>{{ machine.raw.cpu_arch }}</dd>{% endif %}
+                                        {% if machine.cpu_ram_gb %}<dt class="text-gray-400">{% translate "RAM" %}</dt><dd>{{ machine.cpu_ram_gb|floatformat:1 }} GB</dd>{% endif %}
+                                        {% if machine.raw.mobo_name %}<dt class="text-gray-400">{% translate "Motherboard" %}</dt><dd>{{ machine.raw.mobo_name }}</dd>{% endif %}
                                     </dl>
                                 </div>
                                 {% endif %}
@@ -400,12 +401,12 @@
                                 <!-- Network -->
                                 {% if machine.raw.inet_up or machine.raw.inet_down or machine.raw.public_ipaddr %}
                                 <div>
-                                    <h5 class="font-medium text-gray-300 mb-1">Network</h5>
+                                    <h5 class="font-medium text-gray-300 mb-1">{% translate "Network" %}</h5>
                                     <dl class="grid grid-cols-2 gap-2 text-xs">
-                                        {% if machine.raw.inet_up %}<dt class="text-gray-400">Up</dt><dd>{{ machine.raw.inet_up|floatformat:0 }} Mbps</dd>{% endif %}
-                                        {% if machine.raw.inet_down %}<dt class="text-gray-400">Down</dt><dd>{{ machine.raw.inet_down|floatformat:0 }} Mbps</dd>{% endif %}
-                                        {% if machine.raw.direct_port_count %}<dt class="text-gray-400">Direct Ports</dt><dd>{{ machine.raw.direct_port_count }}</dd>{% endif %}
-                                        {% if machine.raw.public_ipaddr %}<dt class="text-gray-400">Public IP</dt><dd>{{ machine.raw.public_ipaddr }}</dd>{% endif %}
+                                        {% if machine.raw.inet_up %}<dt class="text-gray-400">{% translate "Up" %}</dt><dd>{{ machine.raw.inet_up|floatformat:0 }} Mbps</dd>{% endif %}
+                                        {% if machine.raw.inet_down %}<dt class="text-gray-400">{% translate "Down" %}</dt><dd>{{ machine.raw.inet_down|floatformat:0 }} Mbps</dd>{% endif %}
+                                        {% if machine.raw.direct_port_count %}<dt class="text-gray-400">{% translate "Direct Ports" %}</dt><dd>{{ machine.raw.direct_port_count }}</dd>{% endif %}
+                                        {% if machine.raw.public_ipaddr %}<dt class="text-gray-400">{% translate "Public IP" %}</dt><dd>{{ machine.raw.public_ipaddr }}</dd>{% endif %}
                                     </dl>
                                 </div>
                                 {% endif %}
@@ -413,18 +414,18 @@
                                 <!-- Storage -->
                                 {% if machine.disk_space_gb or machine.max_disk_space_gb or machine.avail_disk_space_gb %}
                                 <div>
-                                    <h5 class="font-medium text-gray-300 mb-1">Storage</h5>
+                                    <h5 class="font-medium text-gray-300 mb-1">{% translate "Storage" %}</h5>
                                     <dl class="grid grid-cols-2 gap-2 text-xs">
-                                        {% if machine.raw.disk_name %}<dt class="text-gray-400">Disk</dt><dd>{{ machine.raw.disk_name }}</dd>{% endif %}
-                                        {% if machine.disk_space_gb %}<dt class="text-gray-400">Space</dt><dd>{{ machine.disk_space_gb|floatformat:1 }} GB</dd>{% endif %}
-                                        {% if machine.max_disk_space_gb %}<dt class="text-gray-400">Max</dt><dd>{{ machine.max_disk_space_gb|floatformat:1 }} GB</dd>{% endif %}
-                                        {% if machine.avail_disk_space_gb %}<dt class="text-gray-400">Available</dt><dd>{{ machine.avail_disk_space_gb|floatformat:1 }} GB</dd>{% endif %}
+                                        {% if machine.raw.disk_name %}<dt class="text-gray-400">{% translate "Disk" %}</dt><dd>{{ machine.raw.disk_name }}</dd>{% endif %}
+                                        {% if machine.disk_space_gb %}<dt class="text-gray-400">{% translate "Space" %}</dt><dd>{{ machine.disk_space_gb|floatformat:1 }} GB</dd>{% endif %}
+                                        {% if machine.max_disk_space_gb %}<dt class="text-gray-400">{% translate "Max" %}</dt><dd>{{ machine.max_disk_space_gb|floatformat:1 }} GB</dd>{% endif %}
+                                        {% if machine.avail_disk_space_gb %}<dt class="text-gray-400">{% translate "Available" %}</dt><dd>{{ machine.avail_disk_space_gb|floatformat:1 }} GB</dd>{% endif %}
                                         {% if machine.alloc_disk_space_gb and machine.max_disk_space_gb %}
-                                            <dt class="text-gray-400">Usage</dt>
+                                            <dt class="text-gray-400">{% translate "Usage" %}</dt>
                                             <dd>{{ machine.alloc_disk_space_gb|floatformat:1 }}/{{ machine.max_disk_space_gb|floatformat:1 }} GB</dd>
                                         {% endif %}
                                         {% if machine.disk_bw_mbps %}
-                                            <dt class="text-gray-400">BW</dt>
+                                            <dt class="text-gray-400">{% translate "BW" %}</dt>
                                             <dd>{{ machine.disk_bw_mbps|floatformat:0 }} MB/s</dd>
                                         {% endif %}
                                     </dl>
@@ -433,33 +434,33 @@
 
                                 <!-- Location & Identity -->
                                 <div>
-                                    <h5 class="font-medium text-gray-300 mb-1">Identity & Location</h5>
+                                    <h5 class="font-medium text-gray-300 mb-1">{% translate "Identity & Location" %}</h5>
                                     <dl class="grid grid-cols-2 gap-2 text-xs">
-                                        <dt class="text-gray-400">Machine ID</dt><dd class="font-mono">{{ machine.machine_id }}</dd>
-                                        {% if machine.raw.hostname %}<dt class="text-gray-400">Hostname</dt><dd>{{ machine.raw.hostname }}</dd>{% endif %}
-                                        {% if machine.raw.geolocation %}<dt class="text-gray-400">Location</dt><dd>{{ machine.raw.geolocation }}</dd>{% endif %}
-                                        {% if machine.raw.public_ipaddr %}<dt class="text-gray-400">Public IP</dt><dd>{{ machine.raw.public_ipaddr }}</dd>{% endif %}
-                                        {% if machine.raw.hosting_type %}<dt class="text-gray-400">Type</dt><dd>{{ machine.raw.hosting_type }}</dd>{% endif %}
+                                        <dt class="text-gray-400">{% translate "Machine ID" %}</dt><dd class="font-mono">{{ machine.machine_id }}</dd>
+                                        {% if machine.raw.hostname %}<dt class="text-gray-400">{% translate "Hostname" %}</dt><dd>{{ machine.raw.hostname }}</dd>{% endif %}
+                                        {% if machine.raw.geolocation %}<dt class="text-gray-400">{% translate "Location" %}</dt><dd>{{ machine.raw.geolocation }}</dd>{% endif %}
+                                        {% if machine.raw.public_ipaddr %}<dt class="text-gray-400">{% translate "Public IP" %}</dt><dd>{{ machine.raw.public_ipaddr }}</dd>{% endif %}
+                                        {% if machine.raw.hosting_type %}<dt class="text-gray-400">{% translate "Type" %}</dt><dd>{{ machine.raw.hosting_type }}</dd>{% endif %}
                                     </dl>
                                 </div>
 
                                 <!-- Rental Dates -->
                                 {% if machine.end_date_str or machine.client_end_date_str %}
                                 <div>
-                                    <h5 class="font-medium text-gray-300 mb-1">Rental Dates</h5>
+                                    <h5 class="font-medium text-gray-300 mb-1">{% translate "Rental Dates" %}</h5>
                                     <dl class="grid grid-cols-2 gap-2 text-xs">
-                                        {% if machine.end_date_str %}<dt class="text-gray-400">Listed End</dt><dd>{{ machine.end_date_str }}</dd>{% endif %}
-                                        {% if machine.client_end_date_str %}<dt class="text-gray-400">Rented End</dt><dd>{{ machine.client_end_date_str }}</dd>{% endif %}
+                                        {% if machine.end_date_str %}<dt class="text-gray-400">{% translate "Listed End" %}</dt><dd>{{ machine.end_date_str }}</dd>{% endif %}
+                                        {% if machine.client_end_date_str %}<dt class="text-gray-400">{% translate "Rented End" %}</dt><dd>{{ machine.client_end_date_str }}</dd>{% endif %}
                                     </dl>
                                 </div>
                                 {% endif %}
 
                                 <!-- Rentals -->
                                 <div>
-                                    <h5 class="font-medium text-gray-300 mb-1">Rentals</h5>
+                                    <h5 class="font-medium text-gray-300 mb-1">{% translate "Rentals" %}</h5>
                                     <dl class="grid grid-cols-2 gap-2 text-xs">
-                                        <dt class="text-gray-400">Occupancy</dt><dd class="font-mono">{{ machine.raw.gpu_occupancy|default:"N/A" }}</dd>
-                                        <dt class="text-gray-400">Running</dt><dd>
+                                        <dt class="text-gray-400">{% translate "Occupancy" %}</dt><dd class="font-mono">{{ machine.raw.gpu_occupancy|default:"N/A" }}</dd>
+                                        <dt class="text-gray-400">{% translate "Running" %}</dt><dd>
                                             {% if machine.current_rentals_running is not None %}
                                                 {{ machine.current_rentals_running }}
                                                 {% if machine.current_rentals_running_on_demand is not None %} (OD: {{ machine.current_rentals_running_on_demand }}){% endif %}
@@ -468,7 +469,7 @@
                                                 N/A
                                             {% endif %}
                                         </dd>
-                                        <dt class="text-gray-400">Stored</dt><dd>
+                                        <dt class="text-gray-400">{% translate "Stored" %}</dt><dd>
                                             {% if machine.current_rentals_resident is not None %}
                                                 {{ machine.current_rentals_resident }}
                                                 {% if machine.current_rentals_on_demand is not None %} (OD: {{ machine.current_rentals_on_demand }}){% endif %}
@@ -483,21 +484,21 @@
                                 <!-- Listed Pricing -->
                                 {% if machine.listed_gpu_cost or machine.listed_storage_cost or machine.listed_inet_up_cost or machine.listed_inet_down_cost or machine.listed_volume_cost or machine.min_bid_price %}
                                 <div>
-                                    <h5 class="font-medium text-gray-300 mb-1">Listed Pricing</h5>
+                                    <h5 class="font-medium text-gray-300 mb-1">{% translate "Listed Pricing" %}</h5>
                                     <dl class="grid grid-cols-2 gap-2 text-xs">
-                                        {% if machine.min_bid_price %}<dt class="text-gray-400">Min Bid/hr</dt><dd>${{ machine.min_bid_price|floatformat:4 }}</dd>{% endif %}
-                                        {% if machine.listed_gpu_cost %}<dt class="text-gray-400">GPU/hr</dt><dd>${{ machine.listed_gpu_cost|floatformat:4 }}</dd>{% endif %}
-                                        {% if machine.listed_storage_cost %}<dt class="text-gray-400">Storage/GB/hr</dt><dd>${{ machine.listed_storage_cost|floatformat:4 }}</dd>{% endif %}
-                                        {% if machine.listed_inet_up_cost %}<dt class="text-gray-400">Net Up/GB/hr</dt><dd>${{ machine.listed_inet_up_cost|floatformat:4 }}</dd>{% endif %}
-                                        {% if machine.listed_inet_down_cost %}<dt class="text-gray-400">Net Down/GB/hr</dt><dd>${{ machine.listed_inet_down_cost|floatformat:4 }}</dd>{% endif %}
-                                        {% if machine.listed_volume_cost %}<dt class="text-gray-400">Volume/GB/hr</dt><dd>${{ machine.listed_volume_cost|floatformat:4 }}</dd>{% endif %}
+                                        {% if machine.min_bid_price %}<dt class="text-gray-400">{% translate "Min Bid/hr" %}</dt><dd>${{ machine.min_bid_price|floatformat:4 }}</dd>{% endif %}
+                                        {% if machine.listed_gpu_cost %}<dt class="text-gray-400">{% translate "GPU/hr" %}</dt><dd>${{ machine.listed_gpu_cost|floatformat:4 }}</dd>{% endif %}
+                                        {% if machine.listed_storage_cost %}<dt class="text-gray-400">{% translate "Storage/GB/hr" %}</dt><dd>${{ machine.listed_storage_cost|floatformat:4 }}</dd>{% endif %}
+                                        {% if machine.listed_inet_up_cost %}<dt class="text-gray-400">{% translate "Net Up/GB/hr" %}</dt><dd>${{ machine.listed_inet_up_cost|floatformat:4 }}</dd>{% endif %}
+                                        {% if machine.listed_inet_down_cost %}<dt class="text-gray-400">{% translate "Net Down/GB/hr" %}</dt><dd>${{ machine.listed_inet_down_cost|floatformat:4 }}</dd>{% endif %}
+                                        {% if machine.listed_volume_cost %}<dt class="text-gray-400">{% translate "Volume/GB/hr" %}</dt><dd>${{ machine.listed_volume_cost|floatformat:4 }}</dd>{% endif %}
                                     </dl>
                                 </div>
                                 {% endif %}
 
                                 <!-- Additional API Fields (expandable) -->
                                 <details>
-                                    <summary class="text-xs text-gray-500 hover:text-gray-300 cursor-pointer">Additional API fields</summary>
+                                    <summary class="text-xs text-gray-500 hover:text-gray-300 cursor-pointer">{% translate "Additional API fields" %}</summary>
                                     <pre class="mt-2 p-2 bg-gray-900 border border-gray-700 rounded text-xs text-gray-300 overflow-auto max-h-64">{{ machine.raw|pprint }}</pre>
                                 </details>
                             </div>
@@ -511,7 +512,7 @@
                 </div>
 
                 <div id="no-machines" class="hidden text-center py-8 text-gray-400">
-                    No machines match your filters.
+                    {% translate "No machines match your filters." %}
                 </div>
             </div>
 
@@ -531,7 +532,7 @@
 
                         <div class="mb-4">
                             <h4 class="text-base font-semibold text-white">
-                                Daily Earnings Breakdown
+                                {% translate "Daily Earnings Breakdown" %}
                             </h4>
                             <p class="text-sm text-gray-400 mt-1">
                                 Daily revenue by GPU, storage and bandwidth.
@@ -554,33 +555,33 @@
                             id="vast-earnings-chart-empty"
                             class="hidden text-center text-gray-400 py-8"
                         >
-                            No earnings data available for this period.
+                            {% translate "No earnings data available for this period." as t_no_earnings %}
                         </p>
 
                     </div>
                     
                     <!-- Period Totals -->
                     <div class="mb-6">
-                        <h3 class="text-lg font-semibold mb-4">Period Totals</h3>
+                        <h3 class="text-lg font-semibold mb-4">{% translate "Period Totals" %}</h3>
                         <dl class="space-y-3 text-sm">
                             <div class="flex justify-between">
-                                <dt class="text-gray-400">GPU Earnings</dt>
+                                <dt class="text-gray-400">{% translate "GPU Earnings" %}</dt>
                                 <dd class="font-medium text-blue-400">${{ earnings_summary.total_gpu|floatformat:2 }}</dd>
                             </div>
                             <div class="flex justify-between">
-                                <dt class="text-gray-400">Storage Earnings</dt>
+                                <dt class="text-gray-400">{% translate "Storage Earnings" %}</dt>
                                 <dd class="font-medium text-green-400">${{ earnings_summary.total_storage|floatformat:2 }}</dd>
                             </div>
                             <div class="flex justify-between">
-                                <dt class="text-gray-400">Bandwidth Up Earnings</dt>
+                                <dt class="text-gray-400">{% translate "Bandwidth Up Earnings" %}</dt>
                                 <dd class="font-medium text-yellow-400">${{ earnings_summary.total_bandwidth_up|floatformat:2 }}</dd>
                             </div>
                             <div class="flex justify-between">
-                                <dt class="text-gray-400">Bandwidth Down Earnings</dt>
+                                <dt class="text-gray-400">{% translate "Bandwidth Down Earnings" %}</dt>
                                 <dd class="font-medium text-red-400">${{ earnings_summary.total_bandwidth_down|floatformat:2 }}</dd>
                             </div>
                             <div class="flex justify-between border-t border-gray-700 pt-2">
-                                <dt class="text-gray-400 font-medium">Total</dt>
+                                <dt class="text-gray-400 font-medium">{% translate "Total" %}</dt>
                                 <dd class="font-bold text-white">
                                     ${{ earnings_summary.total|floatformat:2 }}
                                 </dd>
@@ -594,12 +595,12 @@
                         <table class="w-full text-sm">
                             <thead class="bg-gray-900">
                                 <tr class="text-left text-gray-400">
-                                    <th class="p-3">Date</th>
-                                    <th class="p-3">GPU</th>
-                                    <th class="p-3">Storage</th>
-                                    <th class="p-3">BW Up</th>
-                                    <th class="p-3">BW Down</th>
-                                    <th class="p-3">Total</th>
+                                    <th class="p-3">{% translate "Date" %}</th>
+                                    <th class="p-3">{% translate "GPU" %}</th>
+                                    <th class="p-3">{% translate "Storage" %}</th>
+                                    <th class="p-3">{% translate "BW Up" %}</th>
+                                    <th class="p-3">{% translate "BW Down" %}</th>
+                                    <th class="p-3">{% translate "Total" %}</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-700" id="earnings-table-body">
@@ -617,7 +618,7 @@
                   tabindex="0"
               >              
                   <div class="bg-gray-800 border border-gray-700 rounded-lg p-6">
-                    <h3 class="text-lg font-semibold mb-4">Latest 3 Billing Transactions</h3>
+                    <h3 class="text-lg font-semibold mb-4">{% translate "Latest 3 Billing Transactions" %}</h3>
                     {% if invoice_results %}
                         <div class="space-y-3">
                             {% for invoice in invoice_results %}
@@ -638,7 +639,7 @@
                                             {% if invoice.paid_date_str %}
                                                 <br>Paid Date: {{ invoice.paid_date_str }}
                                             {% else %}
-                                                <br><span class="text-yellow-400">Status: Pending</span>
+                                                <br><span class="text-yellow-400">{% translate "Status: Pending" %}</span>
                                             {% endif %}
                                         </p>
                                     </div>
@@ -651,7 +652,7 @@
                                 {% endif %}
                                 {% if invoice.metadata or invoice.items %}
                                     <details class="mt-2">
-                                        <summary class="text-xs text-gray-500 hover:text-gray-300 cursor-pointer">Raw data</summary>
+                                        <summary class="text-xs text-gray-500 hover:text-gray-300 cursor-pointer">{% translate "Raw data" %}</summary>
                                         <pre class="mt-2 p-2 bg-gray-950 border border-gray-700 rounded text-xs text-gray-300 overflow-auto">
                                             {{ invoice|pprint }}
                                         </pre>
@@ -661,7 +662,7 @@
                             {% endfor %}
                         </div>
                     {% else %}
-                        <p class="text-gray-400 text-center py-4">No billing transactions found</p>
+                        <p class="text-gray-400 text-center py-4">{% translate "No billing transactions found" %}</p>
                     {% endif %}
                 </div>
             </div>
@@ -675,40 +676,40 @@
                   tabindex="0"
             >   
                 <div class="bg-gray-800 border border-gray-700 rounded-lg p-6">
-                    <h3 class="text-lg font-semibold mb-4">Vast.ai Account</h3>
+                    <h3 class="text-lg font-semibold mb-4">{% translate "Vast.ai Account" %}</h3>
                     <dl class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                        <dt class="text-gray-400">Account ID</dt>
+                        <dt class="text-gray-400">{% translate "Account ID" %}</dt>
                         <dd class="font-mono">{{ safe_user.id }}</dd>
-                        <dt class="text-gray-400">Email</dt>
+                        <dt class="text-gray-400">{% translate "Email" %}</dt>
                         <dd>{{ safe_user.email }}</dd>
-                        <dt class="text-gray-400">Username</dt>
+                        <dt class="text-gray-400">{% translate "Username" %}</dt>
                         <dd>{{ safe_user.username|default:"N/A" }}</dd>
-                        <dt class="text-gray-400">Key ID</dt>
+                        <dt class="text-gray-400">{% translate "Key ID" %}</dt>
                         <dd class="font-mono">{{ safe_user.key_id|default:"N/A" }}</dd>
-                        <dt class="text-gray-400">Current Balance</dt>
+                        <dt class="text-gray-400">{% translate "Current Balance" %}</dt>
                         <dd class="font-medium text-green-400">${{ safe_user.balance|floatformat:2|default:"0.00" }}</dd>
-                        <dt class="text-gray-400">Last Validated</dt>
+                        <dt class="text-gray-400">{% translate "Last Validated" %}</dt>
                         <dd>{{ last_validated_at|date:"Y-m-d H:i T"|default:"Never" }}</dd>
                     </dl>
                 </div>
 
                 <div class="bg-gray-800 border border-gray-700 rounded-lg p-6 mt-6">
-                    <h3 class="text-lg font-semibold mb-4">Connection Status</h3>
+                    <h3 class="text-lg font-semibold mb-4">{% translate "Connection Status" %}</h3>
                     <p class="text-sm text-gray-300">
                         {% if report_state == "ready" %}
-                            <span class="text-green-400">Active</span> — Credential stored and validated
+                            <span class="text-green-400">{% translate "Active" %}</span> — Credential stored and validated
                         {% elif report_state == "reconnect_required" %}
-                            <span class="text-yellow-400">Reconnect Required</span> — Encryption key changed, re-enter token
+                            <span class="text-yellow-400">{% translate "Reconnect Required" %}</span> — Encryption key changed, re-enter token
                         {% elif report_state == "encryption_unavailable" %}
-                            <span class="text-red-400">Encryption Unavailable</span> — Server configuration issue
+                            <span class="text-red-400">{% translate "Encryption Unavailable" %}</span> — Server configuration issue
                         {% elif report_state == "invalid_credentials" %}
-                            <span class="text-red-400">Invalid Credentials</span> — Token rejected by Vast.ai
+                            <span class="text-red-400">{% translate "Invalid Credentials" %}</span> — Token rejected by Vast.ai
                         {% else %}
-                            <span class="text-gray-400">Unknown</span>
+                            <span class="text-gray-400">{% translate "Unknown" %}</span>
                         {% endif %}
                     </p>
                     <a href="{% url 'accounts:profile' %}" class="inline-block mt-3 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded text-sm">
-                        Manage Connection
+                        {% translate "Manage Connection" %}
                     </a>
                 </div>
             </div>
@@ -721,6 +722,7 @@
 
 {{ earnings_chart|json_script:"vast-earnings-chart-data" }}
 
+<script>window.I18N_NO_EARNINGS = "{{ t_no_earnings|escapejs }}";</script>
 <script>
 (() => {
     'use strict';
@@ -1185,8 +1187,7 @@
             canvas.classList.add('hidden');
 
             if (emptyState) {
-                emptyState.textContent =
-                    'No earnings data available for this period.';
+                emptyState.textContent = window.I18N_NO_EARNINGS;
                 emptyState.classList.remove('hidden');
             }
 
@@ -1388,8 +1389,7 @@
 
             cell.colSpan = EXPECTED_COLUMN_COUNT;
             cell.className = 'p-4 text-center text-gray-400';
-            cell.textContent =
-                'No earnings data available for this period.';
+            cell.textContent = window.I18N_NO_EARNINGS;
 
             row.appendChild(cell);
             tableBody.appendChild(row);

@@ -12,3 +12,143 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+# Translators: dashboard/rig_list.html + app-base.js
+msgid "Show emails"
+msgstr "E-Mails anzeigen"
+
+# Translators: app-base.js
+msgid "Hide emails"
+msgstr "E-Mails verbergen"
+
+# Translators: dashboard/_rig_table.html title attr; chart-base.js tooltip
+msgid "Active job"
+msgstr "Aktiver Job"
+
+# Translators: dashboard/_rig_table.html title attr; chart-base.js tooltip
+msgid "No active job"
+msgstr "Kein aktiver Job"
+
+# Translators: dashboard/_metrics_cards.html th; dashboard/_report_table.html row label; chart-loaders.js y-axis
+msgid "Errors"
+msgstr "Fehler"
+
+# Translators: dashboard/_report_table.html th; chart-loaders.js tooltip unit
+msgid "MB"
+msgstr "MB"
+
+# Translators: app-base.js clock
+msgid "Loaded @ "
+msgstr "Geladen um "
+
+# Translators: app-base.js clock
+msgid "Refreshed @ "
+msgstr "Aktualisiert um "
+
+# Translators: chart-runtime.js status
+msgid "Loading chart data..."
+msgstr "Diagrammdaten werden geladen..."
+
+# Translators: chart-runtime.js plural
+msgid "Loading %s chart..."
+msgid_plural "Loading %s charts..."
+msgstr[0] "%s Diagramm wird geladen..."
+msgstr[1] "%s Diagramme werden geladen..."
+
+# Translators: chart-runtime.js summary ngettext pair
+msgid "%s chart loaded · %s without data · %s failed"
+msgid_plural "%s charts loaded · %s without data · %s failed"
+msgstr[0] "%s Diagramm geladen · %s ohne Daten · %s fehlgeschlagen"
+msgstr[1] "%s Diagramme geladen · %s ohne Daten · %s fehlgeschlagen"
+
+# Translators: chart-runtime.js status
+msgid "Unable to load chart data."
+msgstr "Diagrammdaten konnten nicht geladen werden."
+
+# Translators: chart-loaders.js status
+msgid "Unable to load chart data. Reload the chart to retry."
+msgstr "Diagrammdaten konnten nicht geladen werden. Lade das Diagramm neu, um es erneut zu versuchen."
+
+# Translators: chart-loaders.js status
+msgid "No data available for this period."
+msgstr "Für diesen Zeitraum liegen keine Daten vor."
+
+# Translators: chart-loaders.js (logged)
+msgid "Invalid chart API response."
+msgstr "Ungültige Diagramm-API-Antwort."
+
+# Translators: chart-loaders.js (logged)
+msgid "Invalid dataset at index %s"
+msgstr "Ungültiger Datensatz bei Index %s"
+
+# Translators: chart-loaders.js (logged)
+msgid "Dataset length does not match chart labels."
+msgstr "Datensatzlänge stimmt nicht mit den Diagrammbezeichnungen überein."
+
+# Translators: chart-loaders.js (logged)
+msgid "Chart dataset contains an invalid value."
+msgstr "Der Diagrammdatensatz enthält einen ungültigen Wert."
+
+# Translators: chart-loaders.js (logged)
+msgid "Chart datasets use different time ranges."
+msgstr "Diagrammdatensätze verwenden unterschiedliche Zeiträume."
+
+# Translators: chart-loaders.js (logged)
+msgid "The chart API returned invalid JSON."
+msgstr "Die Diagramm-API gab ungültiges JSON zurück."
+
+# Translators: chart-loaders.js fallback label
+msgid "Unnamed series"
+msgstr "Unbenannte Serie"
+
+# Translators: chart-loaders.js legend suffix
+msgid " Read"
+msgstr " Lesen"
+
+# Translators: chart-loaders.js legend suffix
+msgid " Write"
+msgstr " Schreiben"
+
+# Translators: chart-loaders.js legend suffix
+msgid " RX"
+msgstr " RX"
+
+# Translators: chart-loaders.js legend suffix
+msgid " TX"
+msgstr " TX"
+
+# Translators: chart-loaders.js legend suffix
+msgid " Errors"
+msgstr " Fehler"
+
+# Translators: chart-registry.js unit suffix
+msgid " MHz"
+msgstr " MHz"
+
+# Translators: chart-registry.js unit suffix
+msgid " IOPS"
+msgstr " IOPS"
+
+# Translators: chart-registry.js unit suffix
+msgid " days"
+msgid_plural " days"
+msgstr[0] " Tage"
+msgstr[1] " Tage"
+
+# Translators: chart-loaders.js tooltip unit
+msgid " errors"
+msgid_plural " errors"
+msgstr[0] " Fehler"
+msgstr[1] " Fehler"
+
+# Translators: chart-loaders.js tooltip unit
+msgid " MB"
+msgstr " MB"
+
+# Translators: chart-loaders.js y-axis unit
+msgid "Load"
+msgstr "Last"
+
+# Translators: chart-loaders.js tooltip unit
+msgid "GB"
+msgstr "GB"

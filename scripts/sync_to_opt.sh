@@ -78,6 +78,18 @@ if [ -d "$WORKSPACE/gpu_monitor/static" ]; then
     echo "  Synced: static/"
 fi
 
+# ── Step 2c: Copy locale catalogs ────────────────────────────────────
+# Only locale/ is synced. makemessages/compilemessages are development
+# steps (run in the workspace, then committed) and are never run here.
+echo "--- Locale catalogs ---"
+if [ -d "$WORKSPACE/gpu_monitor/locale" ]; then
+    mkdir -p "$OPT/gpu_monitor/locale"
+    rsync -av --delete \
+        "$WORKSPACE/gpu_monitor/locale/" "$OPT/gpu_monitor/locale/" 2>/dev/null \
+    || cp -r "$WORKSPACE/gpu_monitor/locale/"* "$OPT/gpu_monitor/locale/" 2>/dev/null || true
+    echo "  Synced: locale/"
+fi
+
 # ── Step 3: Copy management commands ────────────────────────────────
 echo "--- Management commands ---"
 for cmd_dir in "$WORKSPACE/gpu_monitor/"*/management/commands/; do

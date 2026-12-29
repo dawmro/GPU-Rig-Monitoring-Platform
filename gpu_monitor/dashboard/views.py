@@ -4,6 +4,7 @@ from django.http import Http404, HttpResponse
 from django.views.decorators.http import require_POST
 from django.core.cache import cache
 from django.utils import timezone
+from django.utils.translation import get_language
 from datetime import timedelta
 from functools import wraps
 from statistics import pstdev, median
@@ -902,8 +903,10 @@ def htmx_report_data(request, uuid):
     if range_hours not in (24, 168, 720):
         range_hours = 24
 
-    # Cache report data per rig+range (55s TTL — under heartbeat interval)
-    cache_key = f'report_{uuid}_{range_hours}'
+    # Cache report data per rig+range+language (55s TTL — under heartbeat
+    # interval). The language suffix keeps translated labels from leaking
+    # between users of different languages.
+    cache_key = f'report_{uuid}_{range_hours}_{get_language()}'
     context = cache.get(cache_key)
     if context is None:
         context = _build_report_context(uuid, str(uuid), range_hours)

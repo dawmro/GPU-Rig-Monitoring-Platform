@@ -1,0 +1,16 @@
+{% load i18n %}
+{% get_current_language as LANGUAGE_CODE %}
+<form action="{% url 'set_language' %}" method="post" class="inline-flex items-center">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <label class="sr-only" for="language-select-{{ selector_id|default:'nav' }}">{% translate "Language" %}</label>
+    <select id="language-select-{{ selector_id|default:'nav' }}" name="language"
+            onchange="this.form.submit()"
+            class="bg-gray-700 border border-gray-600 rounded text-gray-200 text-xs px-1.5 py-1 focus:outline-none focus:border-blue-500">
+        {% get_available_languages as LANGS %}
+        {% for code, name in LANGS %}
+        <option value="{{ code }}"{% if code == LANGUAGE_CODE %} selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit" class="sr-only">{% translate "Switch language" %}</button>
+</form>

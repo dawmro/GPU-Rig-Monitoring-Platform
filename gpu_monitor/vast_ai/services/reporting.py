@@ -68,11 +68,26 @@ def normalize_flops_to_tflops(value_flops):
     return d
 
 
-EARNING_COMPONENT_FIELDS = (
+# Fields that make up the historical machine total. `sla_earn` is shown in the
+# per-machine breakdown but is not part of this sum: the account-level earnings
+# summary has no SLA component, so including it would break comparability.
+CORE_EARNING_FIELDS = (
     "gpu_earn",
     "sto_earn",
     "bwu_earn",
     "bwd_earn",
+)
+EARNING_COMPONENT_FIELDS = CORE_EARNING_FIELDS + ("sla_earn",)
+
+# (key, API field, English label, Tailwind colour class) in display order.
+# Colours reuse the dashboard palette: GPU blue, storage green, bandwidth
+# up/down yellow/red (as in the earnings chart), SLA purple.
+EARNINGS_BREAKDOWN_SPEC = (
+    ("gpu", "gpu_earn", "GPU Earnings", "text-blue-400"),
+    ("storage", "sto_earn", "Storage Earnings", "text-green-400"),
+    ("bw_up", "bwu_earn", "Bandwidth Up Earnings", "text-yellow-400"),
+    ("bw_down", "bwd_earn", "Bandwidth Down Earnings", "text-red-400"),
+    ("sla", "sla_earn", "SLA Earnings", "text-purple-400"),
 )
 
 
@@ -82,6 +97,8 @@ def build_machine_earnings_index(earnings_payload, period_days):
     if not isinstance(records, list):
         return index
 
+    days = Decimal(period_days)
+
     for record in records:
         if not isinstance(record, dict):
             continue
@@ -89,38 +106,65 @@ def build_machine_earnings_index(earnings_payload, period_days):
         if machine_id is None:
             continue
 
-        known_values = []
+        components = {}
         for field in EARNING_COMPONENT_FIELDS:
             value = to_decimal(record.get(field))
             if value is not None:
-                known_values.append(value)
+                components[field] = value
 
         # Do not turn an entirely absent set of components into zero revenue.
-        if not known_values:
+        if not components:
             continue
 
-        total = sum(known_values, Decimal("0"))
+        core_known = [
+            components[field]
+            for field in CORE_EARNING_FIELDS
+            if field in components
+        ]
+        total = sum(core_known, Decimal("0"))
+        partial = len(core_known) != len(CORE_EARNING_FIELDS)
+
         key = str(machine_id)
-        if key in index:
-            # Duplicate rows should be handled deliberately. For this API shape,
-            # aggregate component totals rather than silently overwrite.
-            index[key]["total"] += total
-            index[key]["daily_average"] = (
-                index[key]["total"] / Decimal(period_days)
-            )
-            index[key]["partial_components"] |= (
-                len(known_values) != len(EARNING_COMPONENT_FIELDS)
-            )
-        else:
-            index[key] = {
-                "total": total,
-                "daily_average": total / Decimal(period_days),
-                "partial_components": (
-                    len(known_values) != len(EARNING_COMPONENT_FIELDS)
-                ),
+        entry = index.get(key)
+        if entry is None:
+            entry = {
+                "total": Decimal("0"),
+                "daily_average": Decimal("0"),
+                "partial_components": False,
+                "components": {},
+                "component_daily_average": {},
             }
+            index[key] = entry
+
+        # Duplicate machine rows are aggregated component-wise rather than
+        # silently overwriting earlier data.
+        entry["total"] += total
+        entry["daily_average"] = entry["total"] / days
+        entry["partial_components"] |= partial
+
+        for field, value in components.items():
+            component_total = entry["components"].get(field, Decimal("0")) + value
+            entry["components"][field] = component_total
+            entry["component_daily_average"][field] = component_total / days
 
     return index
+
+
+def build_earnings_breakdown(earnings_info):
+    """Build the ordered, colour-coded per-machine earnings breakdown rows."""
+    components = earnings_info.get("components", {})
+    daily = earnings_info.get("component_daily_average", {})
+
+    return [
+        {
+            "key": key,
+            "value": daily.get(field),
+            "total": components.get(field),
+            "color": color,
+            "label": label,
+        }
+        for key, field, label, color in EARNINGS_BREAKDOWN_SPEC
+    ]
 
 
 SENSITIVE_KEY_FRAGMENTS = {
@@ -292,6 +336,9 @@ def build_report_context(payloads: dict, period_days: int = 30) -> dict:
             "historical_daily_average": historical_daily_avg,
             "historical_total": historical_total,
             "partial_components": partial_components,
+            "earnings_breakdown": (
+                build_earnings_breakdown(earnings_info) if earnings_info else []
+            ),
             "reliability_pct": to_decimal(machine.get("reliability2")) * Decimal("100") if to_decimal(machine.get("reliability2")) is not None else None,
             "gpu_ram_gb": normalize_mb_to_gb(machine.get("gpu_ram")),
             "cpu_ram_gb": normalize_mb_to_gb(machine.get("cpu_ram")),

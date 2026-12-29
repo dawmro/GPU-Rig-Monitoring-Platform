@@ -1,8 +1,16 @@
 # Plan: Per-machine earnings breakdown on the Vast.ai dashboard
 
-Status: **planning only — no code changes in this branch.**
+Status: **implemented on this branch** (`plan/vast-ai-machine-earning-breakdown`).
 Branch: `plan/vast-ai-machine-earning-breakdown`
 Target: machine cards in the Machines tab of `gpu_monitor/vast_ai/templates/vast_ai/report.html`
+
+Implementation follows the recommended defaults: D1 daily averages (`/day`),
+D2 `sla_earn` displayed but excluded from `historical_total`, D3 `reliability`
+ignored in the money row, D4 bare numbers with `$` only in the historical row,
+D5 two decimals, D6 `—` for missing components, D7 second line under
+`Machine API:`. Tests live in
+`gpu_monitor/vast_ai/tests/test_machine_earnings_breakdown.py` (the older
+`test_reporting.py` / `test_phase1*.py` modules were already stale on `main`).
 
 ## 1. Goal
 
@@ -129,7 +137,9 @@ Under the existing `Machine API:` row (do not alter it), add:
 
 - Output matches the requested example:
   `| 0.48 | 0.06 | 0.00 | 0.01 | 0.00 | /day` with each number in its component
-  colour and a `title` tooltip naming the component and the period total.
+  colour and a `title` tooltip naming the component. Implemented with the
+  component label only in the per-value tooltip; the row-level tooltip explains
+  the period basis ("Average daily earnings over the last N days").
 - `--` (`—`) is used for not-reported components instead of `0.00`.
 - If the machine has no earnings record at all, the row is omitted (matches
   the existing "no historical earnings data" rule) — optionally add a muted
@@ -233,5 +243,6 @@ python3 gpu_monitor/manage.py check
 
 Manual check on a page with a real Vast.ai connection: period 7/30/90/365,
 each card shows the inline row, PL/DE/RU commas render correctly, no layout
-overflow at 3-column width, tooltip names each component, `/day` values match
-`Historical Avg (Nd)` when summed.
+overflow at 3-column width, tooltip names each component, and the GPU + Storage
++ Bandwidth values sum to `Historical Avg (Nd)` (SLA is shown separately and
+excluded from that total, per D2).

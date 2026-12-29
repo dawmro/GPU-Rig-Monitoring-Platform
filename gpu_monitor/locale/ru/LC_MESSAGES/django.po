@@ -3949,3 +3949,11 @@ msgstr "Превышение температурного порога (%(temp)s
 # Translators: accounts/password_reset_done.html
 msgid "Didn't receive the email? Make sure you entered the correct email address, or"
 msgstr "Не получили письмо? Убедитесь, что указан правильный адрес электронной почты, или"
+
+# Translators: vast_ai/report.html machine card breakdown
+msgid "SLA Earnings"
+msgstr "Доходы по SLA"
+
+# Translators: vast_ai/report.html machine card breakdown tooltip
+msgid "Average daily earnings over the last %(days)s days"
+msgstr "Средний дневной доход за последние %(days)s дней"

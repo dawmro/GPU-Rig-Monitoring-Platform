@@ -3930,3 +3930,11 @@ msgstr "Überschreitung des Temperaturschwellenwerts (%(temp)s°C)"
 # Translators: accounts/password_reset_done.html
 msgid "Didn't receive the email? Make sure you entered the correct email address, or"
 msgstr "Keine E-Mail erhalten? Prüfen Sie, ob Sie die richtige E-Mail-Adresse eingegeben haben, oder"
+
+# Translators: vast_ai/report.html machine card breakdown
+msgid "SLA Earnings"
+msgstr "SLA-Einnahmen"
+
+# Translators: vast_ai/report.html machine card breakdown tooltip
+msgid "Average daily earnings over the last %(days)s days"
+msgstr "Durchschnittliche tägliche Einnahmen der letzten %(days)s Tage"

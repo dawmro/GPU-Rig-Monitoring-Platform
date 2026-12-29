@@ -3949,3 +3949,11 @@ msgstr "Przekroczenia progu temperatury (%(temp)s°C)"
 # Translators: accounts/password_reset_done.html
 msgid "Didn't receive the email? Make sure you entered the correct email address, or"
 msgstr "Nie otrzymałeś e-maila? Sprawdź, czy podałeś prawidłowy adres e-mail, lub"
+
+# Translators: vast_ai/report.html machine card breakdown
+msgid "SLA Earnings"
+msgstr "Zarobki z SLA"
+
+# Translators: vast_ai/report.html machine card breakdown tooltip
+msgid "Average daily earnings over the last %(days)s days"
+msgstr "Średnie dzienne zarobki z ostatnich %(days)s dni"

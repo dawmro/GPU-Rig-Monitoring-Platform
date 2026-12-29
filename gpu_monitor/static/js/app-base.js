@@ -66,7 +66,10 @@
     function toggleAllOwnerEmails() {
         var btn = document.getElementById('toggle-owner-emails');
         if (!btn) return;
-        var showEmails = btn.querySelector('span').textContent === 'Show emails';
+        var label = btn.querySelector('span');
+        // State lives in a data attribute, not in the translated label text:
+        // comparing localized strings broke the toggle in non-English locales.
+        var showEmails = label.dataset.showing !== '1';
         document.querySelectorAll('.owner-row').forEach(function (row) {
             var safe = row.querySelector('.owner-safe');
             var email = row.querySelector('.owner-email');
@@ -78,7 +81,8 @@
                 if (email) email.classList.add('hidden');
             }
         });
-        btn.querySelector('span').textContent = showEmails ? 'Hide emails' : 'Show emails';
+        label.dataset.showing = showEmails ? '1' : '0';
+        label.textContent = showEmails ? label.dataset.ownerLabelHide : label.dataset.ownerLabelShow;
     }
 
     // Mobile hamburger menu: open on tap, close on outside click or

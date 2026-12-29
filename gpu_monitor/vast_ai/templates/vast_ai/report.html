@@ -261,7 +261,7 @@
                 </div>
 
                 <div id="machine-count" class="text-sm text-gray-400 mb-2">
-                    {% blocktranslate count total=machine_cards|length shown=machine_cards|length trimmed %}Showing {{ shown }} of {{ total }} machines{% plural %}Showing {{ shown }} of {{ total }} machines{% endblocktranslate %}
+                    {% blocktranslate with shown=machine_cards|length count total=machine_cards|length trimmed %}Showing {{ shown }} of {{ total }} machines{% plural %}Showing {{ shown }} of {{ total }} machines{% endblocktranslate %}
                 </div>
 
                 <div id="machine-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

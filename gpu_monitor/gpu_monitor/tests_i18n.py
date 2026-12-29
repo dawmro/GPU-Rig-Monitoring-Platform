@@ -118,3 +118,19 @@ class I18nCatalogCoverageTests(SimpleTestCase):
             with translation.override(lang):
                 body = JavaScriptCatalog().get(request).content.decode()
             self.assertIn(expected, body, f"{lang}: JS catalog missing translation")
+
+    def test_all_templates_compile(self):
+        """Every template in every app template dir must parse (catches tag errors)."""
+        from django.template.loader import get_template
+
+        root = Path(settings.BASE_DIR)
+        names = []
+        for f in root.rglob("*.html"):
+            parts = f.relative_to(root).parts
+            if "templates" not in parts:
+                continue
+            names.append("/".join(parts[parts.index("templates") + 1:]))
+        self.assertTrue(names)
+        for name in sorted(names):
+            with self.subTest(template=name):
+                get_template(name)

@@ -42,7 +42,7 @@
 
     // Write "Loaded @ HH:MM:SS" to all known clock elements.
     function initClocks() {
-        var text = interpolate(gettext('Loaded @ %s'), [formatTime(new Date())], true);
+        var text = interpolate(gettext('Loaded @ %s'), [formatTime(new Date())], false);
         CLOCK_IDS.forEach(function (id) {
             var el = document.getElementById(id);
             if (el) el.textContent = text;
@@ -53,7 +53,7 @@
     // Simplified: uses direct selector instead of fragile evt.detail parsing.
     function updateClocksOnHtmxSwap() {
         document.body.addEventListener('htmx:afterSwap', function () {
-            var text = interpolate(gettext('Refreshed @ %s'), [formatTime(new Date())], true);
+            var text = interpolate(gettext('Refreshed @ %s'), [formatTime(new Date())], false);
             CLOCK_IDS.forEach(function (id) {
                 var el = document.getElementById(id);
                 if (el) el.textContent = text;

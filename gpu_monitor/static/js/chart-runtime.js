@@ -184,7 +184,7 @@
         });
 
         updateLoadSummary(
-            interpolate(ngettext('Loading %s chart...', 'Loading %s charts...', total), [total], true)
+            interpolate(ngettext('Loading %s chart...', 'Loading %s charts...', total), [total], false)
         );
 
         var stats = {
@@ -306,7 +306,7 @@
                     stats.success
                 ),
                 [stats.success, stats.empty, stats.error],
-                true
+                false
             );
 
             updateLoadSummary(summary);

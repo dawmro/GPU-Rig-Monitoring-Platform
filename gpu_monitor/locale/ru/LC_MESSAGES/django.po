@@ -845,6 +845,14 @@ msgstr "%(count)s офлайн"
 msgid "Toggle owner email visibility for all rows"
 msgstr "Показать/скрыть email владельцев для всех строк"
 
+# Translators: dashboard/rig_list.html + app-base.js
+msgid "Show emails"
+msgstr "Показать email"
+
+# Translators: app-base.js
+msgid "Hide emails"
+msgstr "Скрыть email"
+
 # Translators: dashboard/rig_list.html placeholder
 msgid "Search rigs..."
 msgstr "Поиск rig'ов..."
@@ -928,6 +936,14 @@ msgstr "Мощность [Вт]"
 # Translators: dashboard/_rig_table.html th
 msgid "Agent"
 msgstr "Агент"
+
+# Translators: dashboard/_rig_table.html title attr; chart-base.js tooltip
+msgid "Active job"
+msgstr "Активная задача"
+
+# Translators: dashboard/_rig_table.html title attr; chart-base.js tooltip
+msgid "No active job"
+msgstr "Нет активной задачи"
 
 # Translators: dashboard/_rig_table.html empty
 msgid "No rigs found. Deploy the monitoring agent to enroll your first rig."
@@ -1519,6 +1535,10 @@ msgstr "RX"
 msgid "TX"
 msgstr "TX"
 
+# Translators: dashboard/_metrics_cards.html th; dashboard/_report_table.html row label; chart-loaders.js y-axis
+msgid "Errors"
+msgstr "Ошибки"
+
 # Translators: dashboard/_metrics_cards.html card
 msgid "Docker (%(count)s)"
 msgstr "Docker (%(count)s)"
@@ -2082,6 +2102,10 @@ msgstr "Таблица"
 msgid "Rows"
 msgstr "Строки"
 
+# Translators: dashboard/_report_table.html th; chart-loaders.js tooltip unit
+msgid "MB"
+msgstr "МБ"
+
 # Translators: chart title
 msgid "GPU Temperature"
 msgstr "Температура GPU"
@@ -2393,6 +2417,126 @@ msgstr "Покрытие лимита мощности: использовано
 # Translators: _report_table.html tooltip
 msgid "Thermal threshold statistics for GPU %(index)s. An exceedance means a recorded GPU temperature strictly greater than 85°C. Durations are estimated between adjacent valid temperature samples no more than one hour apart; missing values and longer gaps break events and are excluded from the observed-time denominator."
 msgstr "Статистика термических порогов для GPU %(index)s. Превышение означает зафиксированную температуру GPU строго выше 85 °C. Длительности оцениваются между соседними корректными сэмплами температуры с интервалом не более часа; пропущенные значения и большие разрывы прерывают события и исключаются из знаменателя наблюдаемого времени."
+
+# Translators: app-base.js clock
+msgid "Loaded @ "
+msgstr "Загружено в "
+
+# Translators: app-base.js clock
+msgid "Refreshed @ "
+msgstr "Обновлено в "
+
+# Translators: chart-runtime.js status
+msgid "Loading chart data..."
+msgstr "Загрузка данных графика..."
+
+# Translators: chart-runtime.js plural
+msgid "Loading %s chart..."
+msgid_plural "Loading %s charts..."
+msgstr[0] "Загрузка %s графика..."
+msgstr[1] "Загрузка %s графиков..."
+msgstr[2] "Загрузка %s графиков..."
+
+# Translators: chart-runtime.js summary ngettext pair
+msgid "%s chart loaded · %s without data · %s failed"
+msgid_plural "%s charts loaded · %s without data · %s failed"
+msgstr[0] "График загружен: %s · без данных: %s · с ошибками: %s"
+msgstr[1] "Графика загружено: %s · без данных: %s · с ошибками: %s"
+msgstr[2] "Графиков загружено: %s · без данных: %s · с ошибками: %s"
+
+# Translators: chart-runtime.js status
+msgid "Unable to load chart data."
+msgstr "Не удалось загрузить данные графика."
+
+# Translators: chart-loaders.js status
+msgid "Unable to load chart data. Reload the chart to retry."
+msgstr "Не удалось загрузить данные графика. Перезагрузите график, чтобы повторить."
+
+# Translators: chart-loaders.js status
+msgid "No data available for this period."
+msgstr "Нет данных за этот период."
+
+# Translators: chart-loaders.js (logged)
+msgid "Invalid chart API response."
+msgstr "Некорректный ответ API графика."
+
+# Translators: chart-loaders.js (logged)
+msgid "Invalid dataset at index %s"
+msgstr "Некорректный набор данных с индексом %s"
+
+# Translators: chart-loaders.js (logged)
+msgid "Dataset length does not match chart labels."
+msgstr "Длина набора данных не совпадает с метками графика."
+
+# Translators: chart-loaders.js (logged)
+msgid "Chart dataset contains an invalid value."
+msgstr "Набор данных графика содержит недопустимое значение."
+
+# Translators: chart-loaders.js (logged)
+msgid "Chart datasets use different time ranges."
+msgstr "Наборы данных графика используют разные диапазоны времени."
+
+# Translators: chart-loaders.js (logged)
+msgid "The chart API returned invalid JSON."
+msgstr "API графика вернул некорректный JSON."
+
+# Translators: chart-loaders.js fallback label
+msgid "Unnamed series"
+msgstr "Безымянный ряд"
+
+# Translators: chart-loaders.js legend suffix
+msgid " Read"
+msgstr " чтение"
+
+# Translators: chart-loaders.js legend suffix
+msgid " Write"
+msgstr " запись"
+
+# Translators: chart-loaders.js legend suffix
+msgid " RX"
+msgstr " RX"
+
+# Translators: chart-loaders.js legend suffix
+msgid " TX"
+msgstr " TX"
+
+# Translators: chart-loaders.js legend suffix
+msgid " Errors"
+msgstr " ошибки"
+
+# Translators: chart-registry.js unit suffix
+msgid " MHz"
+msgstr " МГц"
+
+# Translators: chart-registry.js unit suffix
+msgid " IOPS"
+msgstr " IOPS"
+
+# Translators: chart-registry.js unit suffix
+msgid " days"
+msgid_plural " days"
+msgstr[0] " дн."
+msgstr[1] " дн."
+msgstr[2] " дн."
+
+# Translators: chart-loaders.js tooltip unit
+msgid " errors"
+msgid_plural " errors"
+msgstr[0] " ошибки"
+msgstr[1] " ошибка"
+msgstr[2] " ошибок"
+
+# Translators: chart-loaders.js tooltip unit
+msgid " MB"
+msgstr " МБ"
+
+# Translators: chart-loaders.js y-axis unit
+msgid "Load"
+msgstr "Нагрузка"
+
+# Translators: chart-loaders.js tooltip unit
+msgid "GB"
+msgstr "ГБ"
 
 # Translators: gpu_filters.py short time unit (pgettext)
 msgctxt "short time unit"
@@ -3590,6 +3734,70 @@ msgstr "Задание cron запустится автоматически в �
 msgid "The rig will appear in <a href=\"%(link)s\" class=\"text-blue-400 hover:underline\">Fleet Overview</a> within 2 minutes."
 msgstr "rig появится в <a href=\"%(link)s\" class=\"text-blue-400 hover:underline\">Обзоре парка rigs</a> через 2 минуты."
 
+# Translators: static/js/chart-loaders.js
+msgid "%(name)s Errors"
+msgstr "%(name)s Ошибки"
+
+# Translators: static/js/chart-loaders.js
+msgid "%(name)s RX"
+msgstr "%(name)s RX"
+
+# Translators: static/js/chart-loaders.js
+msgid "%(name)s TX"
+msgstr "%(name)s TX"
+
+# Translators: static/js/chart-loaders.js
+msgid "%(name)s Read"
+msgstr "%(name)s Чтение"
+
+# Translators: static/js/chart-loaders.js
+msgid "%(name)s Write"
+msgstr "%(name)s Запись"
+
+# Translators: static/js/chart-loaders.js
+msgid "Chart loading failed:"
+msgstr "Ошибка загрузки графика:"
+
+# Translators: static/js/chart-runtime.js
+msgid "Cannot load charts: missing rig UUID."
+msgstr "Не удалось загрузить графики: отсутствует UUID rig."
+
+# Translators: static/js/chart-runtime.js
+msgid "Chart dependencies are not initialized."
+msgstr "Зависимости графиков не инициализированы."
+
+# Translators: static/js/chart-registry.js
+msgid "ChartLoaders is not initialized."
+msgstr "ChartLoaders не инициализирован."
+
+# Translators: static/js/chart-runtime.js
+msgid "Unexpected chart loader failure:"
+msgstr "Неожиданная ошибка загрузки графика:"
+
+# Translators: static/js/chart-runtime.js
+msgid "Unsupported chart range:"
+msgstr "Неподдерживаемый диапазон графика:"
+
+# Translators: static/js/app-base.js
+msgid "Loaded @ %s"
+msgstr "Загружено @ %s"
+
+# Translators: static/js/chart-registry.js
+msgid "IOPS"
+msgstr "IOPS"
+
+# Translators: static/js/chart-registry.js
+msgid "MHz"
+msgstr "MHz"
+
+# Translators: static/js/chart-registry.js
+msgid "days"
+msgstr "дн."
+
+# Translators: static/js/chart-loaders.js
+msgid "errors"
+msgstr "ошибки"
+
 # Translators: dashboard/rig_detail.html chart title
 msgid "Disk Usage"
 msgstr "Использование диска"
@@ -3613,3 +3821,131 @@ msgstr "Сетевой трафик"
 # Translators: dashboard/rig_detail.html chart title
 msgid "VRAM Bandwidth Saturation Index"
 msgstr "Индекс насыщения пропускной способности VRAM"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "(%(count)s running)"
+msgstr "(%(count)s запущено)"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "(max %(max)s)"
+msgstr "(макс. %(max)s)"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "BAR1:"
+msgstr "BAR1:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Core %(core)s:"
+msgstr "Ядро %(core)s:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Core:"
+msgstr "Ядро:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "ENABLED"
+msgstr "ВКЛЮЧЕНО"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Exit"
+msgstr "Выход"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Gfx"
+msgstr "Gfx"
+
+# Translators: dashboard/rig_detail.html
+msgid "Historical Charts"
+msgstr "Исторические графики"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "IOPS:"
+msgstr "IOPS:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Max clocks:"
+msgstr "Макс. частоты:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Mem:"
+msgstr "Память:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "OOM"
+msgstr "OOM"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Read:"
+msgstr "Чтение:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "SM"
+msgstr "SM"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Since last update"
+msgstr "С последнего обновления"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Thermal:"
+msgstr "Температурные пороги:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Top Processes"
+msgstr "Топ процессов"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Top Processes (%(total)s total)"
+msgstr "Топ процессов (всего %(total)s)"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "Write:"
+msgstr "Запись:"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "mem_max"
+msgstr "mem_max"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "rw"
+msgstr "rw"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "shutdown"
+msgstr "отключение"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "slowdown"
+msgstr "снижение частоты"
+
+# Translators: dashboard/_metrics_cards.html
+msgid "via"
+msgstr "через"
+
+# Translators: static/js/app-base.js
+msgid "Refreshed @ %s"
+msgstr "Обновлено @ %s"
+
+# Translators: dashboard/_report_table.html
+msgid "(above reported limit)"
+msgstr "(выше заявленного лимита)"
+
+# Translators: dashboard/_report_table.html
+msgid "Average temperature difference between the lowest and highest populated normalized power bands with at least five samples (%(low)s vs %(high)s):"
+msgstr "Средняя разница температур между наименьшим и наибольшим заполненным нормализованным диапазоном мощности с не менее чем пятью выборками (%(low)s против %(high)s):"
+
+# Translators: dashboard/_report_table.html
+msgid "GPU Identity Changes (%(hours)sh)"
+msgstr "Изменения идентификаторов GPU (%(hours)s ч)"
+
+# Translators: dashboard/_report_table.html
+msgid "High-minus-low utilization average-temperature difference:"
+msgstr "Разница средних температур при высоком и низком использовании:"
+
+# Translators: dashboard/_report_table.html
+msgid "Temperature Threshold Exceedance (%(temp)s°C)"
+msgstr "Превышение температурного порога (%(temp)s°C)"
+
+# Translators: accounts/password_reset_done.html
+msgid "Didn't receive the email? Make sure you entered the correct email address, or"
+msgstr "Не получили письмо? Убедитесь, что указан правильный адрес электронной почты, или"

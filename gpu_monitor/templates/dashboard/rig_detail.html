@@ -12,13 +12,13 @@
                     <span id="rig-name-text">{{ rig.name }}</span>
                     <button id="rig-rename-btn"
                             class="opacity-0 group-hover:opacity-50 hover:!opacity-100 transition-opacity p-1 rounded hover:bg-gray-700/50"
-                            title="Rename rig"
+                            title="{% translate "Rename rig" %}"
                             onclick="toggleRenameForm()">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
                     </button>
                     <button id="rig-delete-btn"
                             class="opacity-0 group-hover:opacity-50 hover:!opacity-100 transition-opacity p-1 rounded hover:bg-red-900/30 text-red-400"
-                            title="Delete rig"
+                            title="{% translate "Delete rig" %}"
                             onclick="showDeleteModal()">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                     </button>
@@ -71,10 +71,10 @@
             <button onclick="switchTab('charts')" id="tab-charts"
                     class="tab-btn pb-3 px-1 md:px-2 border-b-2 border-transparent text-gray-300 hover:text-gray-200 flex items-center gap-1 md:gap-2 whitespace-nowrap">
                 <span class="md:hidden text-base">📈</span>
-                <span class="hidden md:inline flex items-center gap-2">Historical Charts
+                <span class="hidden md:inline flex items-center gap-2">{% translate "Historical Charts" %}
                 <span class="text-xs text-gray-500 hover:text-gray-200 cursor-pointer"
                       onclick="event.stopPropagation(); loadCharts();"
-                      title="Reload charts">↻</span></span>
+                      title="{% translate "Reload charts" %}">↻</span></span>
             </button>
             <button onclick="switchTab('containers')" id="tab-containers"
                     class="tab-btn pb-3 px-1 md:px-2 border-b-2 border-transparent text-gray-300 hover:text-gray-200 flex items-center gap-1 md:gap-2 whitespace-nowrap">
@@ -143,7 +143,7 @@
     
         <div class="flex items-center justify-between mb-4">
             <p class="text-xs text-gray-400">
-                Historical telemetry
+                {% translate "Historical telemetry" %}
             </p>
 
             <p
@@ -152,7 +152,7 @@
                 role="status"
                 aria-live="polite"
             >
-                Charts not loaded
+                {% translate "Charts not loaded" %}
             </p>
         </div>
 

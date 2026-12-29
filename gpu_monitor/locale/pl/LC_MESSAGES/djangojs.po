@@ -220,3 +220,7 @@ msgstr "dni"
 # Translators: static/js/chart-loaders.js
 msgid "errors"
 msgstr "błędy"
+
+# Translators: static/js/app-base.js
+msgid "Refreshed @ %s"
+msgstr "Odświeżono @ %s"

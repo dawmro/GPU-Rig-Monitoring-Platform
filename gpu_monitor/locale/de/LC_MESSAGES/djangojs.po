@@ -216,3 +216,7 @@ msgstr "Tage"
 # Translators: static/js/chart-loaders.js
 msgid "errors"
 msgstr "Fehler"
+
+# Translators: static/js/app-base.js
+msgid "Refreshed @ %s"
+msgstr "Aktualisiert @ %s"

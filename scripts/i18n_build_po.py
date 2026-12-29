@@ -111,7 +111,9 @@ def build(lang: str, js: bool, rows: list[dict]) -> int:
     for r in rows:
         ctx = r['context'] or ''
         is_js = '.js' in ctx or 'JavaScript' in ctx
-        if js != is_js:
+        # django.po gets every row (templates/Python may share strings with JS);
+        # djangojs.po only needs the JS rows.
+        if js and not is_js:
             continue
         msgid = r['source_en']
         target = r[lang]

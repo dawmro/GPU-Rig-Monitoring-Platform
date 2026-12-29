@@ -53,7 +53,7 @@
     // Simplified: uses direct selector instead of fragile evt.detail parsing.
     function updateClocksOnHtmxSwap() {
         document.body.addEventListener('htmx:afterSwap', function () {
-            var text = 'Refreshed @ ' + formatTime(new Date());
+            var text = interpolate(gettext('Refreshed @ %s'), [formatTime(new Date())], true);
             CLOCK_IDS.forEach(function (id) {
                 var el = document.getElementById(id);
                 if (el) el.textContent = text;

@@ -936,3 +936,35 @@ id	source_en	context	pl	de	ru	forms	status
 0935	Memory & Swap	dashboard/rig_detail.html chart title	Pamięć i swap	Speicher & Swap	Память и swap	singular	approved
 0936	Network Traffic	dashboard/rig_detail.html chart title	Ruch sieciowy	Netzwerkverkehr	Сетевой трафик	singular	approved
 0937	VRAM Bandwidth Saturation Index	dashboard/rig_detail.html chart title	Indeks nasycenia przepustowości VRAM	VRAM-Bandbreitesättigungsindex	Индекс насыщения пропускной способности VRAM	singular	approved
+0938	(%(count)s running)	dashboard/_metrics_cards.html	(%(count)s uruchomionych)	(%(count)s laufend)	(%(count)s запущено)	singular	approved
+0939	(max %(max)s)	dashboard/_metrics_cards.html	(maks. %(max)s)	(max. %(max)s)	(макс. %(max)s)	singular	approved
+0940	BAR1:	dashboard/_metrics_cards.html	BAR1:	BAR1:	BAR1:	singular	approved
+0941	Core %(core)s:	dashboard/_metrics_cards.html	Rdzeń %(core)s:	Kern %(core)s:	Ядро %(core)s:	singular	approved
+0942	Core:	dashboard/_metrics_cards.html	Rdzeń:	Kern:	Ядро:	singular	approved
+0943	ENABLED	dashboard/_metrics_cards.html	WŁĄCZONE	AKTIV	ВКЛЮЧЕНО	singular	approved
+0944	Exit	dashboard/_metrics_cards.html	Kod wyjścia	Exit	Выход	singular	approved
+0945	Gfx	dashboard/_metrics_cards.html	Gfx	Gfx	Gfx	singular	approved
+0946	Historical Charts	dashboard/rig_detail.html	Wykresy historyczne	Historische Diagramme	Исторические графики	singular	approved
+0947	IOPS:	dashboard/_metrics_cards.html	IOPS:	IOPS:	IOPS:	singular	approved
+0948	Max clocks:	dashboard/_metrics_cards.html	Maks. taktowania:	Max. Taktraten:	Макс. частоты:	singular	approved
+0949	Mem:	dashboard/_metrics_cards.html	Pamięć:	Speicher:	Память:	singular	approved
+0950	OOM	dashboard/_metrics_cards.html	OOM	OOM	OOM	singular	approved
+0951	Read:	dashboard/_metrics_cards.html	Odczyt:	Lesen:	Чтение:	singular	approved
+0952	SM	dashboard/_metrics_cards.html	SM	SM	SM	singular	approved
+0953	Since last update	dashboard/_metrics_cards.html	Od ostatniej aktualizacji	Seit letzter Aktualisierung	С последнего обновления	singular	approved
+0954	Thermal:	dashboard/_metrics_cards.html	Progi temperaturowe:	Grenztemperaturen:	Температурные пороги:	singular	approved
+0955	Top Processes	dashboard/_metrics_cards.html	Najważniejsze procesy	Top-Prozesse	Топ процессов	singular	approved
+0956	Top Processes (%(total)s total)	dashboard/_metrics_cards.html	Najważniejsze procesy (%(total)s łącznie)	Top-Prozesse (%(total)s gesamt)	Топ процессов (всего %(total)s)	singular	approved
+0957	Write:	dashboard/_metrics_cards.html	Zapis:	Schreiben:	Запись:	singular	approved
+0958	mem_max	dashboard/_metrics_cards.html	mem_max	mem_max	mem_max	singular	approved
+0959	rw	dashboard/_metrics_cards.html	rw	rw	rw	singular	approved
+0960	shutdown	dashboard/_metrics_cards.html	wyłączenie	Herunterfahren	отключение	singular	approved
+0961	slowdown	dashboard/_metrics_cards.html	spowolnienie	Drosselung	снижение частоты	singular	approved
+0962	via	dashboard/_metrics_cards.html	przez	über	через	singular	approved
+0963	Refreshed @ %s	static/js/app-base.js	Odświeżono @ %s	Aktualisiert @ %s	Обновлено @ %s	singular	approved
+0964	(above reported limit)	dashboard/_report_table.html	(powyżej zgłoszonego limitu)	(über dem gemeldeten Limit)	(выше заявленного лимита)	singular	approved
+0965	Average temperature difference between the lowest and highest populated normalized power bands with at least five samples (%(low)s vs %(high)s):	dashboard/_report_table.html	Średnia różnica temperatur między najniższym a najwyższym zebranym znormalizowanym pasmem mocy z co najmniej pięcioma próbkami (%(low)s vs %(high)s):	Durchschnittliche Temperaturdifferenz zwischen dem niedrigsten und höchsten belegten normalisierten Leistungsband mit mindestens fünf Stichproben (%(low)s vs. %(high)s):	Средняя разница температур между наименьшим и наибольшим заполненным нормализованным диапазоном мощности с не менее чем пятью выборками (%(low)s против %(high)s):	singular	approved
+0966	GPU Identity Changes (%(hours)sh)	dashboard/_report_table.html	Zmiany identyfikacji GPU (%(hours)s h)	GPU-Identitätsänderungen (%(hours)s h)	Изменения идентификаторов GPU (%(hours)s ч)	singular	approved
+0967	High-minus-low utilization average-temperature difference:	dashboard/_report_table.html	Różnica średnich temperatur między wysokim a niskim wykorzystaniem:	Durchschnittstemperaturdifferenz hohe minus niedrige Auslastung:	Разница средних температур при высоком и низком использовании:	singular	approved
+0968	Temperature Threshold Exceedance (%(temp)s°C)	dashboard/_report_table.html	Przekroczenia progu temperatury (%(temp)s°C)	Überschreitung des Temperaturschwellenwerts (%(temp)s°C)	Превышение температурного порога (%(temp)s°C)	singular	approved
+0969	Didn't receive the email? Make sure you entered the correct email address, or	accounts/password_reset_done.html	Nie otrzymałeś e-maila? Sprawdź, czy podałeś prawidłowy adres e-mail, lub	Keine E-Mail erhalten? Prüfen Sie, ob Sie die richtige E-Mail-Adresse eingegeben haben, oder	Не получили письмо? Убедитесь, что указан правильный адрес электронной почты, или	singular	approved

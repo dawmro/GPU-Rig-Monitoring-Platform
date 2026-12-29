@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
-{% load i18n %}
+{% load i18n %}{% translate "Transaction" as t_transaction %}
 
 {% block title %}{% translate "Vast.ai Dashboard" %}{% endblock %}
 
@@ -19,7 +19,7 @@
 
     {% if report_state != "ready" %}
         <div class="bg-gray-800 border border-gray-700 rounded-lg p-6 text-center">
-            <h2 class="text-xl font-semibold mb-2">Vast.ai Dashboard</h2>
+            <h2 class="text-xl font-semibold mb-2">{% translate "Vast.ai Dashboard" %}</h2>
             <p class="text-gray-300 mb-4">{{ report_error }}</p>
             
             {% if report_state == "reconnect_required" or report_state == "invalid_credentials" %}
@@ -38,10 +38,10 @@
         <!-- Header -->
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
             <div>
-                <h2 class="text-2xl font-bold">Vast.ai Dashboard</h2>
+                <h2 class="text-2xl font-bold">{% translate "Vast.ai Dashboard" %}</h2>
                 <p class="text-gray-400">
-                    {% if safe_user.email %}{{ safe_user.email }}{% else %}Vast.ai Account{% endif %}
-                    {% if safe_user.balance is not None %} • Balance: ${{ safe_user.balance|floatformat:2 }}{% endif %}
+                    {% if safe_user.email %}{{ safe_user.email }}{% else %}{% translate "Vast.ai Account" %}{% endif %}
+                    {% if safe_user.balance is not None %} {% blocktranslate with balance=safe_user.balance|floatformat:2 %}• Balance: ${{ balance }}{% endblocktranslate %}{% endif %}
                 </p>
             </div>
             <div class="flex flex-wrap gap-2">
@@ -51,7 +51,7 @@
                             class="bg-gray-800 border border-gray-600 rounded px-3 py-1.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
                         {% for days in period_options %}
                             <option value="{{ days }}" {% if days == selected_period_days %}selected{% endif %}>
-                                Last {{ days }} days
+                                {% blocktranslate count days=days %}Last {{ days }} days{% plural %}Last {{ days }} days{% endblocktranslate %}
                             </option>
                         {% endfor %}
                     </select>
@@ -68,10 +68,10 @@
 
         <!-- Tab Navigation -->
         <div class="border-b border-gray-700 mb-6">
-            <nav aria-label="Dashboard navigation">
+            <nav aria-label="{% translate "Dashboard navigation" %}">
                 <div
                     role="tablist"
-                    aria-label="Dashboard tabs"
+                    aria-label="{% translate "Dashboard tabs" %}"
                     class="flex gap-1 overflow-x-auto"
                 >
                     <button
@@ -202,12 +202,12 @@
                                 <div class="bg-gray-900 border border-gray-700 rounded p-4">
                                     <div class="flex justify-between items-start">
                                         <div>
-                                            <p class="font-medium">{{ invoice.type|default:invoice.description|default:"Transaction" }}</p>
+                                            <p class="font-medium">{{ invoice.type|default:invoice.description|default:t_transaction }}</p>
                                             <p class="text-xs text-gray-400">
                                                 {% if invoice.invoice_date_str %}
-                                                    Invoice Date: {{ invoice.invoice_date_str }}
+                                                    {% blocktranslate with date=invoice.invoice_date_str %}Invoice Date: {{ date }}{% endblocktranslate %}
                                                 {% else %}
-                                                    Date unknown
+                                                    {% translate "Date unknown" %}
                                                 {% endif %}
                                             </p>
                                         </div>
@@ -237,7 +237,7 @@
                 tabindex="0"
             >
                 <div class="mb-4 flex flex-wrap gap-2">
-                    <input type="text" id="machine-search" placeholder="Search machines..." 
+                    <input type="text" id="machine-search" placeholder="{% translate "Search machines..." %}" 
                            class="bg-gray-800 border border-gray-600 rounded px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500 flex-1 min-w-[200px]">
                     <select id="machine-listed-filter" class="bg-gray-800 border border-gray-600 rounded px-3 py-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
                         <option value="">{% translate "All Listing Status" %}</option>
@@ -282,11 +282,11 @@
                             <div>
                                 <h4 class="font-semibold text-white">
                                     {% if machine.raw.num_gpus %}{{ machine.raw.num_gpus }}x {% endif %}
-                                    {% if machine.raw.gpu_name %}{{ machine.raw.gpu_name }}{% else %}Unknown GPU{% endif %}
+                                    {% if machine.raw.gpu_name %}{{ machine.raw.gpu_name }}{% else %}{% translate "Unknown GPU" %}{% endif %}
                                 </h4>
-                                <p class="text-xs text-gray-400">ID: {{ machine.machine_id }}</p>
+                                <p class="text-xs text-gray-400">{% translate "ID:" %} {{ machine.machine_id }}</p>
                                 {% if machine.raw.hostname %}
-                                <p class="text-xs text-gray-400">Hostname: {{ machine.raw.hostname }}</p>
+                                <p class="text-xs text-gray-400">{% translate "Hostname:" %} {{ machine.raw.hostname }}</p>
                                 {% endif %}
                             </div>
                             <div class="flex items-center gap-1">
@@ -344,9 +344,9 @@
                               <div class="flex justify-between text-sm mt-1">
                                   <span class="text-gray-400">
                                       {% if machine.partial_components %}
-                                          Historical Avg (partial data):
+                                          {% translate "Historical Avg (partial data):" %}
                                       {% else %}
-                                          Historical Avg ({{ selected_period_days }}d):
+                                          {% blocktranslate with days=selected_period_days %}Historical Avg ({{ days }}d):{% endblocktranslate %}
                                       {% endif %}
                                   </span>
 
@@ -506,7 +506,7 @@
                     </div>
                     {% empty %}
                     <div class="col-span-full text-center py-8 text-gray-400">
-                        No machines found. Connect your Vast.ai account to see machines.
+                        {% translate "No machines found. Connect your Vast.ai account to see machines." %}
                     </div>
                     {% endfor %}
                 </div>
@@ -525,7 +525,7 @@
                 tabindex="0"
             >
                 <div class="bg-gray-800 border border-gray-700 rounded-lg p-6">
-                    <h3 class="text-lg font-semibold mb-4">Daily Earnings ({{ selected_period_days }} days)</h3>
+                    <h3 class="text-lg font-semibold mb-4">{% blocktranslate count days=selected_period_days %}Daily Earnings ({{ days }} days){% plural %}Daily Earnings ({{ days }} days){% endblocktranslate %}</h3>
                     
                     <!-- Daily Earnings Chart -->
                     <div class="bg-gray-900 border border-gray-700 rounded-lg p-4 mb-6">
@@ -535,7 +535,7 @@
                                 {% translate "Daily Earnings Breakdown" %}
                             </h4>
                             <p class="text-sm text-gray-400 mt-1">
-                                Daily revenue by GPU, storage and bandwidth.
+                                {% translate "Daily revenue by GPU, storage and bandwidth." %}
                             </p>
                         </div>
 
@@ -544,7 +544,7 @@
                             <canvas
                                 id="vast-earnings-chart"
                                 role="img"
-                                aria-label="Stacked bar chart showing daily earnings by category"
+                                aria-label="{% translate "Stacked bar chart showing daily earnings by category" %}"
                             >
                                 Daily earnings breakdown chart.
                             </canvas>
@@ -590,7 +590,7 @@
                     </div>
 
                     <!-- Daily Earnings Table -->
-                    <h3 class="text-lg font-semibold mb-4 mt-6">Daily Earnings ({{ selected_period_days }} days)</h3>
+                    <h3 class="text-lg font-semibold mb-4 mt-6">{% blocktranslate count days=selected_period_days %}Daily Earnings ({{ days }} days){% plural %}Daily Earnings ({{ days }} days){% endblocktranslate %}</h3>
                     <div class="overflow-x-auto">
                         <table class="w-full text-sm">
                             <thead class="bg-gray-900">
@@ -625,19 +625,19 @@
                             <div class="bg-gray-900 border border-gray-700 rounded-lg p-4">
                                 <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
                                     <div>
-                                        <p class="font-medium">{{ invoice.type|default:invoice.description|default:"Transaction" }}</p>
+                                        <p class="font-medium">{{ invoice.type|default:invoice.description|default:t_transaction }}</p>
                                         <p class="text-sm text-gray-400">
                                             {% if invoice.invoice_date_str %}
-                                                Invoice Date: {{ invoice.invoice_date_str }}
+                                                {% blocktranslate with date=invoice.invoice_date_str %}Invoice Date: {{ date }}{% endblocktranslate %}
                                             {% elif invoice.when %}
                                                 {{ invoice.when|date:"Y-m-d H:i" }}
                                             {% elif invoice.date %}
                                                 {{ invoice.date|date:"Y-m-d H:i" }}
                                             {% else %}
-                                                Date unknown
+                                                {% translate "Date unknown" %}
                                             {% endif %}
                                             {% if invoice.paid_date_str %}
-                                                <br>Paid Date: {{ invoice.paid_date_str }}
+                                                <br>{% blocktranslate with date=invoice.paid_date_str %}Paid Date: {{ date }}{% endblocktranslate %}
                                             {% else %}
                                                 <br><span class="text-yellow-400">{% translate "Status: Pending" %}</span>
                                             {% endif %}
@@ -697,13 +697,13 @@
                     <h3 class="text-lg font-semibold mb-4">{% translate "Connection Status" %}</h3>
                     <p class="text-sm text-gray-300">
                         {% if report_state == "ready" %}
-                            <span class="text-green-400">{% translate "Active" %}</span> — Credential stored and validated
+                            <span class="text-green-400">{% translate "Active" %}</span> — {% translate "Credential stored and validated" %}
                         {% elif report_state == "reconnect_required" %}
-                            <span class="text-yellow-400">{% translate "Reconnect Required" %}</span> — Encryption key changed, re-enter token
+                            <span class="text-yellow-400">{% translate "Reconnect Required" %}</span> — {% translate "Encryption key changed, re-enter token" %}
                         {% elif report_state == "encryption_unavailable" %}
-                            <span class="text-red-400">{% translate "Encryption Unavailable" %}</span> — Server configuration issue
+                            <span class="text-red-400">{% translate "Encryption Unavailable" %}</span> — {% translate "Server configuration issue" %}
                         {% elif report_state == "invalid_credentials" %}
-                            <span class="text-red-400">{% translate "Invalid Credentials" %}</span> — Token rejected by Vast.ai
+                            <span class="text-red-400">{% translate "Invalid Credentials" %}</span> — {% translate "Token rejected by Vast.ai" %}
                         {% else %}
                             <span class="text-gray-400">{% translate "Unknown" %}</span>
                         {% endif %}

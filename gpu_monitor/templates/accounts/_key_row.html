@@ -14,7 +14,7 @@
                 <span class="text-xs text-gray-400">{% blocktranslate count counter=key.rig_count trimmed %}{{ counter }} rig{% plural %}{{ counter }} rigs{% endblocktranslate %}</span>
             </div>
             <div class="text-xs text-gray-400">{% translate "Created" %}: {{ key.created_at|date:"Y-m-d H:i" }}{% if key.revoked_at %} · {% translate "Revoked" %}: {{ key.revoked_at|date:"Y-m-d H:i" }}{% endif %}</div>
-            <div class="text-xs text-gray-400 font-mono">ID: {{ key.id }}</div>
+            <div class="text-xs text-gray-400 font-mono">{% translate "ID:" %} {{ key.id }}</div>
             <div class="text-xs text-gray-400">{% translate "Base name" %}: {{ key.base_name|default:"—" }}</div>
             <div class="text-xs text-gray-400">{% translate "Last used" %}: {% if key.last_used_at %}{{ key.last_used_at|date:"Y-m-d H:i" }}{% else %}{% translate "Never" %}{% endif %}</div>
             {% if key.rig_count > 1 %}

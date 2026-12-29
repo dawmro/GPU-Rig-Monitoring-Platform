@@ -1,6 +1,6 @@
 {# Live Metrics — Detailed Display #}
 {# Polled every 30s via HTMX #}
-{% load gpu_filters %}{% load i18n %}{% translate "Unknown" as t_unknown %}
+{% load gpu_filters %}{% load i18n %}{% translate "Unknown" as t_unknown %}{% translate "Unknown GPU" as t_unknown_gpu %}
 
 {# Color threshold specs (Phase 0.3). #}
 {# These map a numeric value to a color name via the #}
@@ -88,7 +88,7 @@ on the page. This keeps the bar from being noise.
 <!-- ════════════════════════════════════════════════════════════════ -->
 <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-4">
     <h3 class="text-gray-300 text-sm font-medium mb-2">
-        CPU
+        {% translate "CPU" %}
         {% if is_data_stale %}
         <span class="text-xs text-yellow-400 ml-1">{% translate "(stale)" %}</span>
         {% endif %}
@@ -98,13 +98,13 @@ on the page. This keeps the bar from being noise.
         {{ snapshot.cpu_model|default:t_unknown }}
     </div>
     <div class="text-sm text-gray-300 mb-2">
-        {{ snapshot.cpu_physical_cores|default:"?" }} {% translate "cores" %} / {{ snapshot.cpu_logical_cores|default:"?" }} threads
+        {{ snapshot.cpu_physical_cores|default:"?" }} {% translate "cores" %} / {{ snapshot.cpu_logical_cores|default:"?" }} {% translate "threads" %}
     </div>
 
     <!-- Temp / Freq / Load (moved here for readability) -->
     <div class="flex items-center gap-4 text-xs text-gray-500 mb-3">
         <span>
-            Temp:
+            {% translate "Temp:" %}
             {% if snapshot.cpu_temp_c != None %}
                 <span class="{{ snapshot.cpu_temp_c|tier_text:cpu_temp_t }}">
                     {{ snapshot.cpu_temp_c|floatformat:1 }}°C
@@ -113,7 +113,7 @@ on the page. This keeps the bar from being noise.
         </span>
         {% if snapshot.cpu_freq_current_mhz != None %}
         <span>
-            Freq:
+            {% translate "Freq:" %}
             <span class="text-cyan-400">
                 {{ snapshot.cpu_freq_current_mhz|floatformat:0 }} MHz
             </span>
@@ -126,7 +126,7 @@ on the page. This keeps the bar from being noise.
         {% endif %}
         {% if snapshot.cpu_load_avg_json %}
         <span>
-            Load:
+            {% translate "Load:" %}
             {% for val in snapshot.cpu_load_avg_json %}
                 <span class="text-gray-300">{{ val|floatformat:2 }}</span>{% if not forloop.last %} / {% endif %}
             {% endfor %}
@@ -153,13 +153,13 @@ on the page. This keeps the bar from being noise.
     {% if snapshot.cpu_utilization_per_core_json %}
     <details class="mb-2 group" open>
         <summary class="cursor-pointer text-xs text-gray-400 hover:text-gray-200 flex items-center gap-1">
-            <span>Per-Core Utilization ({{ snapshot.cpu_logical_cores }} logical {% translate "cores" %})</span>
+            <span>{% blocktranslate with count=snapshot.cpu_logical_cores %}Per-Core Utilization ({{ count }} logical cores){% endblocktranslate %}</span>
             <svg class="w-4 h-4 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
         </summary>
         <div class="mt-2 space-y-1">
             {% for core_val in snapshot.cpu_utilization_per_core_json %}
             <div class="flex items-center gap-2 text-xs whitespace-nowrap">
-                <span class="font-mono text-gray-400 w-14 text-right">Core {{ forloop.counter0 }}:</span>
+                <span class="font-mono text-gray-400 w-14 text-right">{% blocktranslate with core=forloop.counter0 %}Core {{ core }}:{% endblocktranslate %}</span>
                 <div class="flex-1 bg-gray-700 rounded-full h-1.5 overflow-hidden">
                     <div class="h-full rounded-full transition-all duration-200 ease-out {{ core_val|tier_fill:cpu_util_t|default:"bg-gray-400" }}"
                          style="width: {% if core_val != None %}{{ core_val }}{% else %}0{% endif %}%"></div>
@@ -177,13 +177,13 @@ on the page. This keeps the bar from being noise.
     {% if snapshot.cpu_temp_per_core_json %}
     <details class="mb-2 group" open>
         <summary class="cursor-pointer text-xs text-gray-400 hover:text-gray-200 flex items-center gap-1">
-            <span>Per-Core Temperature ({{ snapshot.cpu_logical_cores }} logical {% translate "cores" %})</span>
+            <span>{% blocktranslate with count=snapshot.cpu_logical_cores %}Per-Core Temperature ({{ count }} logical cores){% endblocktranslate %}</span>
             <svg class="w-4 h-4 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
         </summary>
         <div class="mt-2 space-y-1">
             {% for core_temp in snapshot.cpu_temp_per_core_json %}
             <div class="flex items-center gap-2 text-xs whitespace-nowrap">
-                <span class="font-mono text-gray-400 w-14 text-right">Core {{ forloop.counter0 }}:</span>
+                <span class="font-mono text-gray-400 w-14 text-right">{% blocktranslate with core=forloop.counter0 %}Core {{ core }}:{% endblocktranslate %}</span>
                 <div class="flex-1 bg-gray-700 rounded-full h-1.5 overflow-hidden">
                     <div class="h-full rounded-full transition-all duration-200 ease-out {{ core_temp|tier_fill:cpu_temp_t|default:'bg-gray-400' }}"
                          style="width: {% if core_temp != None %}{{ core_temp|cpu_temp_bar_width }}{% else %}0{% endif %}%"></div>
@@ -201,13 +201,13 @@ on the page. This keeps the bar from being noise.
     {% if snapshot.cpu_freq_per_core_json %}
     <details class="mb-2 group" open>
         <summary class="cursor-pointer text-xs text-gray-400 hover:text-gray-200 flex items-center gap-1">
-            <span>Per-Core Frequency ({{ snapshot.cpu_logical_cores }} logical {% translate "cores" %})</span>
+            <span>{% blocktranslate with count=snapshot.cpu_logical_cores %}Per-Core Frequency ({{ count }} logical cores){% endblocktranslate %}</span>
             <svg class="w-4 h-4 transition-transform group-open:rotate-90" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
         </summary>
         <div class="mt-2 space-y-1">
             {% for freq_obj in snapshot.cpu_freq_per_core_json %}
             <div class="flex items-center gap-2 text-xs whitespace-nowrap">
-                <span class="font-mono text-gray-400 w-14 text-right">Core {{ forloop.counter0 }}:</span>
+                <span class="font-mono text-gray-400 w-14 text-right">{% blocktranslate with core=forloop.counter0 %}Core {{ core }}:{% endblocktranslate %}</span>
                 {% if freq_obj %}
                     {% if freq_obj.current_mhz %}
                         <!-- Old format: object with current_mhz, min_mhz, max_mhz -->
@@ -239,7 +239,7 @@ on the page. This keeps the bar from being noise.
 
     {% elif snapshot %}
     <div class="text-sm text-gray-300 mb-2">
-        Utilization: {% if snapshot.cpu_utilization_pct != None %}
+        {% translate "Utilization:" %} {% if snapshot.cpu_utilization_pct != None %}
         <span class="{{ snapshot.cpu_utilization_pct|tier_text:cpu_util_t }}">{{ snapshot.cpu_utilization_pct|floatformat:1 }}%</span>
         {% else %}—{% endif %}
     </div>
@@ -253,7 +253,7 @@ on the page. This keeps the bar from being noise.
 <!-- ════════════════════════════════════════════════════════════════ -->
 <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-4">
     <h3 class="text-gray-300 text-sm font-medium mb-2">
-        Power Consumption
+        {% translate "Power Consumption" %}
         {% if is_data_stale %}
         <span class="text-xs text-yellow-400 ml-1">{% translate "(stale)" %}</span>
         {% endif %}
@@ -300,7 +300,7 @@ on the page. This keeps the bar from being noise.
 <!-- Memory -->
 <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-4">
     <h3 class="text-gray-300 text-sm font-medium mb-2">
-        Memory
+        {% translate "Memory" %}
         {% if is_data_stale %}
         <span class="text-xs text-yellow-400 ml-1">{% translate "(stale)" %}</span>
         {% endif %}
@@ -329,7 +329,7 @@ on the page. This keeps the bar from being noise.
     </div>
     {% if snapshot.swap_total_bytes %}
     <div class="mt-1 pt-1 border-t border-gray-700/50 text-xs text-gray-500">
-        Swap:
+        {% translate "Swap:" %}
         <span class="text-gray-300">{{ snapshot.swap_used_bytes|filesizeformat }}</span> /
         <span class="text-gray-300">{{ snapshot.swap_total_bytes|filesizeformat }}</span>
         {% widthratio snapshot.swap_used_bytes snapshot.swap_total_bytes 100 as swap_pct %}
@@ -353,7 +353,7 @@ on the page. This keeps the bar from being noise.
     <div class="text-sm text-gray-300">
         {{ snapshot.motherboard_json.model|default:"—" }}
         {% if snapshot.motherboard_json.bios_version %}
-        <span class="text-gray-600"> · BI{% translate "OS:" %} {{ snapshot.motherboard_json.bios_version }}</span>
+        <span class="text-gray-600"> · {% translate "BIOS:" %} {{ snapshot.motherboard_json.bios_version }}</span>
         {% endif %}
     </div>
 </div>
@@ -364,7 +364,7 @@ on the page. This keeps the bar from being noise.
 <!-- ════════════════════════════════════════════════════════════════ -->
 <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-4">
     <h3 class="text-gray-300 text-sm font-medium mb-2">
-        Storage ({{ storage_metrics|length }})
+        {% blocktranslate with count=storage_metrics|length %}Storage ({{ count }}){% endblocktranslate %}
         {% if is_data_stale %}
         <span class="text-xs text-yellow-400 ml-1">{% translate "(stale)" %}</span>
         {% endif %}
@@ -404,7 +404,7 @@ on the page. This keeps the bar from being noise.
             </div>
             <div class="flex items-center gap-4 text-xs text-gray-500">
                 {% if disk.capacity_bytes %}
-                <span>Capacity: {{ disk.capacity_bytes|filesizeformat }}</span>
+                <span>{% translate "Capacity:" %} {{ disk.capacity_bytes|filesizeformat }}</span>
                 {% with used_bytes=disk.capacity_bytes|default:0|multiply:disk.usage_pct|default:0|divide:100 %}
                 <span>{% translate "Used:" %} {{ used_bytes|filesizeformat }}</span>
                 {% endwith %}
@@ -415,7 +415,7 @@ on the page. This keeps the bar from being noise.
                 {% endwith %}
                 {% endif %}
                 {% if disk.temp_c != None %}
-                <span>Temp: {{ disk.temp_c|floatformat:1 }}°C</span>
+                <span>{% translate "Temp:" %} {{ disk.temp_c|floatformat:1 }}°C</span>
                 {% endif %}
                 {% if disk.smart_health %}
                 <span>{% translate "SMART:" %} <span class="{% if disk.smart_health == 'OK' %}text-green-400{% elif disk.smart_health == 'FAILING' %}text-red-400{% else %}text-gray-300{% endif %}">{{ disk.smart_health }}</span></span>
@@ -427,26 +427,26 @@ on the page. This keeps the bar from being noise.
                 {# Cumulative totals since boot #}
                 {% if disk.read_bytes_total != None or disk.write_bytes_total != None %}
                 <span class="text-gray-500">
-                    {% translate "Total:" %} Read <span class="text-gray-200">{{ disk.read_bytes_total|format_bytes_total }}</span>
-                    · Write <span class="text-gray-200">{{ disk.write_bytes_total|format_bytes_total }}</span>
+                    {% translate "Total:" %} {% translate "Read" %} <span class="text-gray-200">{{ disk.read_bytes_total|format_bytes_total }}</span>
+                    · {% translate "Write" %} <span class="text-gray-200">{{ disk.write_bytes_total|format_bytes_total }}</span>
                 </span>
                 {% endif %}
                 {# Deltas since last update + IOPS + utilization #}
                 <div class="flex items-center gap-3">
                     {% if disk.read_bytes_delta != None or disk.write_bytes_delta != None %}
                     <span class="text-gray-300">
-                        Since last update — Read: <span class="text-gray-200">{{ disk.read_bytes_delta|format_throughput_mb }} MB</span>
-                        · Write: <span class="text-gray-200">{{ disk.write_bytes_delta|format_throughput_mb }} MB</span>
+                        {% translate "Since last update" %} — {% translate "Read:" %} <span class="text-gray-200">{{ disk.read_bytes_delta|format_throughput_mb }} MB</span>
+                        · {% translate "Write:" %} <span class="text-gray-200">{{ disk.write_bytes_delta|format_throughput_mb }} MB</span>
                     </span>
                     {% endif %}
                     {% if disk.read_iops_delta != None or disk.write_iops_delta != None %}
                     <span class="text-gray-300">
-                        IOPS: <span class="text-gray-200">{{ disk.read_iops_delta|format_iops }} / {{ disk.write_iops_delta|format_iops }}</span>
+                        {% translate "IOPS:" %} <span class="text-gray-200">{{ disk.read_iops_delta|format_iops }} / {{ disk.write_iops_delta|format_iops }}</span>
                     </span>
                     {% endif %}
                     {% if disk.utilization_pct != None %}
                     <span class="text-gray-300">
-                        Util:
+                        {% translate "Util:" %}
                         <span class="{{ disk.utilization_pct|tier_text:disk_util_t }}">
                             {{ disk.utilization_pct|floatformat:1 }}%
                         </span>
@@ -467,7 +467,7 @@ on the page. This keeps the bar from being noise.
 <!-- ════════════════════════════════════════════════════════════════ -->
 <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-4">
     <h3 class="text-gray-300 text-sm font-medium mb-2">
-        GPU ({{ gpu_metrics|length }})
+        {% blocktranslate with count=gpu_metrics|length %}GPU ({{ count }}){% endblocktranslate %}
         {% if is_data_stale %}
         <span class="text-xs text-yellow-400 ml-1">{% translate "(stale)" %}</span>
         {% endif %}
@@ -478,7 +478,7 @@ on the page. This keeps the bar from being noise.
             <div class="flex items-center justify-between mb-1">
                 <span class="text-sm font-medium text-gray-200">
                     <span class="text-gray-500">GPU{{ gpu.gpu_index }}</span> 
-                    {{ gpu.model|default:"Unknown GPU" }}
+                    {{ gpu.model|default:t_unknown_gpu }}
                 </span>
                 {% if gpu.gpu_uuid %}
                 <span class="text-[10px] text-gray-500 font-mono break-all" title="{{ gpu.gpu_uuid }}">{{ gpu.gpu_uuid }}</span>
@@ -487,38 +487,38 @@ on the page. This keeps the bar from being noise.
             {# AIB Board Part Number (e.g., ASUS Astral, MSI Suprim) + Subvendor #}
             {% if gpu.gpu_board_part_number %}
             <div class="text-xs text-gray-500 mb-1">
-                Board: <span class="text-gray-300 font-mono">{{ gpu.gpu_board_part_number }}</span>
+                {% translate "Board:" %} <span class="text-gray-300 font-mono">{{ gpu.gpu_board_part_number }}</span>
             </div>
             {% endif %}
             {% if gpu.gpu_subvendor %}
             <div class="text-xs text-gray-500 mb-1">
-                Subvendor: <span class="text-gray-300 font-mono">{{ gpu.gpu_subvendor }}</span>
+                {% translate "Subvendor:" %} <span class="text-gray-300 font-mono">{{ gpu.gpu_subvendor }}</span>
             </div>
             {% endif %}
              {# Phase 2 static GPU identifiers #}
              {% if gpu.gpu_vbios %}
              <div class="text-xs text-gray-500 mb-1">
-                 VBI{% translate "OS:" %} <span class="text-gray-300 font-mono">{{ gpu.gpu_vbios }}</span>
+                 {% translate "VBIOS:" %} <span class="text-gray-300 font-mono">{{ gpu.gpu_vbios }}</span>
              </div>
              {% endif %}
              {% if gpu.pci_bus_id %}
              <div class="text-xs text-gray-500 mb-1">
-                 PCI Bus: <span class="text-gray-300 font-mono">{{ gpu.pci_bus_id }}</span>
+                 {% translate "PCI Bus:" %} <span class="text-gray-300 font-mono">{{ gpu.pci_bus_id }}</span>
              </div>
              {% endif %}
              {% if gpu.gpu_architecture %}
              <div class="text-xs text-gray-500 mb-1">
-                 Arch: <span class="text-gray-300 font-mono">{{ gpu.gpu_architecture }}</span>
+                 {% translate "Arch:" %} <span class="text-gray-300 font-mono">{{ gpu.gpu_architecture }}</span>
              </div>
              {% endif %}
              {% if gpu.gpu_bus_type %}
              <div class="text-xs text-gray-500 mb-1">
-                 Bus: <span class="text-gray-300 font-mono">{{ gpu.gpu_bus_type }}</span>
+                 {% translate "Bus:" %} <span class="text-gray-300 font-mono">{{ gpu.gpu_bus_type }}</span>
              </div>
              {% endif %}
              {% if gpu.gpu_board_id and gpu.gpu_board_id != 0 %}
              <div class="text-xs text-gray-500 mb-1">
-                 Board ID: <span class="text-gray-300 font-mono">{{ gpu.gpu_board_id }}</span>
+                 {% translate "Board ID:" %} <span class="text-gray-300 font-mono">{{ gpu.gpu_board_id }}</span>
              </div>
              {% endif %}
              {% if gpu.gpu_serial %}
@@ -528,19 +528,19 @@ on the page. This keeps the bar from being noise.
              {% endif %}
              {% if gpu.gpu_pci_subsystem %}
              <div class="text-xs text-gray-500 mb-1">
-                 PCI Subsystem: <span class="text-gray-300 font-mono">{{ gpu.gpu_pci_subsystem }}</span>
+                 {% translate "PCI Subsystem:" %} <span class="text-gray-300 font-mono">{{ gpu.gpu_pci_subsystem }}</span>
              </div>
              {% endif %}
              {% if gpu.gpu_inforom %}
                          <div class="text-xs text-gray-500 mb-1">
-                             INFOROM: <span class="text-gray-300 font-mono">{{ gpu.gpu_inforom }}</span>
+                             {% translate "INFOROM:" %} <span class="text-gray-300 font-mono">{{ gpu.gpu_inforom }}</span>
                          </div>
                          {% endif %}
                          {% if gpu.gpu_thermal_thresholds %}
                          <div class="text-xs text-gray-500 mb-1">
-                             Thermal: <span class="text-gray-300 font-mono">
+                             {% translate "Thermal:" %} <span class="text-gray-300 font-mono">
                                  {% with t=gpu.gpu_thermal_thresholds %}
-                                 shutdown={{ t.shutdown_c|default:"?" }}°C slowdown={{ t.slowdown_c|default:"?" }}°C mem_max={{ t.mem_max_c|default:"?" }}°C
+                                 {% translate "shutdown" %}={{ t.shutdown_c|default:"?" }}°C {% translate "slowdown" %}={{ t.slowdown_c|default:"?" }}°C {% translate "mem_max" %}={{ t.mem_max_c|default:"?" }}°C
                                  {% endwith %}
                              </span>
                          </div>
@@ -548,30 +548,30 @@ on the page. This keeps the bar from being noise.
 
                          {% if gpu.gpu_max_clocks %}
                          <div class="text-xs text-gray-500 mb-1">
-                             Max clocks: <span class="text-gray-300 font-mono">
-                                 Gfx={{ gpu.gpu_max_clocks.graphics_mhz|default:"?" }}
-                                 Mem={{ gpu.gpu_max_clocks.mem_mhz|default:"?" }}
-                                 SM={{ gpu.gpu_max_clocks.sm_mhz|default:"?" }} MHz
+                             {% translate "Max clocks:" %} <span class="text-gray-300 font-mono">
+                                 {% translate "Gfx" %}={{ gpu.gpu_max_clocks.graphics_mhz|default:"?" }}
+                                 {% translate "Mem" %}={{ gpu.gpu_max_clocks.mem_mhz|default:"?" }}
+                                 {% translate "SM" %}={{ gpu.gpu_max_clocks.sm_mhz|default:"?" }} MHz
                              </span>
                          </div>
                          {% endif %}
 
                          {% if gpu.gpu_pstates_util %}
                          <div class="text-xs text-gray-500 mb-1">
-                             P-states: <span class="text-gray-300 font-mono"
+                             {% translate "P-states:" %} <span class="text-gray-300 font-mono"
                                  title="{{ gpu.gpu_pstates_util.util }}">{{ gpu.gpu_pstates_util.flags }}</span>
                          </div>
                          {% endif %}
 
                          {% if gpu.gpu_mig_mode == 1 %}
                          <div class="text-xs text-gray-500 mb-1">
-                             {% translate "MIG:" %} <span class="text-yellow-300 font-mono">ENABLED</span>
+                             {% translate "MIG:" %} <span class="text-yellow-300 font-mono">{% translate "ENABLED" %}</span>
                          </div>
                          {% endif %}
 
                          {% if gpu.gpu_bar1_mb %}
                          <div class="text-xs text-gray-500 mb-1">
-                             BAR1: <span class="text-gray-300 font-mono">
+                             {% translate "BAR1:" %} <span class="text-gray-300 font-mono">
                                  {{ gpu.gpu_bar1_mb.used_mb }}/{{ gpu.gpu_bar1_mb.total_mb }} MB
                              </span>
                          </div>
@@ -604,7 +604,7 @@ on the page. This keeps the bar from being noise.
                         </div>
             <div class="flex items-center gap-8 text-xs text-gray-500 mb-1">
                 <span>
-                    Temp:
+                    {% translate "Temp:" %}
                     {% if gpu.gpu_temp_c != None %}
                         <span class="{{ gpu.gpu_temp_c|tier_text:gpu_temp_t }}">
                             {{ gpu.gpu_temp_c|floatformat:1 }}°C
@@ -612,13 +612,13 @@ on the page. This keeps the bar from being noise.
                     {% else %}—{% endif %}
                 </span>
                 {% if gpu.fan_speed_pct != None %}
-                <span>Fan: {{ gpu.fan_speed_pct|floatformat:0 }}%</span>
+                <span>{% translate "Fan:" %} {{ gpu.fan_speed_pct|floatformat:0 }}%</span>
                 {% endif %}
                 {% if gpu.gpu_core_clock_mhz != None %}
-                <span>Core: {{ gpu.gpu_core_clock_mhz }} MHz</span>
+                <span>{% translate "Core:" %} {{ gpu.gpu_core_clock_mhz }} MHz</span>
                 {% endif %}
                 {% if gpu.gpu_mem_clock_mhz != None %}
-                <span>Mem: {{ gpu.gpu_mem_clock_mhz }} MHz</span>
+                <span>{% translate "Mem:" %} {{ gpu.gpu_mem_clock_mhz }} MHz</span>
                 {% endif %}
             </div>
             {% if gpu.mem_used_mb != None and gpu.mem_total_mb %}
@@ -638,10 +638,10 @@ on the page. This keeps the bar from being noise.
                 <div class="flex items-center gap-8 text-xs text-gray-500 mb-1">
                     {% if gpu.mem_free_mb != None %}<span>{% translate "Free:" %} {{ gpu.mem_free_mb }} MB</span>{% endif %}
                     {% if gpu.power_draw_w != None %}
-                    <span>Power: {{ gpu.power_draw_w|floatformat:1 }}W{% if gpu.power_limit_w %} / {{ gpu.power_limit_w|floatformat:0 }}W{% endif %}</span>
+                    <span>{% translate "Power:" %} {{ gpu.power_draw_w|floatformat:1 }}W{% if gpu.power_limit_w %} / {{ gpu.power_limit_w|floatformat:0 }}W{% endif %}</span>
                     {% endif %}
                     {% if gpu.pcie_current_gen != None and gpu.pcie_current_width != None %}
-                    <span>PCIe: {% if gpu.pcie_current_gen < gpu.pcie_max_gen or gpu.pcie_current_width < gpu.pcie_max_width %}<span class="text-red-400" title="Max: Gen{{ gpu.pcie_max_gen }} x{{ gpu.pcie_max_width }}">Gen{{ gpu.pcie_current_gen }} x{{ gpu.pcie_current_width }} ⚠</span>{% else %}<span class="text-green-400">Gen{{ gpu.pcie_current_gen }} x{{ gpu.pcie_current_width }} ✓</span>{% endif %}</span>
+                    <span>{% translate "PCIe:" %} {% if gpu.pcie_current_gen < gpu.pcie_max_gen or gpu.pcie_current_width < gpu.pcie_max_width %}<span class="text-red-400" title="Max: Gen{{ gpu.pcie_max_gen }} x{{ gpu.pcie_max_width }}">Gen{{ gpu.pcie_current_gen }} x{{ gpu.pcie_current_width }} ⚠</span>{% else %}<span class="text-green-400">Gen{{ gpu.pcie_current_gen }} x{{ gpu.pcie_current_width }} ✓</span>{% endif %}</span>
                     {% endif %}
                 </div>
                 {% endif %}
@@ -659,7 +659,7 @@ on the page. This keeps the bar from being noise.
 {% if gpu_processes %}
 <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-4">
     <h3 class="text-gray-300 text-sm font-medium mb-2">
-        GPU Processes ({{ gpu_processes|length }})
+        {% blocktranslate with count=gpu_processes|length %}GPU Processes ({{ count }}){% endblocktranslate %}
         {% if is_data_stale %}
         <span class="text-xs text-yellow-400 ml-1">{% translate "(stale)" %}</span>
         {% endif %}
@@ -696,7 +696,7 @@ on the page. This keeps the bar from being noise.
 {% if top_cpu_processes or top_mem_processes %}
 <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-4">
     <h3 class="text-gray-300 text-sm font-medium mb-2">
-        Top Processes{% if process_count %} ({{ process_count }} total){% endif %}
+        {% if process_count %}{% blocktranslate with total=process_count %}Top Processes ({{ total }} total){% endblocktranslate %}{% else %}{% translate "Top Processes" %}{% endif %}
         {% if is_data_stale %}
         <span class="text-xs text-yellow-400 ml-1">{% translate "(stale)" %}</span>
         {% endif %}
@@ -765,7 +765,7 @@ on the page. This keeps the bar from being noise.
 {% if process_details %}
 <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-4">
     <h3 class="text-gray-300 text-sm font-medium mb-2">
-        Process Details
+        {% translate "Process Details" %}
         {% if is_data_stale %}<span class="text-xs text-yellow-400 ml-1">{% translate "(stale)" %}</span>{% endif %}
     </h3>
     <table class="w-full text-xs">
@@ -793,7 +793,7 @@ on the page. This keeps the bar from being noise.
 <!-- ════════════════════════════════════════════════════════════════ -->
 <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-4">
     <h3 class="text-gray-300 text-sm font-medium mb-2">
-        Network ({{ network_metrics|length }})
+        {% blocktranslate with count=network_metrics|length %}Network ({{ count }}){% endblocktranslate %}
         {% if is_data_stale %}
         <span class="text-xs text-yellow-400 ml-1">{% translate "(stale)" %}</span>
         {% endif %}
@@ -882,7 +882,7 @@ on the page. This keeps the bar from being noise.
     {% if running_containers %}
     <div class="bg-gray-800 border border-gray-700 rounded-lg p-4 mb-4">
         <h3 class="text-gray-300 text-sm font-medium mb-2">
-            {% translate "Container Details" %} ({{ running_containers|length }} running)
+            {% translate "Container Details" %} {% blocktranslate with count=running_containers|length %}({{ count }} running){% endblocktranslate %}
             {% if is_data_stale %}<span class="text-xs text-yellow-400 ml-1">{% translate "(stale)" %}</span>{% endif %}
         </h3>
         <div class="space-y-4">
@@ -928,9 +928,9 @@ on the page. This keeps the bar from being noise.
                         <div class="flex gap-2">
                             <dt class="text-gray-500 w-20 flex-shrink-0">{% translate "State:" %}</dt>
                             <dd class="text-gray-200">
-                                Started {{ c.manifeststate.started_at|default:"?" }}
-                                {% if c.manifeststate.oom_killed %}<span class="text-red-400 ml-1">OOM</span>{% endif %}
-                                {% if c.manifeststate.exit_code != 0 %}<span class="text-yellow-400 ml-1">Exit {{ c.manifeststate.exit_code }}</span>{% endif %}
+                                {% translate "Started" %} {{ c.manifeststate.started_at|default:"?" }}
+                                {% if c.manifeststate.oom_killed %}<span class="text-red-400 ml-1">{% translate "OOM" %}</span>{% endif %}
+                                {% if c.manifeststate.exit_code != 0 %}<span class="text-yellow-400 ml-1">{% translate "Exit" %} {{ c.manifeststate.exit_code }}</span>{% endif %}
                             </dd>
                         </div>
                         {% endif %}
@@ -940,7 +940,7 @@ on the page. This keeps the bar from being noise.
                             <dt class="text-gray-500 w-20 flex-shrink-0">{% translate "Mounts:" %}</dt>
                             <dd class="text-gray-200 min-w-0">
                                 {% for m in c.manifestmounts %}
-                                <div class="break-words">{{ m.source }} → {{ m.destination }} ({{ m.type }}{% if m.rw %}, rw{% endif %})</div>
+                                <div class="break-words">{{ m.source }} → {{ m.destination }} ({{ m.type }}{% if m.rw %}, {% translate "rw" %}{% endif %})</div>
                                 {% endfor %}
                             </dd>
                         </div>
@@ -951,7 +951,7 @@ on the page. This keeps the bar from being noise.
                             <dt class="text-gray-500 w-20 flex-shrink-0">{% translate "Networks:" %}</dt>
                             <dd class="text-gray-200 min-w-0">
                                 {% for net_name, net_info in c.manifestnetworks.items %}
-                                <div class="break-words">{{ net_name }}: {{ net_info.ip }}{% if net_info.gateway %} via {{ net_info.gateway }}{% endif %}</div>
+                                <div class="break-words">{{ net_name }}: {{ net_info.ip }}{% if net_info.gateway %} {% translate "via" %} {{ net_info.gateway }}{% endif %}</div>
                                 {% endfor %}
                             </dd>
                         </div>
@@ -1014,7 +1014,7 @@ on the page. This keeps the bar from being noise.
                     <div class="flex gap-2">
                         <dt class="text-gray-500 w-20 flex-shrink-0">{% translate "Restart:" %}</dt>
                         <dd class="text-gray-200">
-                            {{ c.manifestrestart_policy.name }}{% if c.manifestrestart_policy.max_retry > 0 %} (max {{ c.manifestrestart_policy.max_retry }}){% endif %}
+                            {{ c.manifestrestart_policy.name }}{% if c.manifestrestart_policy.max_retry > 0 %} {% blocktranslate with max=c.manifestrestart_policy.max_retry %}(max {{ max }}){% endblocktranslate %}{% endif %}
                         </dd>
                     </div>
                     {% endif %}

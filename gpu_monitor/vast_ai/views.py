@@ -12,6 +12,7 @@ from .services.security import (
 )
 from .services.api import (
     VastAIAuthenticationError,
+    VastAIAccessDeniedError,
     VastAIRateLimitError,
     VastAIUnavailableError,
     VastAIAPIError,

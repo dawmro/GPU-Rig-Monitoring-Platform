@@ -1,10 +1,11 @@
 {% extends "base.html" %}
 {% load static %}
-{% load i18n %}{% translate "Transaction" as t_transaction %}
+{% load i18n %}
 
 {% block title %}{% translate "Vast.ai Dashboard" %}{% endblock %}
 
 {% block content %}
+{% translate "Transaction" as t_transaction %}
 <div class="max-w-[95%] mx-auto">
     {% if messages %}
         {% for message in messages %}

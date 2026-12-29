@@ -13,6 +13,7 @@ English plural forms are supplied below for the rows whose `forms` column is
 from __future__ import annotations
 
 import csv
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -45,6 +46,18 @@ PLURAL_EN = {
     'Showing %(shown)s of %(total)s machines': 'Showing %(shown)s of %(total)s machines',
     'Daily Earnings (%(days)s days)': 'Daily Earnings (%(days)s days)',
 }
+
+
+def template_msgid(s: str) -> str:
+    """Escape literal percent signs for Django template translation lookups.
+
+    Django's {% translate %}/{% blocktranslate %} compile-time FilterExpression
+    doubles every literal '%' in the msgid before calling gettext (leaving
+    placeholders like %(name)s / %s intact), so template entries in django.po
+    must carry the doubled form to match. Python gettext() strings keep a
+    single '%'.
+    """
+    return re.sub(r'%(?![sd(])', '%%', s)
 
 
 def esc(s: str) -> str:
@@ -118,6 +131,9 @@ def build(lang: str, js: bool, rows: list[dict]) -> int:
         msgid = r['source_en']
         target = r[lang]
         context = ctx.strip()
+        is_template = (not js) and '.html' in ctx
+        if is_template:
+            target = template_msgid(target)
         msgctxt = None
         if context.startswith('msgctxt:'):
             msgctxt = context.split(':', 1)[1].strip()
@@ -130,6 +146,9 @@ def build(lang: str, js: bool, rows: list[dict]) -> int:
             out.append(f'msgctxt "{esc(msgctxt)}"')
         if r['forms'] == 'plural':
             plural = PLURAL_EN[msgid]
+            if is_template:
+                msgid = template_msgid(msgid)
+                plural = template_msgid(plural)
             forms = target.split('|')
             if len(forms) < 2:
                 raise SystemExit(f'plural row needs >=2 forms: {r["id"]} {lang}')
@@ -138,6 +157,8 @@ def build(lang: str, js: bool, rows: list[dict]) -> int:
             for i, f in enumerate(forms):
                 out.append(f'msgstr[{i}] "{esc(f)}"')
         else:
+            if is_template:
+                msgid = template_msgid(msgid)
             out.append(f'msgid "{esc(msgid)}"')
             out.append(f'msgstr "{esc(target)}"')
         out.append('')

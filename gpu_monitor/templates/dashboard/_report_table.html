@@ -112,7 +112,7 @@
 <!-- GPU Temperature Threshold Exceedance Statistics -->
 <div class="overflow-x-auto mb-4">
     <h4 class="text-xs font-semibold text-gray-300 mb-2"
-        title="Thermal threshold statistics for GPU {{ gpu.gpu_index }}. An exceedance means a recorded GPU temperature strictly greater than 85°C. Durations are estimated between adjacent valid temperature samples no more than one hour apart; missing values and longer gaps break events and are excluded from the observed-time denominator.">
+        title="{% blocktranslate with index=gpu.gpu_index %}Thermal threshold statistics for GPU {{ index }}. An exceedance means a recorded GPU temperature strictly greater than 85°C. Durations are estimated between adjacent valid temperature samples no more than one hour apart; missing values and longer gaps break events and are excluded from the observed-time denominator.{% endblocktranslate %}">
         {% blocktranslate with temp=gpu.temperature_threshold_c|floatformat:0 %}Temperature Threshold Exceedance ({{ temp }}°C){% endblocktranslate %}
     </h4>
     <table class="w-full text-xs">
@@ -278,7 +278,7 @@
     </h4>
     {% if gpu.gpu_conditional_temperature.available %}
         <p class="text-[11px] text-gray-500 mb-2">{% blocktranslate with used=gpu.gpu_conditional_temperature.power_limit_valid_sample_count excluded=gpu.gpu_conditional_temperature.power_limit_missing_sample_count %}Power-limit coverage: {{ used }} samples used; {{ excluded }} samples excluded because power-limit telemetry was missing or invalid.{% endblocktranslate %}</p>
-        <h5 class="text-[11px] font-semibold text-gray-300 mb-1" title="Power draw is normalized to the power limit recorded on the same GPUMetric time-series row, using 10% bands so bands represent comparable fractions of different GPUs’ power limits. The wattage range shown is based on the average power limit of samples in that band. Samples without a valid power limit are excluded from the power-band table. Bands with fewer than {{ gpu.gpu_conditional_temperature.minimum_samples_per_band }} samples show counts only.">{% translate "Temperature by normalized GPU power draw" %}</h5>
+        <h5 class="text-[11px] font-semibold text-gray-300 mb-1" title="{% blocktranslate with count=gpu.gpu_conditional_temperature.minimum_samples_per_band %}Power draw is normalized to the power limit recorded on the same GPUMetric time-series row, using 10% bands so bands represent comparable fractions of different GPUs’ power limits. The wattage range shown is based on the average power limit of samples in that band. Samples without a valid power limit are excluded from the power-band table. Bands with fewer than {{ count }} samples show counts only.{% endblocktranslate %}">{% translate "Temperature by normalized GPU power draw" %}</h5>
         <table class="w-full text-xs mb-3">
             <thead class="text-gray-300 border-b border-gray-700"><tr>
                 <th class="text-left py-1.5 pr-3 font-medium">{% translate "Power-limit usage" %}</th>

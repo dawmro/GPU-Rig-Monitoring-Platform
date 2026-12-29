@@ -906,24 +906,24 @@ msgid "GPU Temp [°C]"
 msgstr "GPU-Temp. [°C]"
 
 # Translators: dashboard/_rig_table.html th
-msgid "GPU Fan [%]"
-msgstr "GPU-Lüfter [%]"
+msgid "GPU Fan [%%]"
+msgstr "GPU-Lüfter [%%]"
 
 # Translators: dashboard/_rig_table.html th
-msgid "GPU Util [%]"
-msgstr "GPU-Auslast. [%]"
+msgid "GPU Util [%%]"
+msgstr "GPU-Auslast. [%%]"
 
 # Translators: dashboard/_rig_table.html th
 msgid "CPU Temp [°C]"
 msgstr "CPU-Temp. [°C]"
 
 # Translators: dashboard/_rig_table.html th
-msgid "CPU [%]"
-msgstr "CPU [%]"
+msgid "CPU [%%]"
+msgstr "CPU [%%]"
 
 # Translators: dashboard/_rig_table.html th
-msgid "Disk Util [%]"
-msgstr "Festplatten-Auslast. [%]"
+msgid "Disk Util [%%]"
+msgstr "Festplatten-Auslast. [%%]"
 
 # Translators: dashboard/_rig_table.html th
 msgid "Power [W]"
@@ -1490,12 +1490,12 @@ msgid "Process"
 msgstr "Prozess"
 
 # Translators: dashboard/_metrics_cards.html th
-msgid "CPU%"
-msgstr "CPU%"
+msgid "CPU%%"
+msgstr "CPU%%"
 
 # Translators: dashboard/_metrics_cards.html th
-msgid "Mem%"
-msgstr "Speicher%"
+msgid "Mem%%"
+msgstr "Speicher%%"
 
 # Translators: dashboard/_metrics_cards.html card
 msgid "Process Details"
@@ -1814,8 +1814,8 @@ msgid "GPU Data Completeness"
 msgstr "GPU-Datenvollständigkeit"
 
 # Translators: dashboard/_report_table.html th
-msgid "Data Completeness %"
-msgstr "Datenvollständigkeit %"
+msgid "Data Completeness %%"
+msgstr "Datenvollständigkeit %%"
 
 # Translators: dashboard/_report_table.html row label; dashboard/views.py robust label (display-only)
 msgid "Memory Controller Utilization"
@@ -2248,8 +2248,8 @@ msgid "Average and maximum of the cooling-efficiency index, calculated as GPU te
 msgstr "Durchschnitt und Maximum des Kühleffizienz-Index, berechnet als Änderung der GPU-Temperatur geteilt durch die Änderung der GPU-Leistungsaufnahme (°C/W). Er beschreibt die Temperaturantwort pro Watt Leistungsänderung, nicht die Kühlwirkung im thermodynamischen Sinne."
 
 # Translators: _report_table.html tooltip
-msgid "Average and maximum of (temperature change / power-draw change) adjusted by the change in fan speed: (ΔTemp / ΔPower) / (1 + ΔFan% / 100), in °C/W."
-msgstr "Durchschnitt und Maximum von (Temperaturänderung / Leistungsänderung), korrigiert um die Änderung der Lüftergeschwindigkeit: (ΔTemp / ΔPower) / (1 + ΔFan% / 100), in °C/W."
+msgid "Average and maximum of (temperature change / power-draw change) adjusted by the change in fan speed: (ΔTemp / ΔPower) / (1 + ΔFan%% / 100), in °C/W."
+msgstr "Durchschnitt und Maximum von (Temperaturänderung / Leistungsänderung), korrigiert um die Änderung der Lüftergeschwindigkeit: (ΔTemp / ΔPower) / (1 + ΔFan%% / 100), in °C/W."
 
 # Translators: _report_table.html tooltip
 msgid "Standard deviation across samples of GPU temperature divided by GPU power draw (°C/W). Lower values mean this ratio varied less during the selected period; this is not an average or maximum despite the table column headings."
@@ -2272,12 +2272,12 @@ msgid "Average and maximum GPU memory clock frequency reported during the select
 msgstr "Durchschnittliche und maximale gemeldete GPU-Speichertaktfrequenz im gewählten Zeitraum."
 
 # Translators: _report_table.html tooltip
-msgid "Total observed duration when GPU utilization was below 5% while a job was active. Only intervals bounded by observed samples are counted; unmatched job-state timestamps are treated as unknown."
-msgstr "Gesamtbeobachtungsdauer, in der die GPU-Auslastung unter 5 % lag, während ein Job aktiv war. Nur Intervalle zwischen beobachteten Samples werden gezählt; nicht abgeglichene Job-Zeitstempel gelten als unbekannt."
+msgid "Total observed duration when GPU utilization was below 5%% while a job was active. Only intervals bounded by observed samples are counted; unmatched job-state timestamps are treated as unknown."
+msgstr "Gesamtbeobachtungsdauer, in der die GPU-Auslastung unter 5 %% lag, während ein Job aktiv war. Nur Intervalle zwischen beobachteten Samples werden gezählt; nicht abgeglichene Job-Zeitstempel gelten als unbekannt."
 
 # Translators: _report_table.html tooltip
-msgid "Linear-regression slope of GPU temperature over time, using samples whose GPU utilization is within ±10% of that GPU's median utilization for this period. Positive values mean temperature rose over time at approximately comparable utilization; negative values mean it fell. This is a diagnostic indicator, not proof of cooling degradation. At least two matched samples at distinct timestamps are required."
-msgstr "Steigung der linearen Regression der GPU-Temperatur über die Zeit, basierend auf Samples, deren GPU-Auslastung innerhalb von ±10 % der Median-Auslastung dieser GPU im Zeitraum liegt. Positive Werte bedeuten steigende Temperatur bei etwa vergleichbarer Auslastung; negative Werte bedeuten fallende Temperatur. Dies ist ein Diagnoseindikator, kein Beweis für Kühldegradation. Mindestens zwei abgeglichene Samples zu unterschiedlichen Zeitpunkten sind erforderlich."
+msgid "Linear-regression slope of GPU temperature over time, using samples whose GPU utilization is within ±10%% of that GPU's median utilization for this period. Positive values mean temperature rose over time at approximately comparable utilization; negative values mean it fell. This is a diagnostic indicator, not proof of cooling degradation. At least two matched samples at distinct timestamps are required."
+msgstr "Steigung der linearen Regression der GPU-Temperatur über die Zeit, basierend auf Samples, deren GPU-Auslastung innerhalb von ±10 %% der Median-Auslastung dieser GPU im Zeitraum liegt. Positive Werte bedeuten steigende Temperatur bei etwa vergleichbarer Auslastung; negative Werte bedeuten fallende Temperatur. Dies ist ein Diagnoseindikator, kein Beweis für Kühldegradation. Mindestens zwei abgeglichene Samples zu unterschiedlichen Zeitpunkten sind erforderlich."
 
 # Translators: _report_table.html tooltip
 msgid "Average and maximum CPU utilization during the selected period, expressed as a percentage."
@@ -2364,8 +2364,8 @@ msgid "Estimated electricity cost for the calculated total energy, using the ele
 msgstr "Geschätzte Stromkosten für die berechnete Gesamtenergie, basierend auf dem in deinem Konto konfigurierten Stromtarif."
 
 # Translators: _report_table.html tooltip
-msgid "Estimated electricity cost per GPU-hour with GPU utilization at least 5% while a system job is active. Active GPU-hours are estimated from per-GPU samples and intervals, capped at one hour across gaps; this is a utilization-based proxy, not a per-GPU job assignment."
-msgstr "Geschätzte Stromkosten pro GPU-Stunde bei mindestens 5 % GPU-Auslastung während eines aktiven System-Jobs. Aktive GPU-Stunden werden aus GPU-spezifischen Samples und Intervallen geschätzt, über Lücken hinweg auf eine Stunde begrenzt; dies ist ein auslastungsbasierter Näherungswert, keine GPU-spezifische Job-Zuordnung."
+msgid "Estimated electricity cost per GPU-hour with GPU utilization at least 5%% while a system job is active. Active GPU-hours are estimated from per-GPU samples and intervals, capped at one hour across gaps; this is a utilization-based proxy, not a per-GPU job assignment."
+msgstr "Geschätzte Stromkosten pro GPU-Stunde bei mindestens 5 %% GPU-Auslastung während eines aktiven System-Jobs. Aktive GPU-Stunden werden aus GPU-spezifischen Samples und Intervallen geschätzt, über Lücken hinweg auf eine Stunde begrenzt; dies ist ein auslastungsbasierter Näherungswert, keine GPU-spezifische Job-Zuordnung."
 
 # Translators: _report_table.html tooltip
 msgid "Estimated electricity cost during periods where no system job is active. Uses average system power from idle samples and the estimated idle share of the selected period; assumes roughly regular snapshot intervals."
@@ -2396,12 +2396,12 @@ msgid "PostgreSQL database storage occupied by this rig's metric data. Calculate
 msgstr "Von den Metrikdaten dieses Rigs belegter PostgreSQL-Datenbankspeicher. Berechnet über SUM(pg_column_size) je Tabelle für die Zeilen dieses Rigs (inklusive TOAST, Komprimierung, NULL-Bitmap). Entspricht dem gesamten Datenbank-Footprint inklusive aller Aufbewahrungsstufen (roh 1-min, 15-Min-Buckets, 1-Stunden-Buckets). Unabhängig vom gewählten Berichtszeitraum."
 
 # Translators: _report_table.html tooltip
-msgid "Temperature is grouped into 10% bands of the GPUMetric-reported power limit, with utilization bands shown as a secondary comparison. Each band requires at least five valid temperature samples before average and P95 are displayed. These are associations, not causal estimates."
-msgstr "Die Temperatur wird in 10-%-Bänder des von GPUMetric gemeldeten Power-Limits gruppiert, wobei Auslastungsbänder als Sekundärvergleich gezeigt werden. Jedes Band erfordert mindestens fünf gültige Temperatur-Samples, bevor Durchschnitt und P95 angezeigt werden. Es handelt sich um Korrelationen, nicht um kausale Schätzungen."
+msgid "Temperature is grouped into 10%% bands of the GPUMetric-reported power limit, with utilization bands shown as a secondary comparison. Each band requires at least five valid temperature samples before average and P95 are displayed. These are associations, not causal estimates."
+msgstr "Die Temperatur wird in 10-%%-Bänder des von GPUMetric gemeldeten Power-Limits gruppiert, wobei Auslastungsbänder als Sekundärvergleich gezeigt werden. Jedes Band erfordert mindestens fünf gültige Temperatur-Samples, bevor Durchschnitt und P95 angezeigt werden. Es handelt sich um Korrelationen, nicht um kausale Schätzungen."
 
 # Translators: _report_table.html tooltip
-msgid "Power draw is normalized to the power limit recorded on the same GPUMetric time-series row, using 10% bands so bands represent comparable fractions of different GPUs’ power limits. The wattage range shown is based on the average power limit of samples in that band. Samples without a valid power limit are excluded from the power-band table. Bands with fewer than %(count)s samples show counts only."
-msgstr "Die Leistungsaufnahme wird auf das im selben GPUMetric-Zeitreihen-Datensatz erfasste Power-Limit normiert, in 10-%-Bändern, sodass Bänder vergleichbare Anteile unterschiedlicher GPU-Power-Limits darstellen. Der angezeigte Wattbereich basiert auf dem durchschnittlichen Power-Limit der Samples in diesem Band. Samples ohne gültiges Power-Limit sind von der Power-Band-Tabelle ausgeschlossen. Bänder mit weniger als %(count)s Samples zeigen nur Anzahlen."
+msgid "Power draw is normalized to the power limit recorded on the same GPUMetric time-series row, using 10%% bands so bands represent comparable fractions of different GPUs’ power limits. The wattage range shown is based on the average power limit of samples in that band. Samples without a valid power limit are excluded from the power-band table. Bands with fewer than %(count)s samples show counts only."
+msgstr "Die Leistungsaufnahme wird auf das im selben GPUMetric-Zeitreihen-Datensatz erfasste Power-Limit normiert, in 10-%%-Bändern, sodass Bänder vergleichbare Anteile unterschiedlicher GPU-Power-Limits darstellen. Der angezeigte Wattbereich basiert auf dem durchschnittlichen Power-Limit der Samples in diesem Band. Samples ohne gültiges Power-Limit sind von der Power-Band-Tabelle ausgeschlossen. Bänder mit weniger als %(count)s Samples zeigen nur Anzahlen."
 
 # Translators: _report_table.html
 msgid "Power-limit coverage: %(used)s samples used; %(excluded)s samples excluded because power-limit telemetry was missing or invalid."
@@ -3150,20 +3150,20 @@ msgid "Percentage of recorded GPU samples containing a memory-clock value."
 msgstr "Prozentsatz der erfassten GPU-Samples mit einem Speichertakt-Wert."
 
 # Translators: _report_table.html tooltip
-msgid "Distribution of recorded samples for this GPU during the selected reporting period. P50 is the median, P95 is the value at or below which 95% of valid observations fall, and P99 is the value at or below which 99% fall. Percentiles describe recorded observations, not necessarily the exact percentage of elapsed time spent below a value."
-msgstr "Verteilung der erfassten Samples für diese GPU im gewählten Berichtszeitraum. P50 ist der Median, P95 der Wert, bei dem 95 % der gültigen Beobachtungen darunter liegen, P99 entsprechend 99 %. Perzentile beschreiben erfasste Beobachtungen, nicht zwingend den genauen Prozentsatz der verstrichenen Zeit unterhalb eines Wertes."
+msgid "Distribution of recorded samples for this GPU during the selected reporting period. P50 is the median, P95 is the value at or below which 95%% of valid observations fall, and P99 is the value at or below which 99%% fall. Percentiles describe recorded observations, not necessarily the exact percentage of elapsed time spent below a value."
+msgstr "Verteilung der erfassten Samples für diese GPU im gewählten Berichtszeitraum. P50 ist der Median, P95 der Wert, bei dem 95 %% der gültigen Beobachtungen darunter liegen, P99 entsprechend 99 %%. Perzentile beschreiben erfasste Beobachtungen, nicht zwingend den genauen Prozentsatz der verstrichenen Zeit unterhalb eines Wertes."
 
 # Translators: _report_table.html tooltip
 msgid "P50: the median; half of valid recorded observations are at or below this value."
 msgstr "P50: der Median; die Hälfte der gültigen erfassten Beobachtungen liegt bei oder unter diesem Wert."
 
 # Translators: _report_table.html tooltip
-msgid "P95: 95% of valid recorded observations are at or below this value; useful for understanding high-end behavior."
-msgstr "P95: 95 % der gültigen erfassten Beobachtungen liegen bei oder unter diesem Wert; nützlich zum Verständnis des Hochlastverhaltens."
+msgid "P95: 95%% of valid recorded observations are at or below this value; useful for understanding high-end behavior."
+msgstr "P95: 95 %% der gültigen erfassten Beobachtungen liegen bei oder unter diesem Wert; nützlich zum Verständnis des Hochlastverhaltens."
 
 # Translators: _report_table.html tooltip
-msgid "P99: 99% of valid recorded observations are at or below this value; useful for identifying rare high readings."
-msgstr "P99: 99 % der gültigen erfassten Beobachtungen liegen bei oder unter diesem Wert; nützlich zur Identifikation seltener hoher Messwerte."
+msgid "P99: 99%% of valid recorded observations are at or below this value; useful for identifying rare high readings."
+msgstr "P99: 99 %% der gültigen erfassten Beobachtungen liegen bei oder unter diesem Wert; nützlich zur Identifikation seltener hoher Messwerte."
 
 # Translators: _report_table.html tooltip
 msgid "Distribution of recorded GPU temperature samples."
@@ -3202,8 +3202,8 @@ msgid "Median absolute deviation: median of the absolute differences from the sa
 msgstr "Mediane absolute Abweichung: Median der absoluten Differenzen vom Sample-Median. Niedrigere Werte bedeuten geringere typische absolute Schwankung."
 
 # Translators: _report_table.html tooltip
-msgid "Interquartile range: P75 minus P25, describing the spread of the middle 50% of valid observations."
-msgstr "Interquartilabstand: P75 minus P25, beschreibt die Streuung der mittleren 50 % der gültigen Beobachtungen."
+msgid "Interquartile range: P75 minus P25, describing the spread of the middle 50%% of valid observations."
+msgstr "Interquartilabstand: P75 minus P25, beschreibt die Streuung der mittleren 50 %% der gültigen Beobachtungen."
 
 # Translators: _report_table.html tooltip
 msgid "Number of candidate outliers. Requires at least five valid samples."
@@ -3218,8 +3218,8 @@ msgid "Number of valid observations used for this metric."
 msgstr "Anzahl der für diese Metrik verwendeten gültigen Beobachtungen."
 
 # Translators: _report_table.html tooltip
-msgid "Distribution of recorded CPU and system measurements during the selected reporting period. P50 is the median, P95 is the value at or below which 95% of valid observations fall, and P99 is the value at or below which 99% fall. Percentiles are based on available MetricSnapshot samples and do not necessarily represent the exact percentage of elapsed time below a value."
-msgstr "Verteilung der erfassten CPU- und Systemmessungen im gewählten Berichtszeitraum. P50 ist der Median, P95 der Wert, bei dem 95 % der gültigen Beobachtungen darunter liegen, P99 entsprechend 99 %. Perzentile basieren auf verfügbaren MetricSnapshot-Samples und stellen nicht zwingend den genauen Prozentsatz der verstrichenen Zeit unterhalb eines Wertes dar."
+msgid "Distribution of recorded CPU and system measurements during the selected reporting period. P50 is the median, P95 is the value at or below which 95%% of valid observations fall, and P99 is the value at or below which 99%% fall. Percentiles are based on available MetricSnapshot samples and do not necessarily represent the exact percentage of elapsed time below a value."
+msgstr "Verteilung der erfassten CPU- und Systemmessungen im gewählten Berichtszeitraum. P50 ist der Median, P95 der Wert, bei dem 95 %% der gültigen Beobachtungen darunter liegen, P99 entsprechend 99 %%. Perzentile basieren auf verfügbaren MetricSnapshot-Samples und stellen nicht zwingend den genauen Prozentsatz der verstrichenen Zeit unterhalb eines Wertes dar."
 
 # Translators: _report_table.html tooltip
 msgid "Distribution of recorded CPU utilization samples."
@@ -3596,12 +3596,12 @@ msgid "P99"
 msgstr "P99"
 
 # Translators: dashboard/_report_table.html
-msgid "P95: 95% of valid recorded observations are at or below this value."
-msgstr "P95: 95 % der gültigen aufgezeichneten Beobachtungen liegen auf oder unter diesem Wert."
+msgid "P95: 95%% of valid recorded observations are at or below this value."
+msgstr "P95: 95 %% der gültigen aufgezeichneten Beobachtungen liegen auf oder unter diesem Wert."
 
 # Translators: dashboard/_report_table.html
-msgid "P99: 99% of valid recorded observations are at or below this value."
-msgstr "P99: 99 % der gültigen aufgezeichneten Beobachtungen liegen auf oder unter diesem Wert."
+msgid "P99: 99%% of valid recorded observations are at or below this value."
+msgstr "P99: 99 %% der gültigen aufgezeichneten Beobachtungen liegen auf oder unter diesem Wert."
 
 # Translators: dashboard/_rig_tags.html
 msgid "Add tag"

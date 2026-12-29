@@ -1,16 +1,19 @@
 {% load i18n %}
 {% get_current_language as LANGUAGE_CODE %}
-<form action="{% url 'set_language' %}" method="post" class="inline-flex items-center">
+{% with selector_id=selector_id|default:'nav' %}
+<form action="{% url 'set_language' %}" method="post" class="inline-flex items-center gap-1.5">
     {% csrf_token %}
     <input type="hidden" name="next" value="{{ request.get_full_path }}">
-    <label class="sr-only" for="language-select-{{ selector_id|default:'nav' }}">{% translate "Language" %}</label>
-    <select id="language-select-{{ selector_id|default:'nav' }}" name="language"
+    <span aria-hidden="true" class="text-xs leading-none select-none">🌐</span>
+    <label class="sr-only" for="language-select-{{ selector_id }}">{% translate "Language" %}</label>
+    <select id="language-select-{{ selector_id }}" name="language"
             onchange="this.form.submit()"
             class="bg-gray-700 border border-gray-600 rounded text-gray-200 text-xs px-1.5 py-1 focus:outline-none focus:border-blue-500">
         {% get_available_languages as LANGS %}
         {% for code, name in LANGS %}
-        <option value="{{ code }}"{% if code == LANGUAGE_CODE %} selected{% endif %}>{{ name }}</option>
+        <option value="{{ code }}"{% if code == LANGUAGE_CODE %} selected{% endif %}>{% if selector_id == 'mobile' %}{{ code|upper }}{% else %}{{ name }}{% endif %}</option>
         {% endfor %}
     </select>
     <button type="submit" class="sr-only">{% translate "Switch language" %}</button>
 </form>
+{% endwith %}

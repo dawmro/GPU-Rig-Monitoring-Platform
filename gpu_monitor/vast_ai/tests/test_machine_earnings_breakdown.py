@@ -273,6 +273,26 @@ class TestBreakdownTemplate:
         })
         return render_to_string("vast_ai/report.html", context, request=request)
 
+    def test_machine_card_rate_labels_are_localized(self):
+        from django.utils import translation
+
+        for lang, api_label, day_suffix in (
+            ("pl", "API maszyny:", "/dzień"),
+            ("de", "Maschinen-API:", "/Tag"),
+            ("ru", "API машины:", "/день"),
+        ):
+            with translation.override(lang):
+                html = self._render()
+
+            card_start = html.index('data-machine-id="161351"')
+            card_end = html.index('data-machine-id="161352"', card_start)
+            card = html[card_start:card_end]
+
+            assert api_label in card
+            assert day_suffix in card
+            assert "/hr" not in card
+            assert "/day" not in card
+
     def test_one_day_period_renders_singular_labels(self):
         html = self._render(period_days=1)
 

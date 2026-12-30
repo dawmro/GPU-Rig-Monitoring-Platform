@@ -2768,10 +2768,6 @@ msgid "Occupancy"
 msgstr "Auslastung"
 
 # Translators: vast_ai/report.html
-msgid "Machine API: $%(hour)s/hr · $%(day)s/day"
-msgstr "Maschinen-API: $%(hour)s/Std. · $%(day)s/Tag"
-
-# Translators: vast_ai/report.html
 msgid "Historical Avg (partial data):"
 msgstr "Historischer Durchschnitt (Teildaten):"
 
@@ -3940,3 +3936,43 @@ msgid "Average daily earnings over the last %(days)s day"
 msgid_plural "Average daily earnings over the last %(days)s days"
 msgstr[0] "Durchschnittliche tägliche Einnahmen des letzten %(days)s Tages"
 msgstr[1] "Durchschnittliche tägliche Einnahmen der letzten %(days)s Tage"
+
+# Translators: vast_ai/report.html machine card earnings row
+msgid "$%(hour)s/hr · $%(day)s/day"
+msgstr "$%(hour)s/Std. · $%(day)s/Tag"
+
+# Translators: vast_ai/report.html machine card per-day suffix
+msgid "/day"
+msgstr "/Tag"
+
+# Translators: vast_ai/report.html row label
+msgid "Machine API:"
+msgstr "Maschinen-API:"
+
+# Translators: vast_ai/report.html status
+msgid "Credential stored and validated"
+msgstr "Anmeldedaten gespeichert und validiert"
+
+# Translators: vast_ai/report.html status
+msgid "Reconnect Required"
+msgstr "Erneute Verbindung erforderlich"
+
+# Translators: vast_ai/report.html status
+msgid "Encryption key changed, re-enter token"
+msgstr "Verschlüsselungsschlüssel geändert, Token erneut eingeben"
+
+# Translators: vast_ai/report.html status
+msgid "Encryption Unavailable"
+msgstr "Verschlüsselung nicht verfügbar"
+
+# Translators: vast_ai/report.html status
+msgid "Invalid Credentials"
+msgstr "Ungültige Anmeldedaten"
+
+# Translators: vast_ai/report.html status
+msgid "Token rejected by Vast.ai"
+msgstr "Token von Vast.ai abgelehnt"
+
+# Translators: vast_ai/report.html
+msgid "• Balance: $%(balance)s"
+msgstr "• Guthaben: $%(balance)s"

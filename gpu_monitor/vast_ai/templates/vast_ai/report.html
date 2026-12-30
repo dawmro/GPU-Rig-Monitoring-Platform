@@ -337,8 +337,7 @@
                             <div class="flex justify-between text-sm">
                                 <span class="text-gray-400">{% translate "Machine API:" %}</span>
                                 <span class="font-medium">
-                                    ${{ machine.earn_hour|floatformat:4|default:"0.00" }}/hr · 
-                                    ${{ machine.earn_day|floatformat:2|default:"0.00" }}/day
+                                    {% blocktranslate with hour=machine.earn_hour|floatformat:4|default:"0.00" day=machine.earn_day|floatformat:2|default:"0.00" %}${{ hour }}/hr · ${{ day }}/day{% endblocktranslate %}
                                 </span>
                             </div>
                             {% if machine.historical_daily_average is not None %}
@@ -352,7 +351,7 @@
                                   </span>
 
                                   <span class="font-medium text-blue-400">
-                                      ${{ machine.historical_daily_average|floatformat:2 }}/day
+                                      ${{ machine.historical_daily_average|floatformat:2 }}{% translate "/day" %}
                                   </span>
                               </div>
                           {% endif %}
@@ -367,7 +366,7 @@
                                     </span>
                                     <span class="text-gray-600" aria-hidden="true">|</span>
                                 {% endfor %}
-                                <span class="text-gray-400">/day</span>
+                                <span class="text-gray-400">{% translate "/day" %}</span>
                             </div>
                             {% endif %}
                         </div>

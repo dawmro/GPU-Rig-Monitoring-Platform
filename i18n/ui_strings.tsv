@@ -680,7 +680,6 @@ id	source_en	context	pl	de	ru	forms	status
 0679	Temp	vast_ai/report.html row label	Temp.	Temp.	Темп.	singular	approved
 0680	Reliability	vast_ai/report.html row label	Niezawodność	Zuverlässigkeit	Надёжность	singular	approved
 0681	Occupancy	vast_ai/report.html row label	Obłożenie	Auslastung	Занятость	singular	approved
-0682	Machine API: $%(hour)s/hr · $%(day)s/day	vast_ai/report.html	API maszyny: $%(hour)s/godz. · $%(day)s/dzień	Maschinen-API: $%(hour)s/Std. · $%(day)s/Tag	API машины: $%(hour)s/ч · $%(day)s/день	singular	approved
 0683	Historical Avg (partial data):	vast_ai/report.html	Śr. historyczna (częściowe dane):	Historischer Durchschnitt (Teildaten):	Историч. среднее (частичные данные):	singular	approved
 0684	Historical Avg (%(days)sd):	vast_ai/report.html	Śr. historyczna (%(days)s d):	Historischer Durchschnitt (%(days)s T):	Историч. среднее (%(days)s д):	singular	approved
 0685	Show details	vast_ai/report.html button	Pokaż szczegóły	Details anzeigen	Показать подробности	singular	approved
@@ -970,3 +969,13 @@ id	source_en	context	pl	de	ru	forms	status
 0969	Didn't receive the email? Make sure you entered the correct email address, or	accounts/password_reset_done.html	Nie otrzymałeś e-maila? Sprawdź, czy podałeś prawidłowy adres e-mail, lub	Keine E-Mail erhalten? Prüfen Sie, ob Sie die richtige E-Mail-Adresse eingegeben haben, oder	Не получили письмо? Убедитесь, что указан правильный адрес электронной почты, или	singular	approved
 0970	SLA Earnings	vast_ai/report.html machine card breakdown	Zarobki z SLA	SLA-Einnahmen	Доходы по SLA	singular	approved
 0971	Average daily earnings over the last %(days)s day	vast_ai/report.html machine card breakdown tooltip	Średnie dzienne zarobki z ostatniego %(days)s dnia|Średnie dzienne zarobki z ostatnich %(days)s dni|Średnie dzienne zarobki z ostatnich %(days)s dni	Durchschnittliche tägliche Einnahmen des letzten %(days)s Tages|Durchschnittliche tägliche Einnahmen der letzten %(days)s Tage	Средний дневной доход за последний %(days)s день|Средний дневной доход за последние %(days)s дня|Средний дневной доход за последние %(days)s дней	plural	approved
+0972	$%(hour)s/hr · $%(day)s/day	vast_ai/report.html machine card earnings row	$%(hour)s/godz. · $%(day)s/dzień	$%(hour)s/Std. · $%(day)s/Tag	$%(hour)s/ч · $%(day)s/день	singular	approved
+0973	/day	vast_ai/report.html machine card per-day suffix	/dzień	/Tag	/день	singular	approved
+0974	Machine API:	vast_ai/report.html row label	API maszyny:	Maschinen-API:	API машины:	singular	approved
+0975	Credential stored and validated	vast_ai/report.html status	Dane uwierzytelniające zapisane i zweryfikowane	Anmeldedaten gespeichert und validiert	Учётные данные сохранены и проверены	singular	approved
+0976	Reconnect Required	vast_ai/report.html status	Wymagane ponowne połączenie	Erneute Verbindung erforderlich	Требуется повторное подключение	singular	approved
+0977	Encryption key changed, re-enter token	vast_ai/report.html status	klucz szyfrowania zmieniony, wprowadź token ponownie	Verschlüsselungsschlüssel geändert, Token erneut eingeben	ключ шифрования изменён, введите токен заново	singular	approved
+0978	Encryption Unavailable	vast_ai/report.html status	Szyfrowanie niedostępne	Verschlüsselung nicht verfügbar	Шифрование недоступно	singular	approved
+0979	Invalid Credentials	vast_ai/report.html status	Nieprawidłowe dane uwierzytelniające	Ungültige Anmeldedaten	Неверные учётные данные	singular	approved
+0980	Token rejected by Vast.ai	vast_ai/report.html status	token odrzucony przez Vast.ai	Token von Vast.ai abgelehnt	токен отклонён Vast.ai	singular	approved
+0981	• Balance: $%(balance)s	vast_ai/report.html	• Saldo: $%(balance)s	• Guthaben: $%(balance)s	• баланс: $%(balance)s	singular	approved

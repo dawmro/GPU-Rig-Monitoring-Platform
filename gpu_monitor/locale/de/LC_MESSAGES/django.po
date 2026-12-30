@@ -3992,3 +3992,7 @@ msgstr "Admin-Ansicht — du siehst das Vast.ai-Konto von %(email)s an. Die Seit
 # Translators: vast_ai/report.html admin banner
 msgid "Back to my account"
 msgstr "Zurück zu meinem Konto"
+
+# Translators: vast_ai/report.html admin empty state
+msgid "Select a user with a connected Vast.ai API key to view their dashboard."
+msgstr "Wähle einen Benutzer mit verbundenem Vast.ai-API-Schlüssel aus, um dessen Dashboard anzuzeigen."

@@ -91,6 +91,13 @@ def report(request):
     selector_context = _admin_selector_context(request, connection, is_admin_view)
 
     if not connection or not connection.has_stored_token:
+        if request.user.is_staff:
+            return _render_report(request, {
+                "report_state": "no_connection",
+                "report_error": _(
+                    "Select a user with a connected Vast.ai API key to view their dashboard."
+                ),
+            }, selector_context)
         messages.info(
             request,
             _("Connect your Vast.ai account in your profile to view this dashboard."),

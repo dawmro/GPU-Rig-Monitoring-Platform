@@ -140,3 +140,57 @@ class TestSelectorForm(AdminViewBase):
         response, _ = self._get(self.staff, "?days=7")
         html = response.content.decode()
         assert '<input type="hidden" name="days" value="7">' in html
+
+
+class TestStaffWithoutOwnKey(TestCase):
+    """D3: staff without a personal key get the selector shell, not a redirect."""
+
+    def setUp(self):
+        self.staff = User.objects.create_user(
+            username="staff", email="staff@example.com", password="pw", is_staff=True
+        )
+        self.owner = User.objects.create_user(
+            username="owner", email="owner@example.com", password="pw"
+        )
+        self.plain = User.objects.create_user(
+            username="plain", email="plain@example.com", password="pw"
+        )
+        connection = VastAIConnection.objects.create(user=self.owner)
+        connection.set_api_token("token-owner")
+        connection.save()
+
+    def test_staff_without_connection_sees_shell(self):
+        self.client.force_login(self.staff)
+        with patch("vast_ai.views.fetch_account_payloads") as fetch:
+            response = self.client.get(URL)
+        assert response.status_code == 200
+        assert response.context["report_state"] == "no_connection"
+        html = response.content.decode()
+        assert 'id="vast-ai-user"' in html
+        assert "Select a user with a connected Vast.ai API key" in html
+        assert fetch.call_count == 0
+
+    def test_staff_connection_without_token_sees_shell(self):
+        VastAIConnection.objects.create(user=self.staff)
+        self.client.force_login(self.staff)
+        with patch("vast_ai.views.fetch_account_payloads") as fetch:
+            response = self.client.get(URL)
+        assert response.status_code == 200
+        assert response.context["report_state"] == "no_connection"
+        assert fetch.call_count == 0
+
+    def test_staff_without_key_can_view_selected_user(self):
+        self.client.force_login(self.staff)
+        with patch(
+            "vast_ai.views.fetch_account_payloads", return_value=_payloads()
+        ) as fetch:
+            response = self.client.get(f"{URL}?user_id={self.owner.pk}")
+        assert response.status_code == 200
+        assert response.context["report_state"] == "ready"
+        assert fetch.call_args.args[0] == "token-owner"
+
+    def test_non_staff_without_connection_still_redirects(self):
+        self.client.force_login(self.plain)
+        response = self.client.get(URL)
+        assert response.status_code == 302
+        assert response.url == "/accounts/profile/"

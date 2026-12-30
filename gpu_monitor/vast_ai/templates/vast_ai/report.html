@@ -66,6 +66,7 @@
                 </a>
             {% elif report_state == "encryption_unavailable" %}
                 <p class="text-sm text-gray-400">{% translate "Contact your administrator to configure VAST_AI_ENCRYPTION_KEY." %}</p>
+            {% elif report_state == "no_connection" %}
             {% else %}
                 <button onclick="location.reload()" class="inline-block bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded mt-2">
                     {% translate "Try Again" %}

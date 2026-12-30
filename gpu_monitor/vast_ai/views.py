@@ -62,11 +62,33 @@ def _resolve_connection(request):
     return target, True
 
 
+def _admin_selector_context(request, connection, is_admin_view):
+    """Context for the staff user selector; empty for non-staff users."""
+    if not request.user.is_staff:
+        return {}
+
+    viewed_user = connection.user if connection else None
+    return {
+        "admin_user_options": list(_connected_connections()),
+        "viewed_user": viewed_user,
+        "viewed_user_id": viewed_user.pk if is_admin_view and viewed_user else None,
+        "is_admin_view": is_admin_view,
+    }
+
+
+def _render_report(request, context, selector_context, status=200):
+    context.setdefault("period_options", PERIOD_OPTIONS)
+    context.setdefault("is_admin_view", False)
+    context.update(selector_context)
+    return render(request, "vast_ai/report.html", context, status=status)
+
+
 @never_cache
 @login_required
 @require_GET
 def report(request):
     connection, is_admin_view = _resolve_connection(request)
+    selector_context = _admin_selector_context(request, connection, is_admin_view)
 
     if not connection or not connection.has_stored_token:
         messages.info(
@@ -78,17 +100,15 @@ def report(request):
     try:
         token = connection.get_api_token()
     except VastAIEncryptionNotConfigured:
-        return render(request, "vast_ai/report.html", {
+        return _render_report(request, {
             "report_state": "encryption_unavailable",
             "report_error": _("Vast.ai credential encryption is not configured on the server."),
-            "period_options": PERIOD_OPTIONS,
-        }, status=503)
+        }, selector_context, status=503)
     except VastAICredentialNeedsReconnect:
-        return render(request, "vast_ai/report.html", {
+        return _render_report(request, {
             "report_state": "reconnect_required",
             "report_error": _("Your saved Vast.ai credential needs to be entered again in your profile."),
-            "period_options": PERIOD_OPTIONS,
-        }, status=409)
+        }, selector_context, status=409)
 
     try:
         raw_period = request.GET.get("days", "30")
@@ -105,42 +125,35 @@ def report(request):
             "report_state": "ready",
             "selected_period_days": period_days,
             "last_validated_at": connection.last_validated_at,
-            "period_options": PERIOD_OPTIONS,
-            "is_admin_view": is_admin_view,
         })
-        return render(request, "vast_ai/report.html", context)
+        return _render_report(request, context, selector_context)
 
     except VastAIAuthenticationError:
-        return render(request, "vast_ai/report.html", {
+        return _render_report(request, {
             "report_state": "invalid_credentials",
             "report_error": _("Vast.ai rejected the saved token. Re-enter it in your profile."),
-            "period_options": PERIOD_OPTIONS,
-        }, status=401)
+        }, selector_context, status=401)
     except VastAIAccessDeniedError:
-        return render(request, "vast_ai/report.html", {
+        return _render_report(request, {
             "report_state": "insufficient_permissions",
             "report_error": (
                 _("Your Vast.ai token does not have permission to read all "
                   "required account data. Check Users, Machines and "
                   "Billing/Earnings permissions.")
             ),
-            "period_options": PERIOD_OPTIONS,
-        }, status=403)
+        }, selector_context, status=403)
     except VastAIRateLimitError:
-        return render(request, "vast_ai/report.html", {
+        return _render_report(request, {
             "report_state": "rate_limited",
             "report_error": _("Vast.ai is rate limiting requests. Wait briefly before refreshing."),
-            "period_options": PERIOD_OPTIONS,
-        }, status=429)
+        }, selector_context, status=429)
     except VastAIUnavailableError:
-        return render(request, "vast_ai/report.html", {
+        return _render_report(request, {
             "report_state": "upstream_unavailable",
             "report_error": _("Vast.ai is temporarily unavailable. Try again later."),
-            "period_options": PERIOD_OPTIONS,
-        }, status=502)
+        }, selector_context, status=502)
     except VastAIAPIError:
-        return render(request, "vast_ai/report.html", {
+        return _render_report(request, {
             "report_state": "api_error",
             "report_error": _("Vast.ai returned an unexpected response. Try again later."),
-            "period_options": PERIOD_OPTIONS,
-        }, status=502)
+        }, selector_context, status=502)

@@ -3976,3 +3976,19 @@ msgstr "Token von Vast.ai abgelehnt"
 # Translators: vast_ai/report.html
 msgid "• Balance: $%(balance)s"
 msgstr "• Guthaben: $%(balance)s"
+
+# Translators: vast_ai/report.html admin selector
+msgid "Viewing Vast.ai account of:"
+msgstr "Vast.ai-Konto anzeigen von:"
+
+# Translators: vast_ai/report.html admin selector
+msgid "View"
+msgstr "Anzeigen"
+
+# Translators: vast_ai/report.html admin banner
+msgid "Admin view — you are looking at %(email)s's Vast.ai account. The page is read-only."
+msgstr "Admin-Ansicht — du siehst das Vast.ai-Konto von %(email)s an. Die Seite ist schreibgeschützt."
+
+# Translators: vast_ai/report.html admin banner
+msgid "Back to my account"
+msgstr "Zurück zu meinem Konto"

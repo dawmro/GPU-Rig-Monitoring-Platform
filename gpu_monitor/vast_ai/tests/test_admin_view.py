@@ -95,3 +95,48 @@ class TestStaffGate(AdminViewBase):
         assert response.status_code == 200
         assert self._token(fetch) == "token-staff"
         assert response.context["is_admin_view"] is False
+
+
+class TestSelectorForm(AdminViewBase):
+    """D2: plain GET selector at the top of the page."""
+
+    def test_staff_sees_selector_with_connected_users(self):
+        response, _ = self._get(self.staff)
+        html = response.content.decode()
+        assert 'id="vast-ai-user"' in html
+        assert 'name="user_id"' in html
+        assert "Select user..." in html
+        for user in (self.staff, self.owner, self.other):
+            assert f'value="{user.pk}"' in html
+
+    def test_non_staff_has_no_selector(self):
+        response, _ = self._get(self.owner)
+        html = response.content.decode()
+        assert 'id="vast-ai-user"' not in html
+        assert 'name="user_id"' not in html
+
+    def test_selected_user_is_marked_and_banner_shown(self):
+        response, _ = self._get(self.staff, f"?user_id={self.other.pk}")
+        html = response.content.decode()
+        assert f'<option value="{self.other.pk}"' in html
+        assert (
+            f"Admin view — you are looking at {self.other.email}'s Vast.ai account."
+            in html
+        )
+        assert "Back to my account" in html
+
+    def test_own_view_has_no_banner(self):
+        response, _ = self._get(self.staff)
+        html = response.content.decode()
+        assert "Admin view — you are looking at" not in html
+        assert "Back to my account" not in html
+
+    def test_period_form_preserves_selected_user(self):
+        response, _ = self._get(self.staff, f"?user_id={self.other.pk}&days=7")
+        html = response.content.decode()
+        assert f'<input type="hidden" name="user_id" value="{self.other.pk}">' in html
+
+    def test_selector_form_preserves_period(self):
+        response, _ = self._get(self.staff, "?days=7")
+        html = response.content.decode()
+        assert '<input type="hidden" name="days" value="7">' in html

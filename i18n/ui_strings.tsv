@@ -979,3 +979,7 @@ id	source_en	context	pl	de	ru	forms	status
 0979	Invalid Credentials	vast_ai/report.html status	Nieprawidłowe dane uwierzytelniające	Ungültige Anmeldedaten	Неверные учётные данные	singular	approved
 0980	Token rejected by Vast.ai	vast_ai/report.html status	token odrzucony przez Vast.ai	Token von Vast.ai abgelehnt	токен отклонён Vast.ai	singular	approved
 0981	• Balance: $%(balance)s	vast_ai/report.html	• Saldo: $%(balance)s	• Guthaben: $%(balance)s	• баланс: $%(balance)s	singular	approved
+0982	Viewing Vast.ai account of:	vast_ai/report.html admin selector	Wyświetlanie konta Vast.ai użytkownika:	Vast.ai-Konto anzeigen von:	Просмотр аккаунта Vast.ai пользователя:	singular	approved
+0983	View	vast_ai/report.html admin selector	Pokaż	Anzeigen	Показать	singular	approved
+0984	Admin view — you are looking at %(email)s's Vast.ai account. The page is read-only.	vast_ai/report.html admin banner	Widok administratora — przeglądasz konto Vast.ai użytkownika %(email)s. Strona jest tylko do odczytu.	Admin-Ansicht — du siehst das Vast.ai-Konto von %(email)s an. Die Seite ist schreibgeschützt.	Просмотр администратором — вы смотрите аккаунт Vast.ai пользователя %(email)s. Страница доступна только для чтения.	singular	approved
+0985	Back to my account	vast_ai/report.html admin banner	Wróć do mojego konta	Zurück zu meinem Konto	Вернуться к моему аккаунту	singular	approved

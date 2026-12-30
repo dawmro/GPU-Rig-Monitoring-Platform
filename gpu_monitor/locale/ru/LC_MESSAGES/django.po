@@ -3996,3 +3996,19 @@ msgstr "токен отклонён Vast.ai"
 # Translators: vast_ai/report.html
 msgid "• Balance: $%(balance)s"
 msgstr "• баланс: $%(balance)s"
+
+# Translators: vast_ai/report.html admin selector
+msgid "Viewing Vast.ai account of:"
+msgstr "Просмотр аккаунта Vast.ai пользователя:"
+
+# Translators: vast_ai/report.html admin selector
+msgid "View"
+msgstr "Показать"
+
+# Translators: vast_ai/report.html admin banner
+msgid "Admin view — you are looking at %(email)s's Vast.ai account. The page is read-only."
+msgstr "Просмотр администратором — вы смотрите аккаунт Vast.ai пользователя %(email)s. Страница доступна только для чтения."
+
+# Translators: vast_ai/report.html admin banner
+msgid "Back to my account"
+msgstr "Вернуться к моему аккаунту"

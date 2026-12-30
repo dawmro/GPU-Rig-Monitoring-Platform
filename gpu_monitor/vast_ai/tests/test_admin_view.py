@@ -2,8 +2,10 @@
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.test import TestCase
 
+from audit.models import AuditLog
 from vast_ai.models import VastAIConnection
 from vast_ai.tests.test_fixtures import (
     ALL_MACHINES,
@@ -214,3 +216,56 @@ class TestStaffWithoutOwnKey(TestCase):
         response = self.client.get(URL)
         assert response.status_code == 302
         assert response.url == "/accounts/profile/"
+
+
+class TestAdminViewAudit(AdminViewBase):
+    """D5: admin views are recorded in the audit log, throttled per target."""
+
+    def setUp(self):
+        super().setUp()
+        cache.clear()
+
+    def tearDown(self):
+        cache.clear()
+        super().tearDown()
+
+    def test_first_admin_view_creates_event(self):
+        self._get(self.staff, f"?user_id={self.other.pk}")
+        events = AuditLog.objects.filter(action="vastai.admin_view")
+        assert events.count() == 1
+        event = events.first()
+        assert event.user == self.staff
+        assert event.target_type == "VastAIConnection"
+        assert event.target_id == str(self.other.vast_ai_connection.pk)
+        assert event.metadata_json["viewed_user_id"] == self.other.pk
+        assert event.metadata_json["viewed_user_email"] == self.other.email
+
+    def test_repeated_view_inside_window_is_throttled(self):
+        self._get(self.staff, f"?user_id={self.other.pk}")
+        self._get(self.staff, f"?user_id={self.other.pk}&days=7")
+        assert AuditLog.objects.filter(action="vastai.admin_view").count() == 1
+
+    def test_own_view_is_not_audited(self):
+        self._get(self.staff, f"?user_id={self.staff.pk}")
+        self._get(self.staff)
+        assert AuditLog.objects.filter(action="vastai.admin_view").count() == 0
+
+    def test_non_staff_request_is_not_audited(self):
+        self._get(self.owner, f"?user_id={self.other.pk}")
+        assert AuditLog.objects.filter(action="vastai.admin_view").count() == 0
+
+    def test_each_target_is_logged_separately(self):
+        self._get(self.staff, f"?user_id={self.other.pk}")
+        self._get(self.staff, f"?user_id={self.owner.pk}")
+        assert AuditLog.objects.filter(action="vastai.admin_view").count() == 2
+
+    def test_cache_failure_still_logs_and_renders(self):
+        with patch("vast_ai.views.cache.add", side_effect=RuntimeError("cache down")):
+            client = self.client
+            client.force_login(self.staff)
+            with patch(
+                "vast_ai.views.fetch_account_payloads", return_value=_payloads()
+            ):
+                response = client.get(f"{URL}?user_id={self.other.pk}")
+        assert response.status_code == 200
+        assert AuditLog.objects.filter(action="vastai.admin_view").count() == 1

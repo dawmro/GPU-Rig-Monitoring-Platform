@@ -1,10 +1,14 @@
+import logging
+
 from django.contrib.auth.decorators import login_required
 from django.utils.translation import gettext_lazy as _
 from django.shortcuts import get_object_or_404, render, redirect
 from django.contrib import messages
+from django.core.cache import cache
 from django.views.decorators.http import require_GET
 from django.views.decorators.cache import never_cache
 
+from audit.middleware import log_audit_event
 from .models import VastAIConnection
 from .services.security import (
     VastAIEncryptionNotConfigured,
@@ -21,8 +25,13 @@ from .services.api import (
 from .services.reporting import build_report_context
 
 
+logger = logging.getLogger(__name__)
+
 PERIOD_OPTIONS = [1, 7, 30, 90, 365]
 ALLOWED_PERIODS = set(PERIOD_OPTIONS)
+
+# One audit row per admin+target per this many seconds.
+ADMIN_VIEW_AUDIT_TTL_SECONDS = 15 * 60
 
 
 def _connected_connections():
@@ -60,6 +69,41 @@ def _resolve_connection(request):
     return target, True
 
 
+def _audit_admin_view(request, connection):
+    """Record that a staff user opened another user's Vast.ai dashboard.
+
+    Throttled with ``cache.add`` to one row per admin+target per
+    ``ADMIN_VIEW_AUDIT_TTL_SECONDS`` so refreshes and period switches do not
+    flood the audit log. A cache failure must never break the page.
+    """
+    try:
+        throttled = not cache.add(
+            f"vastai_admin_view:{request.user.pk}:{connection.user_id}",
+            1,
+            ADMIN_VIEW_AUDIT_TTL_SECONDS,
+        )
+    except Exception:
+        logger.warning(
+            "Vast.ai admin-view audit throttle unavailable; logging event unthrottled",
+            exc_info=True,
+        )
+        throttled = False
+
+    if throttled:
+        return
+
+    log_audit_event(
+        request,
+        "vastai.admin_view",
+        "VastAIConnection",
+        connection.pk,
+        {
+            "viewed_user_id": connection.user_id,
+            "viewed_user_email": connection.user.email,
+        },
+    )
+
+
 def _admin_selector_context(request, connection, is_admin_view):
     """Context for the staff user selector; empty for non-staff users."""
     if not request.user.is_staff:
@@ -87,6 +131,8 @@ def _render_report(request, context, selector_context, status=200):
 def report(request):
     connection, is_admin_view = _resolve_connection(request)
     selector_context = _admin_selector_context(request, connection, is_admin_view)
+    if is_admin_view:
+        _audit_admin_view(request, connection)
 
     if not connection or not connection.has_stored_token:
         if request.user.is_staff:

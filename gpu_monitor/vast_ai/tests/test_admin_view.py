@@ -32,13 +32,13 @@ class AdminViewBase(TestCase):
 
     def setUp(self):
         self.staff = User.objects.create_user(
-            username="staff", email="staff@example.com", password="pw", is_staff=True
+            username="staff_user", email="staff@example.com", password="pw", is_staff=True
         )
         self.owner = User.objects.create_user(
-            username="owner", email="owner@example.com", password="pw"
+            username="owner_user", email="owner@example.com", password="pw"
         )
         self.other = User.objects.create_user(
-            username="other", email="other@example.com", password="pw"
+            username="other_user", email="other@example.com", password="pw"
         )
         self._connect(self.staff, "token-staff")
         self._connect(self.owner, "token-owner")
@@ -156,6 +156,21 @@ class TestSelectorForm(AdminViewBase):
         assert response.status_code == 200
         assert "Select user..." in html
         assert "My account" not in html
+
+    def test_options_are_labelled_with_platform_email(self):
+        response, _ = self._get(self.staff)
+        html = response.content.decode()
+        selector = html.split('id="vast-ai-user"', 1)[1].split("</select>", 1)[0]
+        assert "owner@example.com" in selector
+        assert "other@example.com" in selector
+        assert "owner_user" not in selector
+        assert "other_user" not in selector
+
+    def test_own_label_includes_platform_email(self):
+        response, _ = self._get(self.staff)
+        html = response.content.decode()
+        selector = html.split('id="vast-ai-user"', 1)[1].split("</select>", 1)[0]
+        assert "My account (staff@example.com)" in selector
 
     def test_non_staff_has_no_selector(self):
         response, _ = self._get(self.owner)

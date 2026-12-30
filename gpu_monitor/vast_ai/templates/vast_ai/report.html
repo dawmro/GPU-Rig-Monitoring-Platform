@@ -29,7 +29,7 @@
                     class="bg-gray-800 border border-gray-600 rounded px-3 py-1.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
                 {% if admin_own_connected %}
                     <option value="" {% if not is_admin_view %}selected{% endif %}>
-                        {% translate "My account" %}
+                        {% translate "My account" %} ({{ user.email }})
                     </option>
                 {% else %}
                     <option value="" {% if not is_admin_view %}selected{% endif %}>
@@ -39,7 +39,7 @@
                 {% for connection in admin_user_options %}
                     <option value="{{ connection.user_id }}"
                             {% if is_admin_view and connection.user_id == viewed_user_id %}selected{% endif %}>
-                        {{ connection.user.username }}
+                        {{ connection.user.email }}
                     </option>
                 {% endfor %}
             </select>

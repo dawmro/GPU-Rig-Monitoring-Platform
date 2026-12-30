@@ -1,7 +1,8 @@
 # Plan: Admin access to other users' Vast.ai dashboards
 
-Status: **plan only — awaiting approval**
-Branch: `plan/vast-ai-admin-user-switching`
+Status: **implemented on this branch** (`plan/vast-ai-admin-user-switching`)
+Branch: `plan/vast-ai-admin-user-switching` — one commit per decision D1–D7
+(see §15 implementation log).
 Target page: `/dashboard/vast-ai/` (`gpu_monitor/vast_ai/views.py::report`,
 template `gpu_monitor/vast_ai/templates/vast_ai/report.html`)
 
@@ -66,16 +67,18 @@ Overview | Machines | Earnings | Invoices | Account
 
 ### 3.2 Staff, no other user selected
 
-- The staff user's own connection is used, exactly as today (`My account`).
+- The staff user's own connection is used, exactly as today. The first selector
+  option is `My account (email)` (value `""`), shown only when the staff user
+  actually has a stored token; that user is not repeated as a list row.
 - If the staff user has no own Vast.ai key, the page does **not** redirect to
   the profile: it renders the selector with an empty-state message ("Select a
   user with a connected Vast.ai API key..."). This is the common case for the
-  admin who only wants to inspect users.
-- `My account` appears in the list only when the staff user actually has a
-  stored token. Users are labelled by platform account email, plus `(you)` for
-  the current user. Vast.ai account email is not persisted anywhere; fetching
-  it for the selector would cost one API call per user, so it is not shown in
-  the list (it is still shown on the dashboard header after selection).
+  admin who only wants to inspect users; the placeholder option is
+  `Select user...` in that case.
+- Users are labelled by platform account email only. Vast.ai account email is
+  not persisted anywhere; fetching it for the selector would cost one API call
+  per user, so it is not shown in the list (it is still shown on the dashboard
+  header after selection).
 
 ### 3.3 Non-staff
 
@@ -205,13 +208,13 @@ warning, never fail the page.
                 </option>
             {% else %}
                 <option value="" {% if not is_admin_view %}selected{% endif %}>
-                    {% translate "Select a user..." %}
+                    {% translate "Select user..." %}
                 </option>
             {% endif %}
             {% for connection in admin_user_options %}
                 <option value="{{ connection.user_id }}"
                         {% if is_admin_view and connection.user_id == viewed_user_id %}selected{% endif %}>
-                    {{ connection.user.email }}{% if connection.user_id == user.id %} ({% translate "you" %}){% endif %}
+                    {{ connection.user.email }}
                 </option>
             {% endfor %}
         </select>
@@ -280,14 +283,12 @@ never hand-edit `.po`. New literals (check the TSV first for reuse of
 `My account`, `Select user...`, `View`):
 
 - `Viewing Vast.ai account of:`
-- `Select a user...` (likely exists from transfer-keys page)
-- `you`
+- `Select user...` (reused from the transfer-keys page)
 - `My account`
 - `View`
 - `Back to my account`
 - `Admin view — you are looking at %(email)s's Vast.ai account. The page is read-only.`
 - `Select a user with a connected Vast.ai API key to view their dashboard.`
-- `No users have a connected Vast.ai API key yet.` (optional empty-list hint)
 
 Add `pl` / `de` / `ru` translations per `i18n/glossary.md`, then:
 
@@ -384,8 +385,8 @@ No migration, no model change, no API client change, no URL change.
 | D3 | Admin with no own Vast.ai key and no selection. | Render the selector shell with a message (200) instead of the current redirect to `accounts:profile`. |
 | D4 | `user_id` unknown or user without token. | 404 (single `get_object_or_404` on the connected-users queryset) — simple, no ambiguous empty page. Alternative: redirect to the base page with an info message. |
 | D5 | Audit trail for admin views. | Log `vastai.admin_view` to `AuditLog`, throttled to one row per admin+target per 15 minutes via `cache.add`. Alternative: log every request (noisy) or none. |
-| D6 | Own account in the selector. | Always show it as the first option (`My account`) when the staff user has a stored key; omit/replace with `Select a user...` when not. |
-| D7 | Option label for users. | Platform email only (plus `(you)` for self); Vast.ai account email is not stored and is shown in the dashboard header after selection. |
+| D6 | Own account in the selector. | First option `My account (email)` (value `""`) when the staff user has a stored key; the self row is removed from the list; `Select user...` placeholder only when there is no own key. |
+| D7 | Option label for users. | Platform email only; the own entry is labelled `My account (email)` (no separate `(you)` marker). Vast.ai account email is not stored and appears only in the dashboard header after selection. |
 
 ## 13. Out of scope
 
@@ -423,3 +424,22 @@ Manual check with two accounts (one staff, one regular with a Vast.ai key):
 - PL/DE/RU render the new labels with translated strings; no layout overflow
   of the selector bar at mobile width.
 - Activity log shows the admin view event once per 15-minute window.
+## 15. Implementation log
+
+Seven commits on `plan/vast-ai-admin-user-switching`, one per decision:
+
+| Commit | Decision | Summary |
+|---|---|---|
+| D1 | access gate | `_connected_connections` / `_resolve_connection`: staff-only `user_id` selection, stateless, connected users only |
+| D2 | selector UI | staff selector GET form, admin banner, hidden `user_id` / `days` preservation, i18n strings |
+| D3 | no own key | staff without a personal key get the selector shell (`report_state="no_connection"`, 200) instead of a profile redirect |
+| D4 | 404 | unknown, inactive or token-less `user_id` returns 404 via `get_object_or_404(_connected_connections())` |
+| D5 | audit | `vastai.admin_view` AuditLog event, throttled per admin+target by `cache.add`, cache failure degrades to unthrottled logging |
+| D6 | own account | leading `My account` option (value `""`) only when the staff user has a stored token; self row excluded; placeholder otherwise |
+| D7 | labels | platform email labels (never username / Vast.ai email); own entry shown as `My account (email)` |
+
+Tests: `gpu_monitor/vast_ai/tests/test_admin_view.py` (Django `TestCase`,
+no pytest dependency, since pytest is not installed in the deploy venv) plus
+`gpu_monitor.tests_i18n`. The pre-existing `test_views.py` / `test_api.py`
+modules use pytest fixtures and cannot run under the deploy venv; they were
+already stale on `main` and were not modified by this branch.

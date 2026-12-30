@@ -214,7 +214,7 @@ source venv/bin/activate
 # Install Python dependencies
 pip install --upgrade pip
 pip install django djangorestframework django-htmx psycopg2-binary \
-    argon2-cffi gunicorn requests pyyaml psutil
+    argon2-cffi gunicorn requests pyyaml psutil cryptography
 ```
 
 > **Tip:** There is no `requirements.txt` in the repository. The packages listed above cover all Django server dependencies.
@@ -235,6 +235,11 @@ DB_PORT=5432
 
 # API Key Authentication (generate with: python -c "import secrets; print(secrets.token_hex(32))")
 API_KEY_LOOKUP_SECRET=your-64-char-hex-secret-here
+
+# Vast.ai API token encryption key (Fernet URL-safe base64 key).
+# Generate with:
+# python -c "import base64,secrets; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"
+VAST_AI_ENCRYPTION_KEY=
 
 # Email configuration (optional — for password recovery)
 # Leave EMAIL_HOST empty for development (emails printed to console)

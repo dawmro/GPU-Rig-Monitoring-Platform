@@ -2595,9 +2595,9 @@ msgid "Period:"
 msgstr "Okres:"
 
 # Translators: vast_ai/report.html option
-msgid "Last %(days)s days"
+msgid "Last %(days)s day"
 msgid_plural "Last %(days)s days"
-msgstr[0] "Ostatnie %(days)s dni"
+msgstr[0] "Ostatni %(days)s dzień"
 msgstr[1] "Ostatnie %(days)s dni"
 msgstr[2] "Ostatnie %(days)s dni"
 
@@ -2965,9 +2965,9 @@ msgid "No machines match your filters."
 msgstr "Żadna maszyna nie pasuje do filtrów."
 
 # Translators: vast_ai/report.html section
-msgid "Daily Earnings (%(days)s days)"
+msgid "Daily Earnings (%(days)s day)"
 msgid_plural "Daily Earnings (%(days)s days)"
-msgstr[0] "Dzienne zarobki (%(days)s dni)"
+msgstr[0] "Dzienne zarobki (%(days)s dzień)"
 msgstr[1] "Dzienne zarobki (%(days)s dni)"
 msgstr[2] "Dzienne zarobki (%(days)s dni)"
 
@@ -3955,5 +3955,8 @@ msgid "SLA Earnings"
 msgstr "Zarobki z SLA"
 
 # Translators: vast_ai/report.html machine card breakdown tooltip
-msgid "Average daily earnings over the last %(days)s days"
-msgstr "Średnie dzienne zarobki z ostatnich %(days)s dni"
+msgid "Average daily earnings over the last %(days)s day"
+msgid_plural "Average daily earnings over the last %(days)s days"
+msgstr[0] "Średnie dzienne zarobki z ostatniego %(days)s dnia"
+msgstr[1] "Średnie dzienne zarobki z ostatnich %(days)s dni"
+msgstr[2] "Średnie dzienne zarobki z ostatnich %(days)s dni"

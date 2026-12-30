@@ -25,11 +25,48 @@ PERIOD_OPTIONS = [1, 7, 30, 90, 365]
 ALLOWED_PERIODS = set(PERIOD_OPTIONS)
 
 
+def _connected_connections():
+    """Vast.ai connections that hold a stored token, for the admin selector."""
+    return (
+        VastAIConnection.objects.filter(user__is_active=True)
+        .exclude(api_token_ciphertext="")
+        .select_related("user")
+        .order_by("user__email")
+    )
+
+
+def _resolve_connection(request):
+    """Return ``(connection, is_admin_view)`` for the dashboard request.
+
+    The selection is stateless: it is read from the ``user_id`` query
+    parameter on every request and honoured only for staff users. Non-staff
+    users always get their own connection.
+    """
+    own = VastAIConnection.objects.filter(user=request.user).first()
+
+    if not request.user.is_staff:
+        return own, False
+
+    raw_user_id = (request.GET.get("user_id") or "").strip()
+    try:
+        target_id = int(raw_user_id)
+    except (TypeError, ValueError):
+        return own, False
+
+    if target_id == request.user.pk:
+        return own, False
+
+    target = _connected_connections().filter(user_id=target_id).first()
+    if target is None:
+        return own, False
+    return target, True
+
+
 @never_cache
 @login_required
 @require_GET
 def report(request):
-    connection = VastAIConnection.objects.filter(user=request.user).first()
+    connection, is_admin_view = _resolve_connection(request)
 
     if not connection or not connection.has_stored_token:
         messages.info(
@@ -69,6 +106,7 @@ def report(request):
             "selected_period_days": period_days,
             "last_validated_at": connection.last_validated_at,
             "period_options": PERIOD_OPTIONS,
+            "is_admin_view": is_admin_view,
         })
         return render(request, "vast_ai/report.html", context)
 

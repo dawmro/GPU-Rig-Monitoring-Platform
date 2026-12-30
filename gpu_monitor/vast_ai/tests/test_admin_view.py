@@ -90,11 +90,31 @@ class TestStaffGate(AdminViewBase):
         assert self._token(fetch) == "token-staff"
         assert response.context["is_admin_view"] is False
 
-    def test_unknown_user_id_is_ignored_for_staff(self):
-        response, fetch = self._get(self.staff, "?user_id=987654")
+    def test_unknown_user_id_returns_404(self):
+        self.client.force_login(self.staff)
+        response = self.client.get(f"{URL}?user_id=987654")
+        assert response.status_code == 404
+
+    def test_target_without_stored_token_returns_404(self):
+        nokey = User.objects.create_user(
+            username="nokey", email="nokey@example.com", password="pw"
+        )
+        VastAIConnection.objects.create(user=nokey)
+        self.client.force_login(self.staff)
+        response = self.client.get(f"{URL}?user_id={nokey.pk}")
+        assert response.status_code == 404
+
+    def test_inactive_target_returns_404(self):
+        self.other.is_active = False
+        self.other.save(update_fields=["is_active"])
+        self.client.force_login(self.staff)
+        response = self.client.get(f"{URL}?user_id={self.other.pk}")
+        assert response.status_code == 404
+
+    def test_non_staff_unknown_user_id_is_still_ignored(self):
+        response, fetch = self._get(self.owner, "?user_id=987654")
         assert response.status_code == 200
-        assert self._token(fetch) == "token-staff"
-        assert response.context["is_admin_view"] is False
+        assert self._token(fetch) == "token-owner"
 
 
 class TestSelectorForm(AdminViewBase):

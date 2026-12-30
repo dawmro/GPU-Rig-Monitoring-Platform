@@ -1,6 +1,6 @@
 from django.contrib.auth.decorators import login_required
 from django.utils.translation import gettext_lazy as _
-from django.shortcuts import render, redirect
+from django.shortcuts import get_object_or_404, render, redirect
 from django.contrib import messages
 from django.views.decorators.http import require_GET
 from django.views.decorators.cache import never_cache
@@ -56,9 +56,7 @@ def _resolve_connection(request):
     if target_id == request.user.pk:
         return own, False
 
-    target = _connected_connections().filter(user_id=target_id).first()
-    if target is None:
-        return own, False
+    target = get_object_or_404(_connected_connections(), user_id=target_id)
     return target, True
 
 

@@ -122,6 +122,24 @@ class TestMachineEarningsIndexBreakdown:
         assert entry["components"]["sto_earn"] == Decimal("0")
         assert entry["total"] == Decimal("-50")
 
+    def test_one_day_period_daily_average_equals_total(self):
+        payload = _earnings({
+            "machine_id": 7,
+            "gpu_earn": 10,
+            "sto_earn": 2,
+            "bwu_earn": 1,
+            "bwd_earn": 0.5,
+        })
+
+        entry = build_machine_earnings_index(payload, 1)["7"]
+
+        assert entry["total"] == Decimal("13.5")
+        assert entry["daily_average"] == Decimal("13.5")
+        assert entry["component_daily_average"]["gpu_earn"] == Decimal("10")
+        rows = build_earnings_breakdown(entry)
+        assert rows[0]["value"] == Decimal("10")
+        assert rows[0]["total"] == Decimal("10")
+
     def test_all_components_missing_is_skipped(self):
         payload = _earnings({"machine_id": 5, "reliability": 1})
 
@@ -231,7 +249,7 @@ class TestReportContextBreakdown:
 
 
 class TestBreakdownTemplate:
-    def _render(self):
+    def _render(self, period_days=PERIOD_DAYS):
         os.environ.setdefault("DJANGO_SETTINGS_MODULE", "gpu_monitor.settings")
         import django
 
@@ -242,18 +260,49 @@ class TestBreakdownTemplate:
         from django.test import RequestFactory
 
         payloads = TestReportContextBreakdown()._payloads()
-        context = build_report_context(payloads, period_days=PERIOD_DAYS)
+        context = build_report_context(payloads, period_days=period_days)
         request = RequestFactory().get("/vast-ai/")
         request.resolver_match = None
         context.update({
             "report_state": "ready",
-            "selected_period_days": PERIOD_DAYS,
+            "selected_period_days": period_days,
             "last_validated_at": None,
-            "period_options": [7, 30, 90, 365],
+            "period_options": [1, 7, 30, 90, 365],
             "user": AnonymousUser(),
             "request": request,
         })
         return render_to_string("vast_ai/report.html", context, request=request)
+
+    def test_machine_card_rate_labels_are_localized(self):
+        from django.utils import translation
+
+        for lang, api_label, day_suffix in (
+            ("pl", "API maszyny:", "/dzień"),
+            ("de", "Maschinen-API:", "/Tag"),
+            ("ru", "API машины:", "/день"),
+        ):
+            with translation.override(lang):
+                html = self._render()
+
+            card_start = html.index('data-machine-id="161351"')
+            card_end = html.index('data-machine-id="161352"', card_start)
+            card = html[card_start:card_end]
+
+            assert api_label in card
+            assert day_suffix in card
+            assert "/hr" not in card
+            assert "/day" not in card
+
+    def test_one_day_period_renders_singular_labels(self):
+        html = self._render(period_days=1)
+
+        assert 'value="1"' in html
+        assert "Last 1 day" in html
+        assert "Last 1 days" not in html
+        assert "Daily Earnings (1 day)" in html
+        assert "Daily Earnings (1 days)" not in html
+        assert "Average daily earnings over the last 1 day" in html
+        assert "Historical Avg (1d):" in html
 
     def test_breakdown_row_rendered_with_pipes_and_day_suffix(self):
         html = self._render()

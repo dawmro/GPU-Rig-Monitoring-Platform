@@ -52,7 +52,7 @@
                             class="bg-gray-800 border border-gray-600 rounded px-3 py-1.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
                         {% for days in period_options %}
                             <option value="{{ days }}" {% if days == selected_period_days %}selected{% endif %}>
-                                {% blocktranslate count days=days %}Last {{ days }} days{% plural %}Last {{ days }} days{% endblocktranslate %}
+                                {% blocktranslate count days=days %}Last {{ days }} day{% plural %}Last {{ days }} days{% endblocktranslate %}
                             </option>
                         {% endfor %}
                     </select>
@@ -337,8 +337,7 @@
                             <div class="flex justify-between text-sm">
                                 <span class="text-gray-400">{% translate "Machine API:" %}</span>
                                 <span class="font-medium">
-                                    ${{ machine.earn_hour|floatformat:4|default:"0.00" }}/hr · 
-                                    ${{ machine.earn_day|floatformat:2|default:"0.00" }}/day
+                                    {% blocktranslate with hour=machine.earn_hour|floatformat:4|default:"0.00" day=machine.earn_day|floatformat:2|default:"0.00" %}${{ hour }}/hr · ${{ day }}/day{% endblocktranslate %}
                                 </span>
                             </div>
                             {% if machine.historical_daily_average is not None %}
@@ -352,13 +351,13 @@
                                   </span>
 
                                   <span class="font-medium text-blue-400">
-                                      ${{ machine.historical_daily_average|floatformat:2 }}/day
+                                      ${{ machine.historical_daily_average|floatformat:2 }}{% translate "/day" %}
                                   </span>
                               </div>
                           {% endif %}
                             {% if machine.earnings_breakdown %}
                             <div class="flex flex-wrap justify-end items-center gap-1 mt-1 text-xs"
-                                 title="{% blocktranslate with days=selected_period_days %}Average daily earnings over the last {{ days }} days{% endblocktranslate %}">
+                                 title="{% blocktranslate count days=selected_period_days %}Average daily earnings over the last {{ days }} day{% plural %}Average daily earnings over the last {{ days }} days{% endblocktranslate %}">
                                 <span class="text-gray-600" aria-hidden="true">|</span>
                                 {% for item in machine.earnings_breakdown %}
                                     <span class="font-medium {{ item.color }}"
@@ -367,7 +366,7 @@
                                     </span>
                                     <span class="text-gray-600" aria-hidden="true">|</span>
                                 {% endfor %}
-                                <span class="text-gray-400">/day</span>
+                                <span class="text-gray-400">{% translate "/day" %}</span>
                             </div>
                             {% endif %}
                         </div>
@@ -540,7 +539,7 @@
                 tabindex="0"
             >
                 <div class="bg-gray-800 border border-gray-700 rounded-lg p-6">
-                    <h3 class="text-lg font-semibold mb-4">{% blocktranslate count days=selected_period_days %}Daily Earnings ({{ days }} days){% plural %}Daily Earnings ({{ days }} days){% endblocktranslate %}</h3>
+                    <h3 class="text-lg font-semibold mb-4">{% blocktranslate count days=selected_period_days %}Daily Earnings ({{ days }} day){% plural %}Daily Earnings ({{ days }} days){% endblocktranslate %}</h3>
                     
                     <!-- Daily Earnings Chart -->
                     <div class="bg-gray-900 border border-gray-700 rounded-lg p-4 mb-6">
@@ -605,7 +604,7 @@
                     </div>
 
                     <!-- Daily Earnings Table -->
-                    <h3 class="text-lg font-semibold mb-4 mt-6">{% blocktranslate count days=selected_period_days %}Daily Earnings ({{ days }} days){% plural %}Daily Earnings ({{ days }} days){% endblocktranslate %}</h3>
+                    <h3 class="text-lg font-semibold mb-4 mt-6">{% blocktranslate count days=selected_period_days %}Daily Earnings ({{ days }} day){% plural %}Daily Earnings ({{ days }} days){% endblocktranslate %}</h3>
                     <div class="overflow-x-auto">
                         <table class="w-full text-sm">
                             <thead class="bg-gray-900">

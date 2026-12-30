@@ -42,9 +42,11 @@ PLURAL_EN = {
         '⚠️ This key is used by %(counter)s rigs. For better security, use a unique key per rig.',
     ' days': ' days',
     ' errors': ' errors',
-    'Last %(days)s days': 'Last %(days)s days',
+    'Last %(days)s day': 'Last %(days)s days',
     'Showing %(shown)s of %(total)s machines': 'Showing %(shown)s of %(total)s machines',
-    'Daily Earnings (%(days)s days)': 'Daily Earnings (%(days)s days)',
+    'Daily Earnings (%(days)s day)': 'Daily Earnings (%(days)s days)',
+    'Average daily earnings over the last %(days)s day':
+        'Average daily earnings over the last %(days)s days',
 }
 
 

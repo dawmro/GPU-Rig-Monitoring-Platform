@@ -21,8 +21,8 @@ from .services.api import (
 from .services.reporting import build_report_context
 
 
-ALLOWED_PERIODS = {7, 30, 90, 365}
-PERIOD_OPTIONS = [7, 30, 90, 365]
+PERIOD_OPTIONS = [1, 7, 30, 90, 365]
+ALLOWED_PERIODS = set(PERIOD_OPTIONS)
 
 
 @never_cache

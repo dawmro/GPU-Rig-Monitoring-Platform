@@ -2584,9 +2584,9 @@ msgid "Period:"
 msgstr "Zeitraum:"
 
 # Translators: vast_ai/report.html option
-msgid "Last %(days)s days"
+msgid "Last %(days)s day"
 msgid_plural "Last %(days)s days"
-msgstr[0] "Letzte %(days)s Tage"
+msgstr[0] "Letzter %(days)s Tag"
 msgstr[1] "Letzte %(days)s Tage"
 
 # Translators: vast_ai/report.html button
@@ -2766,10 +2766,6 @@ msgstr "Zuverlässigkeit"
 # Translators: vast_ai/report.html row label
 msgid "Occupancy"
 msgstr "Auslastung"
-
-# Translators: vast_ai/report.html
-msgid "Machine API: $%(hour)s/hr · $%(day)s/day"
-msgstr "Maschinen-API: $%(hour)s/Std. · $%(day)s/Tag"
 
 # Translators: vast_ai/report.html
 msgid "Historical Avg (partial data):"
@@ -2952,9 +2948,9 @@ msgid "No machines match your filters."
 msgstr "Keine Maschinen entsprechen deinen Filtern."
 
 # Translators: vast_ai/report.html section
-msgid "Daily Earnings (%(days)s days)"
+msgid "Daily Earnings (%(days)s day)"
 msgid_plural "Daily Earnings (%(days)s days)"
-msgstr[0] "Tägliche Einnahmen (%(days)s Tage)"
+msgstr[0] "Tägliche Einnahmen (%(days)s Tag)"
 msgstr[1] "Tägliche Einnahmen (%(days)s Tage)"
 
 # Translators: vast_ai/report.html section
@@ -3936,5 +3932,47 @@ msgid "SLA Earnings"
 msgstr "SLA-Einnahmen"
 
 # Translators: vast_ai/report.html machine card breakdown tooltip
-msgid "Average daily earnings over the last %(days)s days"
-msgstr "Durchschnittliche tägliche Einnahmen der letzten %(days)s Tage"
+msgid "Average daily earnings over the last %(days)s day"
+msgid_plural "Average daily earnings over the last %(days)s days"
+msgstr[0] "Durchschnittliche tägliche Einnahmen des letzten %(days)s Tages"
+msgstr[1] "Durchschnittliche tägliche Einnahmen der letzten %(days)s Tage"
+
+# Translators: vast_ai/report.html machine card earnings row
+msgid "$%(hour)s/hr · $%(day)s/day"
+msgstr "$%(hour)s/Std. · $%(day)s/Tag"
+
+# Translators: vast_ai/report.html machine card per-day suffix
+msgid "/day"
+msgstr "/Tag"
+
+# Translators: vast_ai/report.html row label
+msgid "Machine API:"
+msgstr "Maschinen-API:"
+
+# Translators: vast_ai/report.html status
+msgid "Credential stored and validated"
+msgstr "Anmeldedaten gespeichert und validiert"
+
+# Translators: vast_ai/report.html status
+msgid "Reconnect Required"
+msgstr "Erneute Verbindung erforderlich"
+
+# Translators: vast_ai/report.html status
+msgid "Encryption key changed, re-enter token"
+msgstr "Verschlüsselungsschlüssel geändert, Token erneut eingeben"
+
+# Translators: vast_ai/report.html status
+msgid "Encryption Unavailable"
+msgstr "Verschlüsselung nicht verfügbar"
+
+# Translators: vast_ai/report.html status
+msgid "Invalid Credentials"
+msgstr "Ungültige Anmeldedaten"
+
+# Translators: vast_ai/report.html status
+msgid "Token rejected by Vast.ai"
+msgstr "Token von Vast.ai abgelehnt"
+
+# Translators: vast_ai/report.html
+msgid "• Balance: $%(balance)s"
+msgstr "• Guthaben: $%(balance)s"

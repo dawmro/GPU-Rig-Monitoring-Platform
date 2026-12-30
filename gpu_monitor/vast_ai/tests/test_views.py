@@ -170,7 +170,7 @@ class TestReportView(TestCase):
         assert response.context["report_state"] == "api_error"
 
     def test_report_period_validation(self, client):
-        """Test period_days validation (7, 30, 90, 365 only)."""
+        """Test period_days validation (1, 7, 30, 90, 365 only)."""
         connection = VastAIConnection.objects.create(user=self.user)
         connection.set_api_token("token")
 
@@ -186,7 +186,7 @@ class TestReportView(TestCase):
                 assert response.context["selected_period_days"] == 30
 
                 # Valid periods should work
-                for days in [7, 30, 90, 365]:
+                for days in [1, 7, 30, 90, 365]:
                     response = client.get(f"/dashboard/vast-ai/?days={days}")
                     assert response.context["selected_period_days"] == days
 

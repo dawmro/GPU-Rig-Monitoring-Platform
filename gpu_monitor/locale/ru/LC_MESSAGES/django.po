@@ -2595,11 +2595,11 @@ msgid "Period:"
 msgstr "Период:"
 
 # Translators: vast_ai/report.html option
-msgid "Last %(days)s days"
+msgid "Last %(days)s day"
 msgid_plural "Last %(days)s days"
-msgstr[0] "Последние %(days)s дн."
-msgstr[1] "Последние %(days)s дн."
-msgstr[2] "Последние %(days)s дн."
+msgstr[0] "Последний %(days)s день"
+msgstr[1] "Последние %(days)s дня"
+msgstr[2] "Последние %(days)s дней"
 
 # Translators: vast_ai/report.html button
 msgid "Refresh"
@@ -2779,10 +2779,6 @@ msgstr "Надёжность"
 # Translators: vast_ai/report.html row label
 msgid "Occupancy"
 msgstr "Занятость"
-
-# Translators: vast_ai/report.html
-msgid "Machine API: $%(hour)s/hr · $%(day)s/day"
-msgstr "API машины: $%(hour)s/ч · $%(day)s/день"
 
 # Translators: vast_ai/report.html
 msgid "Historical Avg (partial data):"
@@ -2965,11 +2961,11 @@ msgid "No machines match your filters."
 msgstr "Ни одна машина не подходит под фильтры."
 
 # Translators: vast_ai/report.html section
-msgid "Daily Earnings (%(days)s days)"
+msgid "Daily Earnings (%(days)s day)"
 msgid_plural "Daily Earnings (%(days)s days)"
-msgstr[0] "Ежедневные доходы (%(days)s дн.)"
-msgstr[1] "Ежедневные доходы (%(days)s дн.)"
-msgstr[2] "Ежедневные доходы (%(days)s дн.)"
+msgstr[0] "Ежедневные доходы (%(days)s день)"
+msgstr[1] "Ежедневные доходы (%(days)s дня)"
+msgstr[2] "Ежедневные доходы (%(days)s дней)"
 
 # Translators: vast_ai/report.html section
 msgid "Daily Earnings Breakdown"
@@ -3955,5 +3951,48 @@ msgid "SLA Earnings"
 msgstr "Доходы по SLA"
 
 # Translators: vast_ai/report.html machine card breakdown tooltip
-msgid "Average daily earnings over the last %(days)s days"
-msgstr "Средний дневной доход за последние %(days)s дней"
+msgid "Average daily earnings over the last %(days)s day"
+msgid_plural "Average daily earnings over the last %(days)s days"
+msgstr[0] "Средний дневной доход за последний %(days)s день"
+msgstr[1] "Средний дневной доход за последние %(days)s дня"
+msgstr[2] "Средний дневной доход за последние %(days)s дней"
+
+# Translators: vast_ai/report.html machine card earnings row
+msgid "$%(hour)s/hr · $%(day)s/day"
+msgstr "$%(hour)s/ч · $%(day)s/день"
+
+# Translators: vast_ai/report.html machine card per-day suffix
+msgid "/day"
+msgstr "/день"
+
+# Translators: vast_ai/report.html row label
+msgid "Machine API:"
+msgstr "API машины:"
+
+# Translators: vast_ai/report.html status
+msgid "Credential stored and validated"
+msgstr "Учётные данные сохранены и проверены"
+
+# Translators: vast_ai/report.html status
+msgid "Reconnect Required"
+msgstr "Требуется повторное подключение"
+
+# Translators: vast_ai/report.html status
+msgid "Encryption key changed, re-enter token"
+msgstr "ключ шифрования изменён, введите токен заново"
+
+# Translators: vast_ai/report.html status
+msgid "Encryption Unavailable"
+msgstr "Шифрование недоступно"
+
+# Translators: vast_ai/report.html status
+msgid "Invalid Credentials"
+msgstr "Неверные учётные данные"
+
+# Translators: vast_ai/report.html status
+msgid "Token rejected by Vast.ai"
+msgstr "токен отклонён Vast.ai"
+
+# Translators: vast_ai/report.html
+msgid "• Balance: $%(balance)s"
+msgstr "• баланс: $%(balance)s"

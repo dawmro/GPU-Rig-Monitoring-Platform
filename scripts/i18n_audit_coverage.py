@@ -47,7 +47,10 @@ def walk(nodes):
 
 def template_messages() -> dict[str, str]:
     found: dict[str, str] = {}
-    for f in (ROOT / 'gpu_monitor/templates').rglob('*.html'):
+    for f in (ROOT / 'gpu_monitor').rglob('*.html'):
+        parts = f.parts
+        if 'templates' not in parts or 'staticfiles' in parts or '__pycache__' in parts:
+            continue
         src = f.read_text(errors='ignore')
         rel = str(f.relative_to(ROOT / 'gpu_monitor'))
         for m in re.finditer(r'\{%\s*translate\s+"((?:[^"\\]|\\.)*)"', src):

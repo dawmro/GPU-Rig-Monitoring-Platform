@@ -127,9 +127,35 @@ class TestSelectorForm(AdminViewBase):
         html = response.content.decode()
         assert 'id="vast-ai-user"' in html
         assert 'name="user_id"' in html
-        assert "Select user..." in html
-        for user in (self.staff, self.owner, self.other):
+        assert "My account" in html
+        for user in (self.owner, self.other):
             assert f'value="{user.pk}"' in html
+
+    def test_own_account_option_is_first_and_selected_by_default(self):
+        response, _ = self._get(self.staff)
+        html = response.content.decode()
+        selector = html.split('id="vast-ai-user"', 1)[1].split("</select>", 1)[0]
+        assert '<option value="" selected>' in selector
+        assert "My account" in selector
+        assert f'value="{self.staff.pk}"' not in selector
+
+    def test_own_account_option_unselected_when_viewing_another_user(self):
+        response, _ = self._get(self.staff, f"?user_id={self.other.pk}")
+        html = response.content.decode()
+        assert "My account" in html
+        assert '<option value="" selected>' not in html
+
+    def test_staff_without_own_key_gets_placeholder_instead(self):
+        staff_no_key = User.objects.create_user(
+            username="staff2", email="staff2@example.com", password="pw", is_staff=True
+        )
+        self.client.force_login(staff_no_key)
+        with patch("vast_ai.views.fetch_account_payloads", return_value=_payloads()):
+            response = self.client.get(f"{URL}?user_id={self.other.pk}")
+        html = response.content.decode()
+        assert response.status_code == 200
+        assert "Select user..." in html
+        assert "My account" not in html
 
     def test_non_staff_has_no_selector(self):
         response, _ = self._get(self.owner)

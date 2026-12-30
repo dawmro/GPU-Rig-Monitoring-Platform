@@ -45,7 +45,7 @@ def _connected_connections():
 
 
 def _resolve_connection(request):
-    """Return ``(connection, is_admin_view)`` for the dashboard request.
+    """Return ``(connection, own_connection, is_admin_view)``.
 
     The selection is stateless: it is read from the ``user_id`` query
     parameter on every request and honoured only for staff users. Non-staff
@@ -54,19 +54,19 @@ def _resolve_connection(request):
     own = VastAIConnection.objects.filter(user=request.user).first()
 
     if not request.user.is_staff:
-        return own, False
+        return own, own, False
 
     raw_user_id = (request.GET.get("user_id") or "").strip()
     try:
         target_id = int(raw_user_id)
     except (TypeError, ValueError):
-        return own, False
+        return own, own, False
 
     if target_id == request.user.pk:
-        return own, False
+        return own, own, False
 
     target = get_object_or_404(_connected_connections(), user_id=target_id)
-    return target, True
+    return target, own, True
 
 
 def _audit_admin_view(request, connection):
@@ -104,14 +104,22 @@ def _audit_admin_view(request, connection):
     )
 
 
-def _admin_selector_context(request, connection, is_admin_view):
-    """Context for the staff user selector; empty for non-staff users."""
+def _admin_selector_context(request, own_connection, connection, is_admin_view):
+    """Context for the staff user selector; empty for non-staff users.
+
+    The staff user's own account is the first option (``user_id=""``) and is
+    represented by the "My account" entry instead of a user row, so it is
+    excluded from the listed connections.
+    """
     if not request.user.is_staff:
         return {}
 
     viewed_user = connection.user if connection else None
     return {
-        "admin_user_options": list(_connected_connections()),
+        "admin_user_options": list(
+            _connected_connections().exclude(user_id=request.user.pk)
+        ),
+        "admin_own_connected": bool(own_connection and own_connection.has_stored_token),
         "viewed_user": viewed_user,
         "viewed_user_id": viewed_user.pk if is_admin_view and viewed_user else None,
         "is_admin_view": is_admin_view,
@@ -129,8 +137,10 @@ def _render_report(request, context, selector_context, status=200):
 @login_required
 @require_GET
 def report(request):
-    connection, is_admin_view = _resolve_connection(request)
-    selector_context = _admin_selector_context(request, connection, is_admin_view)
+    connection, own_connection, is_admin_view = _resolve_connection(request)
+    selector_context = _admin_selector_context(
+        request, own_connection, connection, is_admin_view
+    )
     if is_admin_view:
         _audit_admin_view(request, connection)
 

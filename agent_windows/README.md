@@ -1,6 +1,6 @@
 # GPU Rig Monitoring Agent — Windows
 
-**Version:** 1.14.0-win | **Schema:** 1.19
+**Version:** 1.18.0-win | **Schema:** 1.22
 
 Windows-compatible agent for the GPU Rig Monitoring Platform. Collects hardware/software metrics and sends them to the monitoring server via HTTPS.
 
@@ -42,7 +42,7 @@ pip install psutil py-cpuinfo requests pyyaml wmi
 Optional dependencies:
 
 ```powershell
-pip install pynvml         # For NVIDIA GPU monitoring (Requires NVIDIA GPU with drivers)
+pip install nvidia-ml-py   # For NVIDIA GPU monitoring (Requires NVIDIA GPU with drivers)
 ```
 
 **Note:** Docker container monitoring uses the `docker` CLI directly (via subprocess) and does NOT require the `docker` Python SDK. Docker Desktop must be installed and running.
@@ -153,7 +153,28 @@ schtasks /delete /tn GPURigMonitorAgent /f
 | `server_endpoint` | — | **Required.** Server URL, must include `http://` or `https://`. |
 | `expected_gpu_count` | `0` | `0` = auto-detect. Set your GPU count to flag mismatches. |
 | `retry_attempts` | `3` | Retries on transient failures (exponential backoff: 1s → 2s → 4s). |
+| `gpu_discovery_timeout_s` | `3.0` | NVML GPU enumeration worker timeout (clamped 0.5–30 s). |
+| `gpu_collection_timeout_s` | `6.0` | Shared deadline for all per-GPU collection workers (clamped 0.5–60 s). |
+| `gpu_process_timeout_s` | `4.0` | Per-GPU `nvidia-smi` process query timeout (clamped 0.5–30 s). |
+| `gpu_driver_timeout_s` | `2.0` | NVML driver-version worker timeout (clamped 0.5–15 s). |
 | `debug_mode` | `false` | `true` = verbose logging. |
+
+### GPU Isolation
+
+Every NVML and per-GPU `nvidia-smi` call runs in a short-lived worker process
+using the Windows `spawn` context, watched by the parent process:
+
+- Each GPU is collected and its process table queried in its own worker, all
+  sharing one deadline (`gpu_collection_timeout_s` / `gpu_process_timeout_s`).
+  A hung GPU is abandoned and cleaned up with `taskkill /F /T`, while healthy
+  GPUs still report.
+- NVML is initialised only inside workers, never in the parent. Power is
+  computed from the already-collected GPU readings, so there is no second
+  `nvmlInit()`.
+- The unstable `nvmlDeviceGetDynamicPstatesInfo` and `nvmlDeviceGetPciInfoExt`
+  calls are **not** used (removed for stability on Linux in 1.17.8).
+  `gpu_pstates_util` is reported as `null`; `gpu_pci_subsystem` comes from the
+  stable `nvmlDeviceGetPciInfo()` `pciSubSystemId` field.
 
 **To get an API key:** Log in to the monitoring dashboard → click **API Keys** → create a new key → copy it immediately (shown only once).
 
@@ -179,17 +200,17 @@ agent_windows/
 | Motherboard (manufacturer, model, BIOS) | WMI (`Win32_BaseBoard`, `Win32_BIOS`) | ✅ | ✅ |
 | Storage (partitions, capacity, usage, SMART, read/write bytes, IOPS) | psutil + WMI | ✅ | ✅ |
 | Network (interfaces, bytes, errors, speed) | psutil + WMI | ✅ | ✅ |
-| GPU (model, memory, util, temp, power, fan, PCIe link, core/mem clocks, **AIB subvendor**, **board part number**) | `pynvml` | ✅* | ✅* |
-|| GPU **Phase 3: thermal thresholds (shutdown/slowdown/mem_max/gpu_max/acoustic/gps), dynamic P-states (P0–P7 residency + thresholds), max clocks (graphics/mem/SM/video), MIG mode, BAR1 memory** | `pynvml` | ✅* | ✅* |
-|| GPU processes (per-process: name, type C/G/C+G, memory) | `pynvml` | ✅* | ✅* |
+| GPU (model, memory, util, temp, power, fan, PCIe link, core/mem clocks, **AIB subvendor**, **board part number**) | `nvidia-ml-py` | ✅* | ✅* |
+|| GPU **Phase 3: thermal thresholds, max clocks (graphics/mem/SM/video), MIG mode, BAR1 memory, VRAM bandwidth saturation** | `nvidia-ml-py` | ✅* | ✅* |
+|| GPU processes (per-process: name, type C/G, memory) | `nvidia-smi` (per-GPU) | ✅* | ✅* |
 | Docker containers (name, image, status, container_id, uptime) | `docker` CLI (subprocess) | ✅† | ✅† |
 | Top processes (top 20 by CPU and memory) | psutil two-pass | ✅ | ✅ |
 | OS info (hostname, OS, kernel, uptime) | `platform` + psutil | ✅ | ✅ |
 | NVIDIA driver version | `nvidia-smi` subprocess | ✅* | ✅* |
 | System errors (with dedup, up to 1000 entries) | PowerShell `Get-WinEvent` | ✅ | ✅ |
-| Power consumption (CPU, GPU, total system) | `pynvml` + estimation | ✅ | ✅ |
+| Power consumption (CPU, GPU, total system) | isolated NVML (reuses GPU power) + estimation | ✅ | ✅ |
 
-\* Requires NVIDIA GPU with drivers and `pynvml` installed.
+\* Requires NVIDIA GPU with drivers and `nvidia-ml-py` installed.
 † Requires Docker Desktop running.
 
 ## Power Collection Details
@@ -198,7 +219,7 @@ The agent collects power consumption data and calculates total system power. All
 
 ### Collection Steps
 
-1. **GPU Power** — Reads from `pynvml.nvmlDeviceGetPowerUsage(handle)` for each NVIDIA GPU. Returns power in milliwatts, converted to watts. Summed across all GPUs.
+1. **GPU Power** — Reuses `power_draw_w` from the already-collected GPU metrics instead of opening NVML a second time.
 
 2. **CPU Power (Estimate)** — On Windows, RAPL is not available, so CPU power is always estimated: `cpu_power = 10 + (8 × cores + 25) × (0.1 + 0.9 × utilization)`. Validated against Ryzen 3, 5, 7.
 
@@ -232,7 +253,7 @@ The server stores power data in two places:
 
 The agent needs **administrator access** for some hardware queries (disk SMART via WMI, Windows Event Log). When using Task Scheduler, enable **"Run with highest privileges"** — this is configured automatically by `--install-task`.
 
-GPU monitoring does NOT require admin — `pynvml` reads from the NVIDIA driver interface, accessible to all users.
+GPU monitoring does NOT require admin — NVML reads from the NVIDIA driver interface, accessible to all users.
 
 ## Auto-Update
 
@@ -262,14 +283,14 @@ Logs: `logs/update.log`
 |---------|-----------------|--------------------------|
 | **Scheduling** | cron (every 60s) | Windows Task Scheduler (every 1 min) |
 | **Lock file** | `flock` on `/var/lock/` | `msvcrt.locking` on `./logs/.agent.lock` |
-| **Signal timeout** | `signal.SIGALRM` (default 30s) | Not needed (lock-based) |
+| **Watchdog** | `signal.SIGALRM` + isolated GPU workers | isolated GPU workers + `taskkill /T` (lock-based run guard) |
 | **Error collection** | `journalctl` | PowerShell `Get-WinEvent` |
 | **System info** | `/sys/class/dmi/` | WMI (`Win32_BaseBoard`, `Win32_BIOS`) |
 | **Disk SMART** | `sudo smartctl` / `nvme` | WMI `MSStorageDriver_FailurePredictStatus` |
 | **Network speed** | `/sys/class/net/*/speed` | WMI `Win32_NetworkAdapter.Speed` |
 | **Config path** | `/etc/monitoring-agent/config.yaml` | `./config.yaml` (alongside script) |
 || **Log path** | `/opt/monitoring-agent/var/log/` | `./logs/` (alongside script) |
-| **Python deps** | `psutil py-cpuinfo requests pyyaml docker` | Same + `wmi` (+ `pynvml`, `docker` optional) |
+| **Python deps** | `psutil py-cpuinfo requests pyyaml docker` | Same + `wmi` (+ `nvidia-ml-py`, `docker` optional) |
 | **Installation** | `install.sh` (bash) | `--install-task` flag or manual Task Scheduler |
 | **Auto-update** | Separate `check_update.py` script via cron | Separate `check_update.py` script via Task Scheduler |
 | **CLI flags** | None (run directly) | `--install-task`, `--remove-task`, `--help-task`, `--detect-server` |
@@ -350,12 +371,12 @@ sudo iptables -L INPUT -n | grep 80
 Install NVIDIA support:
 
 ```powershell
-pip install pynvml
+pip install nvidia-ml-py
 ```
 
 Requires NVIDIA GPU with up-to-date drivers.
 
-> **Note:** You may see a `FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead.` This is harmless — both packages provide the same `pynvml` module. The warning comes from the `pynvml` package itself.
+> **Note:** Install `nvidia-ml-py` (the official package), not the deprecated `pynvml` distribution. Both provide the `pynvml` import module, but only `nvidia-ml-py` ships current NVML bindings.
 
 ### SMART disk data unavailable
 

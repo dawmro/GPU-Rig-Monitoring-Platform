@@ -14,7 +14,13 @@ Dependencies:
     pip install psutil py-cpuinfo requests pyyaml wmi
 
 Optional dependencies:
-    pip install pynvml         # For NVIDIA GPU monitoring (requires NVIDIA GPU)
+    pip install nvidia-ml-py   # For NVIDIA GPU monitoring (requires NVIDIA GPU)
+
+Architecture:
+    NVML and nvidia-smi calls run in short-lived worker processes under a
+    parent-side watchdog, so a hung GPU or driver entry point cannot block the
+    reporting cycle. Windows uses the ``spawn`` multiprocessing context and
+    ``taskkill /T`` for process-tree cleanup.
 
 Notes:
     - Docker container monitoring uses the `docker` CLI via subprocess.
@@ -42,8 +48,12 @@ import json
 import re
 import time
 import random
+import math
+import signal
 import logging
 import logging.handlers
+import multiprocessing as mp
+from multiprocessing.connection import wait as wait_for_connections
 import platform
 import subprocess
 import uuid
@@ -53,8 +63,10 @@ from pathlib import Path
 import yaml
 import requests
 
-__version__ = '1.17.6-win'
+__version__ = '1.18.0-win'
 __schema_version__ = '1.22'
+
+_GPU_COUNT_UNSET = object()
 
 # Module-level logger (configured by setup_logging)
 logger = logging.getLogger(__name__)
@@ -128,12 +140,70 @@ def setup_logging(debug=False):
     root.addHandler(console)
 
 
+def _duration_ms(started_at):
+    """Return elapsed monotonic time in milliseconds."""
+    return max(0, int((time.monotonic() - started_at) * 1000))
+
+
+def _log_value(value):
+    """Format a value for concise key=value operational log messages."""
+    if value is None:
+        return 'N/A'
+    if isinstance(value, bool):
+        return str(value).lower()
+    if isinstance(value, float):
+        return f'{value:.1f}'
+    if isinstance(value, (list, tuple, set)):
+        return ','.join(str(item) for item in value) or 'none'
+    return str(value).replace('\n', ' ').replace('\r', ' ').strip().replace(' ', '_')
+
+
+def _log_collection_complete(logger_name, stage, started_at, **fields):
+    """Emit a standardized INFO message for a completed collection stage."""
+    details = ' '.join(
+        f'{key}={_log_value(value)}'
+        for key, value in fields.items()
+    )
+    if details:
+        logging.getLogger(logger_name).info(
+            '%s completed: %s duration_ms=%d',
+            stage, details, _duration_ms(started_at),
+        )
+    else:
+        logging.getLogger(logger_name).info(
+            '%s completed: duration_ms=%d', stage, _duration_ms(started_at)
+        )
+
+
 def log_payload(payload):
-    """Save the latest full JSON payload to payload.json for local analysis."""
+    """Save the latest full JSON payload for local diagnostics.
+
+    Failure to save the local diagnostic copy must never prevent server upload.
+    Returns True when the file is written successfully, otherwise False.
+    """
     log_dir = Path(__file__).resolve().parent / 'logs'
-    log_dir.mkdir(parents=True, exist_ok=True)
     payload_path = log_dir / 'payload.json'
-    payload_path.write_text(json.dumps(payload, indent=2, default=str) + '\n')
+    started_at = time.monotonic()
+
+    try:
+        log_dir.mkdir(parents=True, exist_ok=True)
+        serialized = json.dumps(payload, indent=2, default=str) + '\n'
+        tmp_path = payload_path.with_suffix('.json.tmp')
+        tmp_path.write_text(serialized, encoding='utf-8')
+        tmp_path.replace(payload_path)
+        logging.getLogger('payload').info(
+            'Payload saved locally: path=%s size_bytes=%d duration_ms=%d',
+            payload_path,
+            len(serialized.encode('utf-8')),
+            _duration_ms(started_at),
+        )
+        return True
+    except Exception as e:
+        logging.getLogger('payload').warning(
+            'Could not save local payload copy: path=%s error=%s duration_ms=%d',
+            payload_path, e, _duration_ms(started_at),
+        )
+        return False
 
 
 # == Metric Collectors (all-in-one, no duplication) =========================
@@ -331,51 +401,69 @@ def estimate_cpu_power_w(cpu_utilization, cpu_cores):
     return round(cpu_power, 1)
 
 
-def collect_power(cpu_metrics):
+def collect_power(cpu_metrics, gpu_metrics):
     """Collect and calculate power consumption data.
 
-    Tries RAPL first for accurate CPU power measurement (Linux only).
+    Tries RAPL first for accurate CPU power measurement.
     Falls back to estimation from utilization if RAPL unavailable.
-    All power values returned are AC (wall) - PSU efficiency already factored in.
+    All power values returned are AC (wall) — PSU efficiency already factored in.
 
     Args:
         cpu_metrics: dict from collect_cpu() with 'utilization_pct' (0-100) and 'physical_cores'
+        gpu_metrics: list returned by collect_gpus(); GPU power is reused from it
 
     Returns:
         dict with cpu_power_w, gpu_power_w, other_power_w, total_power_w (all AC),
         and metadata about measurement source.
     """
+    started_at = time.monotonic()
     try:
         import psutil
 
+        # Use CPU utilization and core count from collect_cpu() to avoid duplicate measurement
         cpu_percent = (cpu_metrics.get('utilization_pct') or 0) / 100.0
         cpu_cores = cpu_metrics.get('physical_cores') or psutil.cpu_count(logical=False) or psutil.cpu_count(logical=True) or 1
 
+        # Try RAPL first for CPU power
         cpu_power_w = read_cpu_power_w()
         cpu_power_source = 'rapl' if cpu_power_w is not None else 'estimate'
 
+        # Fall back to estimation if RAPL not available
         if cpu_power_w is None:
             cpu_power_w = estimate_cpu_power_w(cpu_percent, cpu_cores)
 
-        gpu_power_w = 0
-        try:
-            import pynvml
-            pynvml.nvmlInit()
-            device_count = pynvml.nvmlDeviceGetCount()
-            for i in range(device_count):
-                handle = pynvml.nvmlDeviceGetHandleByIndex(i)
-                power = pynvml.nvmlDeviceGetPowerUsage(handle) / 1000.0
-                gpu_power_w += power
-            pynvml.nvmlShutdown()
-        except Exception:
-            pass
+        # Reuse power readings from collect_gpus(). Do not initialize NVML a
+        # second time: this avoids a second opportunity for a faulty GPU or
+        # driver to block the reporting cycle.
+        gpu_power_values = []
+        for gpu in gpu_metrics or []:
+            value = gpu.get('power_draw_w')
+            if (
+                isinstance(value, (int, float))
+                and math.isfinite(float(value))
+                and value >= 0
+            ):
+                gpu_power_values.append(float(value))
 
+        # Preserve the existing numeric aggregate behaviour when no GPU power
+        # values are available (0 W), while making the missing readings visible
+        # in the agent log.
+        gpu_power_w = sum(gpu_power_values)
+        if gpu_metrics and len(gpu_power_values) < len(gpu_metrics):
+            logging.getLogger('power').warning(
+                'GPU power available for %d of %d collected GPUs',
+                len(gpu_power_values), len(gpu_metrics),
+            )
+
+        # Flat estimate for other components (RAM + disks + MB + fans)
         other_power_w = 40
-        PSU_EFFICIENCY = 0.90
+
+        # Calculate total DC power, then apply PSU efficiency to get AC
+        PSU_EFFICIENCY = 0.90  # 80 Plus Gold
         total_dc = gpu_power_w + cpu_power_w + other_power_w
         total_power_w = round(total_dc / PSU_EFFICIENCY, 1)
 
-        return {
+        result = {
             'cpu_power_w': round(cpu_power_w, 1),
             'cpu_power_source': cpu_power_source,
             'gpu_power_w': round(gpu_power_w, 1),
@@ -386,8 +474,18 @@ def collect_power(cpu_metrics):
                 if gpu_power_w > 0 else None
             ),
         }
+        _log_collection_complete(
+            'power', 'Power calculation', started_at,
+            cpu_source=cpu_power_source,
+            cpu_power_w=result['cpu_power_w'],
+            gpu_power_w=result['gpu_power_w'],
+            gpu_power_readings=f'{len(gpu_power_values)}/{len(gpu_metrics or [])}',
+            other_power_w=other_power_w,
+            total_ac_power_w=total_power_w,
+        )
+        return result
     except Exception as e:
-        logging.getLogger('power').warning('Power collection failed: %s', e)
+        logging.getLogger('power').warning('Power collection failed: %s duration_ms=%d', e, _duration_ms(started_at))
         return {}
 
 
@@ -669,6 +767,43 @@ def _get_windows_disks_wmi():
         return []
 
 
+def _get_windows_disk_hardware():
+    """Return per-physical-disk hardware identifiers via WMI.
+
+    Maps 'PhysicalDriveN' to model/vendor/serial/wwn. WWN is not exposed
+    reliably through Win32_DiskDrive, so it stays None unless a future source
+    provides it. Every lookup is best-effort: missing WMI or an unavailable
+    field yields None rather than aborting collection.
+    """
+    hardware = {}
+    try:
+        import wmi
+        c = wmi.WMI()
+        for disk in c.Win32_DiskDrive():
+            index = getattr(disk, 'Index', None)
+            if index is None:
+                continue
+            name = f'PhysicalDrive{index}'
+            model = (getattr(disk, 'Model', None) or '').strip() or None
+            vendor = (getattr(disk, 'Manufacturer', None) or '').strip() or None
+            serial = (getattr(disk, 'SerialNumber', None) or '').strip() or None
+            wwn = None
+            hardware[name] = {
+                'model': model,
+                'vendor': vendor,
+                'serial': serial,
+                'wwn': wwn,
+            }
+        logging.getLogger('storage').debug(
+            'Disk hardware identifiers discovered: disks=%d', len(hardware)
+        )
+    except Exception as e:
+        logging.getLogger('storage').debug(
+            'Disk hardware identifiers unavailable: %s', e
+        )
+    return hardware
+
+
 def collect_storage():
     """Collect all storage metrics per disk: capacity, usage, temp, smart,
     plus disk I/O counters (throughput, IOPS, utilization).
@@ -684,6 +819,10 @@ def collect_storage():
         disk_io = _get_windows_disk_io() if platform.system() == 'Windows' else {}
         # Build drive-to-physical map once for all partitions
         drive_map = _get_drive_to_physical_map() if platform.system() == 'Windows' and disk_io else {}
+        # Hardware identifiers keyed by PhysicalDriveN (Windows only)
+        disk_hardware = (
+            _get_windows_disk_hardware() if platform.system() == 'Windows' else {}
+        )
         partitions = psutil.disk_partitions()
         # On Windows, if psutil returns no partitions, fall back to WMI
         if platform.system() == 'Windows' and not partitions:
@@ -707,12 +846,22 @@ def collect_storage():
                     'usage_pct': round(usage.percent, 1),
                     'temp_c': None,
                     'smart_health': '',
+                    'model': None,
+                    'vendor': None,
+                    'serial': None,
+                    'wwn': None,
                 }
-                # Attach I/O counters using pre-built drive map (Windows)
+                # Attach hardware identifiers and I/O counters (Windows)
                 if platform.system() == 'Windows' and drive_map:
                     drive_letter = part.device[0].upper()
                     phys_name = drive_map.get(drive_letter)
                     if phys_name:
+                        hw = disk_hardware.get(phys_name)
+                        if hw:
+                            disk['model'] = hw.get('model')
+                            disk['vendor'] = hw.get('vendor')
+                            disk['serial'] = hw.get('serial')
+                            disk['wwn'] = hw.get('wwn')
                         io = disk_io.get(phys_name, {})
                         disk['read_bytes'] = io.get('read_bytes')
                         disk['write_bytes'] = io.get('write_bytes')
@@ -896,380 +1045,1157 @@ def _nvml_bytes_to_str(value):
     return value or None
 
 
-def collect_gpus():
-    """Collect all GPU metrics: uuid, model, memory, utilization, temp, fan, power,
-    plus static identifiers (AIB subvendor + AIB board part number)."""
+def _nvml_call(pynvml, function_name, handle, *args, default=None, gpu_index=None):
+    """Call one optional NVML metric function without failing the whole GPU."""
+    try:
+        function = getattr(pynvml, function_name)
+        return function(handle, *args)
+    except Exception as e:
+        logging.getLogger('gpu').debug(
+            'GPU %s metric %s unavailable: %s',
+            gpu_index if gpu_index is not None else '?',
+            function_name,
+            e,
+        )
+        return default
 
+
+def collect_single_gpu(index):
+    """Collect one GPU's metrics in the current process.
+
+    This function is called by an isolated worker process. Optional metric
+    failures become None, while an inability to obtain the device handle is
+    reported to the parent worker wrapper. NVML is always shut down in finally.
+    """
+    import pynvml
+
+    initialized = False
+    try:
+        pynvml.nvmlInit()
+        initialized = True
+
+        handle = pynvml.nvmlDeviceGetHandleByIndex(index)
+
+        # Core telemetry is independently guarded. A card with broken memory
+        # or utilization telemetry can still contribute its identity and any
+        # other metrics that remain readable.
+        info = _nvml_call(
+            pynvml, 'nvmlDeviceGetMemoryInfo', handle,
+            gpu_index=index,
+        )
+        if info is None:
+            raise RuntimeError('GPU memory information is unavailable')
+
+        util = _nvml_call(
+            pynvml, 'nvmlDeviceGetUtilizationRates', handle,
+            gpu_index=index,
+        )
+        if util is None:
+            raise RuntimeError('GPU utilization information is unavailable')
+
+        temp = _nvml_call(
+            pynvml, 'nvmlDeviceGetTemperature', handle,
+            getattr(pynvml, 'NVML_TEMPERATURE_GPU', 0),
+            gpu_index=index,
+        )
+        fan = _nvml_call(
+            pynvml, 'nvmlDeviceGetFanSpeed', handle,
+            gpu_index=index,
+        )
+
+        raw_power = _nvml_call(
+            pynvml, 'nvmlDeviceGetPowerUsage', handle,
+            gpu_index=index,
+        )
+        power = raw_power / 1000.0 if raw_power is not None else None
+
+        raw_power_limit = _nvml_call(
+            pynvml, 'nvmlDeviceGetEnforcedPowerLimit', handle,
+            gpu_index=index,
+        )
+        power_limit = (
+            raw_power_limit / 1000.0
+            if raw_power_limit is not None else None
+        )
+
+        # PCIe link information: fail each field independently.
+        pcie_current_gen = _nvml_call(
+            pynvml, 'nvmlDeviceGetCurrPcieLinkGeneration', handle,
+            gpu_index=index,
+        )
+        pcie_max_gen = _nvml_call(
+            pynvml, 'nvmlDeviceGetMaxPcieLinkGeneration', handle,
+            gpu_index=index,
+        )
+        pcie_current_width = _nvml_call(
+            pynvml, 'nvmlDeviceGetCurrPcieLinkWidth', handle,
+            gpu_index=index,
+        )
+        pcie_max_width = _nvml_call(
+            pynvml, 'nvmlDeviceGetMaxPcieLinkWidth', handle,
+            gpu_index=index,
+        )
+
+        # Clock speeds are also independent so one unsupported clock domain
+        # does not suppress the other.
+        gpu_core_clock_mhz = _nvml_call(
+            pynvml, 'nvmlDeviceGetClockInfo', handle,
+            getattr(pynvml, 'NVML_CLOCK_GRAPHICS', 0),
+            gpu_index=index,
+        )
+        gpu_mem_clock_mhz = _nvml_call(
+            pynvml, 'nvmlDeviceGetClockInfo', handle,
+            getattr(pynvml, 'NVML_CLOCK_MEM', 2),
+            gpu_index=index,
+        )
+
+        # UUID and name are useful identifiers, but their failure should not
+        # discard otherwise valid telemetry from this card.
+        raw_uuid = _nvml_call(
+            pynvml, 'nvmlDeviceGetUUID', handle,
+            gpu_index=index,
+        )
+        raw_name = _nvml_call(
+            pynvml, 'nvmlDeviceGetName', handle,
+            gpu_index=index,
+            default='Unknown',
+        ) or 'Unknown'
+
+        raw_uuid = _nvml_bytes_to_str(raw_uuid)
+        raw_name = _nvml_bytes_to_str(raw_name) or 'Unknown'
+        if not raw_uuid:
+            raise RuntimeError('GPU UUID is unavailable; cannot safely identify this GPU')
+
+        # PCI information and board identification.
+        pci_info = _nvml_call(
+            pynvml, 'nvmlDeviceGetPciInfo', handle,
+            gpu_index=index,
+        )
+        gpu_subvendor = None
+        if pci_info and hasattr(pci_info, 'pciSubSystemId'):
+            gpu_subvendor = _get_gpu_subvendor_name(pci_info.pciSubSystemId)
+
+        gpu_board_part = _nvml_bytes_to_str(_nvml_call(
+            pynvml, 'nvmlDeviceGetBoardPartNumber', handle,
+            gpu_index=index,
+        ))
+
+        gpu_vbios = _nvml_bytes_to_str(_nvml_call(
+            pynvml, 'nvmlDeviceGetVbiosVersion', handle,
+            gpu_index=index,
+        ))
+
+        pci_bus_id = None
+        if pci_info and hasattr(pci_info, 'busId'):
+            pci_bus_id = _nvml_bytes_to_str(pci_info.busId)
+
+        # GPU architecture.
+        gpu_architecture = None
+        arch_val = _nvml_call(
+            pynvml, 'nvmlDeviceGetArchitecture', handle,
+            gpu_index=index,
+        )
+        if arch_val is not None:
+            arch_map = {
+                0: 'Unknown', 1: 'Fermi', 2: 'Kepler', 3: 'Maxwell',
+                4: 'Pascal', 5: 'Volta', 6: 'Turing', 7: 'Ampere',
+                8: 'Ada', 9: 'Hopper', 10: 'Blackwell',
+            }
+            gpu_architecture = arch_map.get(
+                arch_val, f'Unknown({arch_val})'
+            )
+
+        # Bus type.
+        gpu_bus_type = None
+        bus_type = _nvml_call(
+            pynvml, 'nvmlDeviceGetBusType', handle,
+            gpu_index=index,
+        )
+        if bus_type is not None:
+            gpu_bus_type = (
+                'PCIe' if bus_type in (0, 2)
+                else 'NVLink' if bus_type == 1
+                else f'Unknown({bus_type})'
+            )
+
+        # Board ID and serial number.
+        gpu_board_id = _nvml_call(
+            pynvml, 'nvmlDeviceGetBoardId', handle,
+            gpu_index=index,
+        )
+        gpu_serial = _nvml_bytes_to_str(_nvml_call(
+            pynvml, 'nvmlDeviceGetSerial', handle,
+            gpu_index=index,
+        ))
+
+        gpu_pci_subsystem = None
+        if pci_info and hasattr(pci_info, 'pciSubSystemId'):
+            subsys_vendor = pci_info.pciSubSystemId & 0xFFFF
+            subsys_device = (pci_info.pciSubSystemId >> 16) & 0xFFFF
+            if subsys_vendor != 0 or subsys_device != 0:
+                gpu_pci_subsystem = (
+                    f'{subsys_vendor:04x}:{subsys_device:04x}'
+                )
+
+        # INFOROM versions.
+        gpu_inforom = None
+        inforom_versions = {}
+        get_inforom = getattr(pynvml, 'nvmlDeviceGetInforomVersion', None)
+        if get_inforom is not None:
+            for rom_type, rom_name in ((0, 'OEM'), (1, 'EFI'), (2, 'VBIOS')):
+                try:
+                    ver = _nvml_bytes_to_str(get_inforom(handle, rom_type))
+                    if ver:
+                        inforom_versions[rom_name] = ver
+                except Exception as e:
+                    logging.getLogger('gpu').debug(
+                        'GPU %d INFOROM %s unavailable: %s', index, rom_name, e
+                    )
+        if inforom_versions:
+            gpu_inforom = inforom_versions
+
+        # Thermal thresholds. Build only the constants supported by the
+        # installed pynvml version and query each threshold independently.
+        thermal_constant_names = (
+            ('NVML_TEMPERATURE_THRESHOLD_SHUTDOWN', 'shutdown_c'),
+            ('NVML_TEMPERATURE_THRESHOLD_SLOWDOWN', 'slowdown_c'),
+            ('NVML_TEMPERATURE_THRESHOLD_MEM_MAX', 'mem_max_c'),
+            ('NVML_TEMPERATURE_THRESHOLD_GPU_MAX', 'gpu_max_c'),
+            ('NVML_TEMPERATURE_THRESHOLD_ACOUSTIC_MAX', 'acoustic_max_c'),
+            ('NVML_TEMPERATURE_THRESHOLD_GPS_CURR', 'gps_current_c'),
+        )
+        gpu_thermal = {}
+        get_temperature_threshold = getattr(
+            pynvml, 'nvmlDeviceGetTemperatureThreshold', None
+        )
+        if get_temperature_threshold is not None:
+            for constant_name, field_name in thermal_constant_names:
+                threshold = getattr(pynvml, constant_name, None)
+                if threshold is None:
+                    continue
+                try:
+                    value = get_temperature_threshold(handle, threshold)
+                    gpu_thermal[field_name] = int(value) if value != 0 else None
+                except Exception as e:
+                    logging.getLogger('gpu').debug(
+                        'GPU %d thermal threshold %s unavailable: %s',
+                        index, field_name, e,
+                    )
+                    gpu_thermal[field_name] = None
+        if not any(value is not None for value in gpu_thermal.values()):
+            gpu_thermal = None
+
+        # Dynamic P-states are not currently collected.
+        gpu_pstates = None
+
+        # Maximum clock values per supported domain.
+        clock_constant_names = (
+            ('NVML_CLOCK_GRAPHICS', 'graphics_mhz'),
+            ('NVML_CLOCK_MEM', 'mem_mhz'),
+            ('NVML_CLOCK_SM', 'sm_mhz'),
+            ('NVML_CLOCK_VIDEO', 'video_mhz'),
+        )
+        gpu_max_clocks = {}
+        get_max_clock = getattr(pynvml, 'nvmlDeviceGetMaxClockInfo', None)
+        if get_max_clock is not None:
+            for constant_name, field_name in clock_constant_names:
+                clock_domain = getattr(pynvml, constant_name, None)
+                if clock_domain is None:
+                    continue
+                try:
+                    gpu_max_clocks[field_name] = int(
+                        get_max_clock(handle, clock_domain)
+                    )
+                except Exception as e:
+                    logging.getLogger('gpu').debug(
+                        'GPU %d maximum clock %s unavailable: %s',
+                        index, field_name, e,
+                    )
+                    gpu_max_clocks[field_name] = None
+        if not any(value is not None for value in gpu_max_clocks.values()):
+            gpu_max_clocks = None
+
+        # MIG mode.
+        gpu_mig_mode = None
+        mig_result = _nvml_call(
+            pynvml, 'nvmlDeviceGetMigMode', handle,
+            gpu_index=index,
+        )
+        if mig_result is not None:
+            try:
+                # Some pynvml versions expose (current, pending).
+                gpu_mig_mode = int(
+                    mig_result[0] if isinstance(mig_result, (tuple, list))
+                    else mig_result
+                )
+            except (TypeError, ValueError, IndexError):
+                gpu_mig_mode = None
+
+        # BAR1 memory.
+        gpu_bar1 = None
+        bar1 = _nvml_call(
+            pynvml, 'nvmlDeviceGetBAR1MemoryInfo', handle,
+            gpu_index=index,
+        )
+        if bar1 is not None:
+            try:
+                gpu_bar1 = {
+                    'total_mb': int(bar1.bar1Total) // (1024 * 1024),
+                    'used_mb': int(bar1.bar1Used) // (1024 * 1024),
+                    'free_mb': int(bar1.bar1Free) // (1024 * 1024),
+                }
+            except (AttributeError, TypeError, ValueError) as e:
+                logging.getLogger('gpu').debug(
+                    'GPU %d BAR1 parsing failed: %s', index, e
+                )
+
+        # Safely unpack memory and utilization structures.
+        mem_total = getattr(info, 'total', None) if info is not None else None
+        mem_used = getattr(info, 'used', None) if info is not None else None
+        mem_free = getattr(info, 'free', None) if info is not None else None
+        gpu_util = getattr(util, 'gpu', None) if util is not None else None
+        mem_controller_util = (
+            getattr(util, 'memory', None) if util is not None else None
+        )
+
+        mem_util_pct = None
+        if mem_total and mem_used is not None:
+            mem_util_pct = round(mem_used / mem_total * 100, 1)
+
+        vram_bandwidth_saturation = None
+        if mem_controller_util is not None and gpu_util is not None:
+            vram_bandwidth_saturation = round(
+                mem_controller_util / max(gpu_util, 1.0), 4
+            )
+
+        return {
+            'uuid': raw_uuid,
+            'model': raw_name,
+            # Static identifiers
+            'gpu_subvendor': gpu_subvendor,
+            'gpu_board_part_number': gpu_board_part,
+            # Phase 2 static identifiers
+            'gpu_vbios': gpu_vbios,
+            'pci_bus_id': pci_bus_id,
+            'gpu_architecture': gpu_architecture,
+            'gpu_bus_type': gpu_bus_type,
+            'gpu_board_id': gpu_board_id,
+            'gpu_serial': gpu_serial,
+            'gpu_pci_subsystem': gpu_pci_subsystem,
+            'gpu_inforom': gpu_inforom,
+            # Phase 3 performance / thermal / topology
+            'gpu_thermal_thresholds': gpu_thermal,
+            'gpu_pstates_util': gpu_pstates,
+            'gpu_max_clocks': gpu_max_clocks,
+            'gpu_mig_mode': gpu_mig_mode,
+            'gpu_bar1_mb': gpu_bar1,
+            'mem_total_mb': (
+                mem_total // (1024 * 1024) if mem_total is not None else None
+            ),
+            'mem_used_mb': (
+                mem_used // (1024 * 1024) if mem_used is not None else None
+            ),
+            'mem_free_mb': (
+                mem_free // (1024 * 1024) if mem_free is not None else None
+            ),
+            'mem_util_pct': mem_util_pct,
+            'mem_controller_util_pct': mem_controller_util,
+            'gpu_util_pct': gpu_util,
+            'vram_bandwidth_saturation': vram_bandwidth_saturation,
+            'temp_c': temp,
+            'fan_speed_pct': fan,
+            'power_draw_w': power,
+            'power_limit_w': power_limit,
+            'pcie_current_gen': pcie_current_gen,
+            'pcie_max_gen': pcie_max_gen,
+            'pcie_current_width': pcie_current_width,
+            'pcie_max_width': pcie_max_width,
+            'gpu_core_clock_mhz': gpu_core_clock_mhz,
+            'gpu_mem_clock_mhz': gpu_mem_clock_mhz,
+        }
+
+    finally:
+        if initialized:
+            try:
+                pynvml.nvmlShutdown()
+            except Exception as e:
+                logging.getLogger('gpu').debug(
+                    'GPU %d NVML shutdown failed: %s', index, e
+                )
+
+
+def _enter_worker_process_group():
+    """Put an isolated worker and its subprocesses in a private process group.
+
+    On POSIX this isolates nvidia-smi into a private process group. On Windows
+    the parent uses taskkill /T instead (see _taskkill_tree).
+    """
+    if os.name == 'posix':
+        try:
+            os.setsid()
+        except OSError:
+            # The parent still has a direct-process terminate/kill fallback.
+            pass
+
+
+def _signal_worker(process, sig):
+    """Signal a worker process group, falling back to the worker PID."""
+    if process is None or process.pid is None:
+        return
+
+    if os.name == 'posix':
+        try:
+            os.killpg(process.pid, sig)
+            return
+        except ProcessLookupError:
+            pass
+        except PermissionError:
+            logging.getLogger('gpu').warning(
+                'Permission denied signaling worker process group pid=%s',
+                process.pid,
+            )
+        except OSError as e:
+            logging.getLogger('gpu').debug(
+                'Process-group signal failed for pid=%s: %s', process.pid, e
+            )
+
+    try:
+        # multiprocessing.Process does not expose send_signal(). Use its
+        # supported direct-PID methods when the private process group is not
+        # available yet (for example, if the timeout happens before setsid()).
+        if sig == signal.SIGTERM:
+            process.terminate()
+        elif sig == signal.SIGKILL:
+            process.kill()
+        else:
+            os.kill(process.pid, sig)
+    except (OSError, ValueError, AssertionError, AttributeError):
+        pass
+
+
+def _gpu_count_worker(conn):
+    """Discover the NVML device count in a killable child process."""
+    _enter_worker_process_group()
+    logging.disable(logging.CRITICAL)
+    pynvml = None
+    initialized = False
+    success = False
+    result = None
     try:
         import pynvml
         pynvml.nvmlInit()
-        count = pynvml.nvmlDeviceGetCount()
-        gpus = []
-        for i in range(count):
-            handle = pynvml.nvmlDeviceGetHandleByIndex(i)
-            info = pynvml.nvmlDeviceGetMemoryInfo(handle)
-            util = pynvml.nvmlDeviceGetUtilizationRates(handle)
+        initialized = True
+        result = int(pynvml.nvmlDeviceGetCount())
+        success = True
+    except BaseException as e:
+        result = repr(e)
+    finally:
+        if initialized:
             try:
-                temp = pynvml.nvmlDeviceGetTemperature(handle, pynvml.NVML_TEMPERATURE_GPU)
+                pynvml.nvmlShutdown()
             except Exception:
-                temp = None
+                pass
+        try:
+            conn.send((success, result))
+        except Exception:
+            pass
+        conn.close()
+
+
+def _gpu_driver_version_worker(conn):
+    """Read the NVIDIA driver version through NVML in an isolated worker."""
+    _enter_worker_process_group()
+    logging.disable(logging.CRITICAL)
+    pynvml = None
+    initialized = False
+    success = False
+    result = None
+    try:
+        import pynvml
+        pynvml.nvmlInit()
+        initialized = True
+        getter = getattr(pynvml, 'nvmlSystemGetDriverVersion', None)
+        if getter is None:
+            raise RuntimeError('nvmlSystemGetDriverVersion is unavailable')
+        result = _nvml_bytes_to_str(getter())
+        success = bool(result)
+    except BaseException as e:
+        result = repr(e)
+    finally:
+        if initialized:
             try:
-                fan = pynvml.nvmlDeviceGetFanSpeed(handle)
+                pynvml.nvmlShutdown()
             except Exception:
-                fan = None
-            try:
-                power = pynvml.nvmlDeviceGetPowerUsage(handle) / 1000.0
-                power_limit = pynvml.nvmlDeviceGetEnforcedPowerLimit(handle) / 1000.0
-            except Exception:
-                power = None
-                power_limit = None
-
-            # Collect PCIe link info
-            pcie_current_gen = None
-            pcie_max_gen = None
-            pcie_current_width = None
-            pcie_max_width = None
-            try:
-                pcie_current_gen = pynvml.nvmlDeviceGetCurrPcieLinkGeneration(handle)
-                pcie_max_gen = pynvml.nvmlDeviceGetMaxPcieLinkGeneration(handle)
-                pcie_current_width = pynvml.nvmlDeviceGetCurrPcieLinkWidth(handle)
-                pcie_max_width = pynvml.nvmlDeviceGetMaxPcieLinkWidth(handle)
-            except Exception:
-                pass  # PCIe info not available on all GPUs/systems
-
-            # Collect GPU clock speeds
-            gpu_core_clock_mhz = None
-            gpu_mem_clock_mhz = None
-            try:
-                gpu_core_clock_mhz = pynvml.nvmlDeviceGetClockInfo(handle, pynvml.NVML_CLOCK_GRAPHICS)
-                gpu_mem_clock_mhz = pynvml.nvmlDeviceGetClockInfo(handle, pynvml.NVML_CLOCK_MEM)
-            except Exception as e:
-                logging.getLogger('gpu').debug('GPU %d clock info not available: %s', i, e)
-
-            # pynvml returns bytes for uuid and name in Python 3; decode them
-            raw_uuid = pynvml.nvmlDeviceGetUUID(handle)
-            if isinstance(raw_uuid, bytes):
-                raw_uuid = raw_uuid.decode('utf-8')
-            raw_name = pynvml.nvmlDeviceGetName(handle)
-            if isinstance(raw_name, bytes):
-                raw_name = raw_name.decode('utf-8')
-
-            # Collect PCI info for subvendor identification
-            gpu_subvendor = None
-            try:
-                pci_info = pynvml.nvmlDeviceGetPciInfo(handle)
-                if pci_info and hasattr(pci_info, 'pciSubSystemId'):
-                    gpu_subvendor = _get_gpu_subvendor_name(pci_info.pciSubSystemId)
-            except pynvml.NVMLError:
-                pass  # PCI info not available
-
-            # Collect AIB board part number (e.g., "ASUS Astral", "MSI Suprim")
-            gpu_board_part = None
-            try:
-                # Some pynvml versions may not have this function - catch AttributeError too
-                gpu_board_part = _nvml_bytes_to_str(pynvml.nvmlDeviceGetBoardPartNumber(handle))
-            except (pynvml.NVMLError_NotSupported, pynvml.NVMLError, AttributeError):
-                pass  # NOT_SUPPORTED on some GPUs or function not available in this pynvml version
-
-            # Phase 2: Collect additional static identifiers
-            # VBIOS version
-            gpu_vbios = None
-            try:
-                gpu_vbios = _nvml_bytes_to_str(pynvml.nvmlDeviceGetVbiosVersion(handle))
-            except (pynvml.NVMLError_NotSupported, pynvml.NVMLError, AttributeError):
                 pass
+        try:
+            conn.send((success, result))
+        except Exception:
+            pass
+        conn.close()
 
-            # PCIe bus ID (from pci_info already collected)
-            pci_bus_id = None
-            if pci_info and hasattr(pci_info, 'busId'):
-                pci_bus_id = _nvml_bytes_to_str(pci_info.busId)
 
-            # GPU Architecture - returns nvmlDeviceArchitecture_t enum (int)
-            gpu_architecture = None
-            try:
-                arch_val = pynvml.nvmlDeviceGetArchitecture(handle)
-                arch_map = {
-                    0: 'Unknown', 1: 'Fermi', 2: 'Kepler', 3: 'Maxwell', 4: 'Pascal',
-                    5: 'Volta', 6: 'Turing', 7: 'Ampere', 8: 'Ada', 9: 'Hopper', 10: 'Blackwell'
-                }
-                gpu_architecture = arch_map.get(arch_val, f'Unknown({arch_val})')
-            except (pynvml.NVMLError_NotSupported, pynvml.NVMLError, AttributeError):
-                pass
+def _gpu_metrics_worker(index, conn):
+    """Collect one GPU and return a serializable dictionary to the parent.
 
-            # Bus type (PCIe/NVLink) - NVML_BUS_TYPE_*: PCI=0, NVLINK=1, but some drivers return 2 for PCIe Gen3/4
-            gpu_bus_type = None
-            try:
-                bus_type = pynvml.nvmlDeviceGetBusType(handle)
-                gpu_bus_type = "PCIe" if bus_type == 0 else "NVLink" if bus_type == 1 else "PCIe" if bus_type == 2 else f"Unknown({bus_type})"
-            except (pynvml.NVMLError_NotSupported, pynvml.NVMLError, AttributeError):
-                pass
+    GPU workers inherit the parent's logging handlers when using fork. Disable
+    child-side logging so parallel workers never write concurrently to the same
+    rotating log file. The parent records each returned success or failure.
+    """
+    _enter_worker_process_group()
+    logging.disable(logging.CRITICAL)
+    success = False
+    result = None
+    try:
+        result = collect_single_gpu(index)
+        success = isinstance(result, dict)
+    except BaseException as e:
+        result = repr(e)
+    finally:
+        try:
+            conn.send((success, result))
+        except Exception:
+            pass
+        conn.close()
 
-            # Board ID
-            gpu_board_id = None
-            try:
-                gpu_board_id = pynvml.nvmlDeviceGetBoardId(handle)
-            except (pynvml.NVMLError_NotSupported, pynvml.NVMLError, AttributeError):
-                pass
 
-            # Serial number
-            gpu_serial = None
-            try:
-                gpu_serial = _nvml_bytes_to_str(pynvml.nvmlDeviceGetSerial(handle))
-            except (pynvml.NVMLError_NotSupported, pynvml.NVMLError, AttributeError):
-                pass
+def _get_gpu_multiprocessing_context():
+    """Return the multiprocessing context used for GPU workers.
 
-            # Extended PCI info (PciInfoExt) - subsystem vendor:device
-            gpu_pci_subsystem = None
-            try:
-                # nvmlDeviceGetPciInfoExt requires a structure with version field set
-                pci_info_ext = pynvml.nvmlPciInfoExt_v1_t()
-                pci_info_ext.version = pynvml.nvmlPciInfoExt_v1  # Must set version before call
-                pynvml.nvmlDeviceGetPciInfoExt(handle, pci_info_ext)
-                if pci_info_ext and hasattr(pci_info_ext, 'pciSubSystemId'):
-                    subsys_vendor = pci_info_ext.pciSubSystemId & 0xFFFF
-                    subsys_device = (pci_info_ext.pciSubSystemId >> 16) & 0xFFFF
-                    if subsys_vendor != 0 or subsys_device != 0:
-                        gpu_pci_subsystem = f"{subsys_vendor:04x}:{subsys_device:04x}"
-            except (pynvml.NVMLError_NotSupported, pynvml.NVMLError, AttributeError):
-                pass
-            # Fallback: use PciInfo (v3) subsystem ID if PciInfoExt failed or returned 0
-            if gpu_pci_subsystem is None and pci_info and hasattr(pci_info, 'pciSubSystemId'):
-                subsys_vendor = pci_info.pciSubSystemId & 0xFFFF
-                subsys_device = (pci_info.pciSubSystemId >> 16) & 0xFFFF
-                if subsys_vendor != 0 or subsys_device != 0:
-                    gpu_pci_subsystem = f"{subsys_vendor:04x}:{subsys_device:04x}"
+    On Windows only ``spawn`` is available: the child interpreter re-imports
+    this module and receives arguments by pickle. All worker targets are
+    module-level functions, NVML is imported only inside the workers, and
+    nothing executes at import time.
+    """
+    # Windows only provides ``spawn``. Child processes re-import this script;
+    # the module has no import-time side effects and main() is guarded.
+    return mp.get_context('spawn')
 
-            # INFOROM versions
-            gpu_inforom = None
-            try:
-                inforom_versions = {}
-                for rom_type, rom_name in [(0, 'OEM'), (1, 'EFI'), (2, 'VBIOS')]:
-                    try:
-                        # Some pynvml versions may not have this function - catch AttributeError too
-                        ver = _nvml_bytes_to_str(pynvml.nvmlDeviceGetInforomVersion(handle, rom_type))
-                        if ver:
-                            inforom_versions[rom_name] = ver
-                    except (pynvml.NVMLError, AttributeError):
-                        continue
-                if inforom_versions:
-                    gpu_inforom = inforom_versions
-            except (pynvml.NVMLError, AttributeError):
-                pass
 
-            # ── Phase 3: GPU performance / thermal / topology ────────────────────────
-            # Define NVML constants locally (pynvml is available here after import)
-            try:
-                NVML_TEMP_THRESHOLDS = (
-                    (pynvml.NVML_TEMPERATURE_THRESHOLD_SHUTDOWN,      'shutdown_c'),
-                    (pynvml.NVML_TEMPERATURE_THRESHOLD_SLOWDOWN,       'slowdown_c'),
-                    (pynvml.NVML_TEMPERATURE_THRESHOLD_MEM_MAX,        'mem_max_c'),
-                    (pynvml.NVML_TEMPERATURE_THRESHOLD_GPU_MAX,        'gpu_max_c'),
-                    (pynvml.NVML_TEMPERATURE_THRESHOLD_ACOUSTIC_MAX,   'acoustic_max_c'),
-                    (pynvml.NVML_TEMPERATURE_THRESHOLD_GPS_CURR,       'gps_current_c'),
-                )
-                NVML_CLOCK_DOMAINS = (
-                    (pynvml.NVML_CLOCK_GRAPHICS, 'graphics_mhz'),
-                    (pynvml.NVML_CLOCK_MEM,      'mem_mhz'),
-                    (pynvml.NVML_CLOCK_SM,       'sm_mhz'),
-                    (pynvml.NVML_CLOCK_VIDEO,    'video_mhz'),
-                )
-            except AttributeError:
-                # Older pynvml may not have these constants
-                NVML_TEMP_THRESHOLDS = ()
-                NVML_CLOCK_DOMAINS = ()
-
-            # 1) Thermal thresholds (per-sensor slowdown/shutdown/acoustic/mem-max/GPS)
-            gpu_thermal = None
-            try:
-                gpu_thermal = {}
-                for t_enum, t_name in NVML_TEMP_THRESHOLDS:
-                    try:
-                        v = pynvml.nvmlDeviceGetTemperatureThreshold(handle, t_enum)
-                        # 0 means "not supported" per NVML docs; store as None to avoid misleading 0°C
-                        gpu_thermal[t_name] = int(v) if v != 0 else None
-                    except (pynvml.NVMLError, AttributeError):
-                        gpu_thermal[t_name] = None
-                if not any(v is not None for v in gpu_thermal.values()):
-                    gpu_thermal = None
-            except (pynvml.NVMLError, AttributeError):
-                gpu_thermal = None
-
-            # 2) Dynamic P-states (residency % + transition thresholds, P0..P7)
-            gpu_pstates = None
-            try:
-                pinfo = pynvml.nvmlDeviceGetDynamicPstatesInfo(handle)
-                if pinfo is not None:
-                    gpu_pstates = {
-                        'flags': int(pinfo.flags),
-                        'util': [
-                            {'p': i, 'present': bool(pinfo.utilization[i].bIsPresent),
-                             'pct': int(pinfo.utilization[i].percentage),
-                             'inc': int(pinfo.utilization[i].incThreshold),
-                             'dec': int(pinfo.utilization[i].decThreshold)}
-                            for i in range(len(pinfo.utilization))
-                        ],
-                    }
-            except (pynvml.NVMLError, AttributeError):
-                gpu_pstates = None
-
-            # 3) Max clocks per domain (graphics/mem/sm/video)
-            gpu_max_clocks = None
-            try:
-                gpu_max_clocks = {}
-                for clock_enum, clock_name in NVML_CLOCK_DOMAINS:
-                    try:
-                        gpu_max_clocks[clock_name] = int(pynvml.nvmlDeviceGetMaxClockInfo(handle, clock_enum))
-                    except (pynvml.NVMLError, AttributeError):
-                        gpu_max_clocks[clock_name] = None
-                if not any(v is not None for v in gpu_max_clocks.values()):
-                    gpu_max_clocks = None
-            except (pynvml.NVMLError, AttributeError):
-                gpu_max_clocks = None
-
-            # 4) MIG mode (datacenter; consumer fleets → 0/DISABLE)
-            gpu_mig_mode = None
-            try:
-                gpu_mig_mode = int(pynvml.nvmlDeviceGetMigMode(handle))
-            except (pynvml.NVMLError, AttributeError):
-                gpu_mig_mode = None
-
-            # 5) BAR1 memory (pinned-memory aperture; bytes → MB)
-            gpu_bar1 = None
-            try:
-                b = pynvml.nvmlDeviceGetBAR1MemoryInfo(handle)
-                if b is not None:
-                    gpu_bar1 = {
-                        'total_mb': int(b.bar1Total) // (1024 * 1024),
-                        'used_mb':  int(b.bar1Used)  // (1024 * 1024),
-                        'free_mb':  int(b.bar1Free)  // (1024 * 1024),
-                    }
-            except (pynvml.NVMLError, AttributeError):
-                gpu_bar1 = None
-
-            gpus.append({
-                'uuid': raw_uuid,
-                'model': raw_name,
-                # Static identifiers
-                'gpu_subvendor': gpu_subvendor,
-                'gpu_board_part_number': gpu_board_part,
-                # Phase 2 static identifiers
-                'gpu_vbios': gpu_vbios,
-                'pci_bus_id': pci_bus_id,
-                'gpu_architecture': gpu_architecture,
-                'gpu_bus_type': gpu_bus_type,
-                'gpu_board_id': gpu_board_id,
-                'gpu_serial': gpu_serial,
-                'gpu_pci_subsystem': gpu_pci_subsystem,
-                'gpu_inforom': gpu_inforom,
-                # Phase 3 performance / thermal / topology
-                'gpu_thermal_thresholds': gpu_thermal,    # dict or None
-                'gpu_pstates_util':       gpu_pstates,    # dict or None
-                'gpu_max_clocks':         gpu_max_clocks, # dict or None
-                'gpu_mig_mode':           gpu_mig_mode,   # int or None
-                'gpu_bar1_mb':            gpu_bar1,       # dict or None
-                'mem_total_mb': info.total // (1024 * 1024),
-                'mem_used_mb': info.used // (1024 * 1024),
-                'mem_free_mb': info.free // (1024 * 1024),
-                'mem_util_pct': round(info.used / info.total * 100, 1) if info.total else None,
-                'mem_controller_util_pct': util.memory,
-                'gpu_util_pct': util.gpu,
-                # NEW: VRAM Bandwidth Saturation Index (agent-computed for schema 1.21+)
-                'vram_bandwidth_saturation': (
-                    round(util.memory / max(util.gpu, 1.0), 4)
-                    if util.memory is not None and util.gpu is not None
-                    else None
-                ),
-                'temp_c': temp,
-                'fan_speed_pct': fan,
-                'power_draw_w': power,
-                'power_limit_w': power_limit,
-                'pcie_current_gen': pcie_current_gen,
-                'pcie_max_gen': pcie_max_gen,
-                'pcie_current_width': pcie_current_width,
-                'pcie_max_width': pcie_max_width,
-                'gpu_core_clock_mhz': gpu_core_clock_mhz,
-                'gpu_mem_clock_mhz': gpu_mem_clock_mhz,
-            })
-        pynvml.nvmlShutdown()
-        return gpus
+def _taskkill_tree(pid):
+    """Ask Windows to terminate a worker and every child (nvidia-smi) it owns."""
+    if os.name != 'nt' or pid is None:
+        return
+    try:
+        subprocess.run(
+            ['taskkill', '/F', '/T', '/PID', str(pid)],
+            capture_output=True, text=True, timeout=5,
+        )
     except Exception as e:
-        logging.getLogger('gpu').warning('GPU collection failed: %s', e)
+        logging.getLogger('gpu').debug(
+            'taskkill tree cleanup failed for pid=%s: %s', pid, e
+        )
+
+
+def _stop_worker(process, description, force=False):
+    """Stop a worker without allowing cleanup to block the telemetry parent.
+
+    ``force=True`` is used after a watchdog timeout. It signals the worker's
+    private process group with SIGTERM then SIGKILL, covering an nvidia-smi
+    child as well as the Python worker. Joins are always bounded.
+
+    A Windows worker blocked behind a hung GPU driver call cannot disappear
+    until that call returns. In that case the parent stops waiting and the
+    telemetry parent continues.
+    """
+    if process is None:
+        return
+
+    worker_logger = logging.getLogger('gpu')
+    try:
+        if force:
+            # On Windows terminating the worker does not reap its nvidia-smi
+            # grandchild, so request a process-tree kill first.
+            _taskkill_tree(process.pid)
+            _signal_worker(process, signal.SIGTERM)
+            # Do not reap the leader before SIGKILL: the process-group ID is
+            # its PID, and a descendant may still be alive after its leader.
+            time.sleep(0.15)
+            _signal_worker(process, signal.SIGKILL)
+            process.join(timeout=0.5)
+        else:
+            if process.is_alive():
+                process.join(timeout=0.2)
+            if process.is_alive():
+                _signal_worker(process, signal.SIGTERM)
+                process.join(timeout=0.25)
+            if process.is_alive():
+                _signal_worker(process, signal.SIGKILL)
+                process.join(timeout=0.5)
+
+        if process.is_alive():
+            worker_logger.error(
+                '%s remains present after bounded cleanup (possibly uninterruptible kernel sleep); '
+                'parent will not wait further',
+                description,
+            )
+
+            # multiprocessing registers every started Process in its private
+            # child set. Its interpreter-exit handler unconditionally joins
+            # every registered child, including daemon processes. A worker
+            # stuck in an uninterruptible kernel sleep can therefore make
+            # Python hang at shutdown even though this watchdog correctly
+            # stopped waiting for it above. SIGKILL has already been sent by
+            # the cleanup paths; detach an unreaped worker so multiprocessing
+            # does not perform an unbounded join during interpreter shutdown.
+            # The orphaned task will be re-parented and reaped by the system
+            # when the kernel call eventually returns.
+            try:
+                mp.process._children.discard(process)
+                worker_logger.warning(
+                    '%s worker detached from multiprocessing shutdown tracking: pid=%s',
+                    description,
+                    process.pid,
+                )
+            except Exception as detach_error:
+                worker_logger.critical(
+                    'Could not detach unreaped %s worker from multiprocessing shutdown tracking: %s',
+                    description,
+                    detach_error,
+                )
+    except (OSError, AssertionError, ValueError) as e:
+        worker_logger.debug('Could not fully reap %s: %s', description, e)
+
+
+def _run_isolated_gpu_worker(target, args, timeout_s, description):
+    """Run one worker with a hard parent-side timeout."""
+    worker_logger = logging.getLogger('gpu')
+    parent_conn = None
+    child_conn = None
+    process = None
+    force_cleanup = False
+
+    try:
+        ctx = _get_gpu_multiprocessing_context()
+        parent_conn, child_conn = ctx.Pipe(duplex=False)
+        process = ctx.Process(
+            target=target,
+            args=tuple(args) + (child_conn,),
+            daemon=True,
+        )
+        process.start()
+        child_conn.close()
+        child_conn = None
+
+        if not parent_conn.poll(timeout_s):
+            force_cleanup = True
+            worker_logger.error(
+                '%s timed out after %.1fs; terminating worker process group',
+                description, timeout_s,
+            )
+            return False, None
+
+        try:
+            success, result = parent_conn.recv()
+        except EOFError:
+            force_cleanup = True
+            worker_logger.warning('%s exited without returning a result', description)
+            return False, None
+
+        if not success:
+            worker_logger.warning('%s failed: %s', description, result)
+            return False, None
+
+        return True, result
+
+    except TimeoutError:
+        # Do not convert an externally raised timeout into a normal worker
+        # failure; let the caller handle it.
+        raise
+    except Exception as e:
+        worker_logger.warning('%s worker execution failed: %s', description, e)
+        return False, None
+
+    finally:
+        if parent_conn is not None:
+            parent_conn.close()
+        if child_conn is not None:
+            child_conn.close()
+        _stop_worker(process, description, force=force_cleanup)
+
+
+def _get_gpu_timeouts(config):
+    """Read and clamp GPU-specific timeouts from agent configuration."""
+    config = config or {}
+    try:
+        discovery_timeout_s = float(config.get('gpu_discovery_timeout_s', 3.0))
+        collection_timeout_s = float(config.get('gpu_collection_timeout_s', 6.0))
+        process_timeout_s = float(config.get('gpu_process_timeout_s', 4.0))
+        driver_timeout_s = float(config.get('gpu_driver_timeout_s', 2.0))
+    except (TypeError, ValueError):
+        logging.getLogger('gpu').warning('Invalid GPU timeout configuration; using defaults')
+        return 3.0, 6.0, 4.0, 2.0
+
+    return (
+        max(0.5, min(discovery_timeout_s, 30.0)),
+        max(0.5, min(collection_timeout_s, 60.0)),
+        max(0.5, min(process_timeout_s, 30.0)),
+        max(0.5, min(driver_timeout_s, 15.0)),
+    )
+
+
+def _collect_gpu_metrics_parallel(device_indices, timeout_s):
+    """Collect GPUs concurrently, each in its own killable process.
+
+    All workers share one wall-clock deadline. Ready connections are consumed
+    as soon as they complete, so one slow GPU does not delay reporting another
+    GPU's actual completion time.
+    """
+    worker_logger = logging.getLogger('gpu')
+    ctx = _get_gpu_multiprocessing_context()
+    workers = []
+    results = {}
+    force_cleanup_indices = set()
+
+    try:
+        for index in device_indices:
+            parent_conn = None
+            child_conn = None
+            process = None
+            try:
+                parent_conn, child_conn = ctx.Pipe(duplex=False)
+                process = ctx.Process(
+                    target=_gpu_metrics_worker,
+                    args=(index, child_conn),
+                    daemon=True,
+                )
+                process.start()
+                child_conn.close()
+                child_conn = None
+                workers.append({
+                    'index': index,
+                    'process': process,
+                    'parent_conn': parent_conn,
+                    'started_at': time.monotonic(),
+                })
+                parent_conn = None
+                process = None
+            except Exception as e:
+                worker_logger.warning(
+                    'Could not start worker for GPU %d: %s', index, e
+                )
+                if parent_conn is not None:
+                    parent_conn.close()
+                if child_conn is not None:
+                    child_conn.close()
+                if process is not None:
+                    _stop_worker(process, f'GPU {index}')
+
+        deadline = time.monotonic() + timeout_s
+        pending = {item['parent_conn']: item for item in workers}
+
+        while pending:
+            remaining = max(0.0, deadline - time.monotonic())
+            ready_connections = wait_for_connections(
+                list(pending.keys()), timeout=remaining
+            )
+            if not ready_connections:
+                break
+
+            for conn in ready_connections:
+                item = pending.pop(conn)
+                index = item['index']
+                try:
+                    success, result = conn.recv()
+                except EOFError:
+                    force_cleanup_indices.add(index)
+                    worker_logger.warning(
+                        'GPU %d worker exited without returning a result', index
+                    )
+                    continue
+                except (OSError, EOFError) as e:
+                    force_cleanup_indices.add(index)
+                    worker_logger.warning(
+                        'GPU %d worker communication failed: %s', index, e
+                    )
+                    continue
+
+                if success and isinstance(result, dict):
+                    results[index] = result
+                    worker_logger.info(
+                        'GPU %d collection completed: model=%s uuid=%s pci_bus_id=%s '
+                        'temperature_c=%s fan_pct=%s power_w=%s power_limit_w=%s '
+                        'gpu_util_pct=%s memory_util_pct=%s duration_ms=%d',
+                        index,
+                        _log_value(result.get('model')),
+                        _log_value(result.get('uuid')),
+                        _log_value(result.get('pci_bus_id')),
+                        _log_value(result.get('temp_c')),
+                        _log_value(result.get('fan_speed_pct')),
+                        _log_value(result.get('power_draw_w')),
+                        _log_value(result.get('power_limit_w')),
+                        _log_value(result.get('gpu_util_pct')),
+                        _log_value(result.get('mem_controller_util_pct')),
+                        _duration_ms(item['started_at']),
+                    )
+                else:
+                    force_cleanup_indices.add(index)
+                    worker_logger.warning(
+                        'GPU %d collection failed: %s', index, result
+                    )
+
+        for conn, item in pending.items():
+            force_cleanup_indices.add(item['index'])
+            worker_logger.error(
+                'GPU %d collection timed out after %.1fs; worker process group will be terminated', item['index'], timeout_s
+            )
+
+        return [results[index] for index in sorted(results)]
+
+    finally:
+        for item in workers:
+            try:
+                item['parent_conn'].close()
+            except Exception:
+                pass
+            _stop_worker(
+                item['process'], f"GPU {item['index']}",
+                force=item['index'] in force_cleanup_indices,
+            )
+
+
+def collect_gpu_device_count(config=None):
+    """Discover GPU count in an isolated worker with a hard parent timeout."""
+    started_at = time.monotonic()
+    logger = logging.getLogger('gpu')
+    discovery_timeout_s, _, _, _ = _get_gpu_timeouts(config)
+
+    success, device_count = _run_isolated_gpu_worker(
+        _gpu_count_worker,
+        (),
+        discovery_timeout_s,
+        'GPU enumeration',
+    )
+
+    if not success:
+        logger.warning('GPU enumeration unavailable; skipping GPU telemetry')
+        _log_collection_complete(
+            'gpu', 'GPU enumeration', started_at,
+            detected=0,
+            status='unavailable',
+        )
+        return None
+
+    try:
+        device_count = int(device_count)
+    except (TypeError, ValueError):
+        logger.warning('GPU enumeration returned an invalid device count: %r', device_count)
+        _log_collection_complete(
+            'gpu', 'GPU enumeration', started_at,
+            detected='unknown',
+            status='invalid_result',
+        )
+        return None
+
+    logger.info(
+        'GPU enumeration completed: detected=%d duration_ms=%d',
+        device_count, _duration_ms(started_at),
+    )
+    return max(0, device_count)
+
+
+def collect_nvidia_driver_version(config=None):
+    """Read the NVIDIA driver version through a separately timed NVML worker."""
+    started_at = time.monotonic()
+    logger = logging.getLogger('software')
+    _, _, _, driver_timeout_s = _get_gpu_timeouts(config)
+
+    success, driver_version = _run_isolated_gpu_worker(
+        _gpu_driver_version_worker,
+        (),
+        driver_timeout_s,
+        'NVIDIA driver version query',
+    )
+
+    if success and driver_version:
+        logger.info(
+            'NVIDIA driver version collected: version=%s duration_ms=%d',
+            _log_value(driver_version), _duration_ms(started_at),
+        )
+        return driver_version
+
+    logger.warning(
+        'NVIDIA driver version unavailable; continuing without it duration_ms=%d',
+        _duration_ms(started_at),
+    )
+    return None
+
+
+def collect_gpus(config=None, device_count=_GPU_COUNT_UNSET):
+    """Collect GPUs concurrently, one killable worker per device."""
+    started_at = time.monotonic()
+    logger = logging.getLogger('gpu')
+    _, collection_timeout_s, _, _ = _get_gpu_timeouts(config)
+
+    if device_count is _GPU_COUNT_UNSET:
+        device_count = collect_gpu_device_count(config)
+
+    if device_count is None:
+        _log_collection_complete(
+            'gpu', 'GPU collection', started_at,
+            detected='unavailable', collected=0, failed='enumeration_unavailable',
+        )
         return []
 
+    if device_count <= 0:
+        _log_collection_complete(
+            'gpu', 'GPU collection', started_at,
+            detected=0, collected=0, failed=0,
+        )
+        return []
 
-def collect_gpu_processes():
-    """Collect GPU process list from nvidia-smi (Windows version).
+    gpus = _collect_gpu_metrics_parallel(range(device_count), collection_timeout_s)
+    failed_count = device_count - len(gpus)
+    if failed_count:
+        logger.warning(
+            'Collected metrics from %d of %d detected GPUs: failed=%d',
+            len(gpus), device_count, failed_count,
+        )
 
-    Same parsing as Linux - nvidia-smi output format is identical
-    across platforms for the Processes section.
-    """
+    _log_collection_complete(
+        'gpu', 'GPU collection', started_at,
+        detected=device_count,
+        collected=len(gpus),
+        failed=failed_count,
+    )
+    return gpus
+
+
+def _parse_nvidia_smi_process_table(output, default_gpu_index):
+    """Parse the Processes section from one GPU-scoped nvidia-smi output."""
     processes = []
+    in_processes = False
+
+    for line in output.splitlines():
+        stripped = line.strip()
+        if stripped.startswith('| Processes:'):
+            in_processes = True
+            continue
+        if not in_processes:
+            continue
+        if stripped.startswith('+') or not stripped:
+            if processes:
+                break
+            continue
+        if '---' in stripped or ('GPU' in stripped and 'PID' in stripped):
+            continue
+        if 'ID' in stripped and 'Usage' in stripped and not stripped.startswith('|'):
+            continue
+
+        clean = stripped.replace('|', '').strip()
+        if not clean:
+            continue
+        parts = clean.split()
+        if len(parts) < 5:
+            continue
+
+        try:
+            gpu_index = int(parts[0])
+            pid = int(parts[3])
+            process_type = parts[4]
+            memory_text = parts[-1] if len(parts) >= 6 else 'N/A'
+            process_name = ' '.join(parts[5:-1]) if len(parts) >= 6 else ''
+
+            memory_mb = None
+            if memory_text not in ('N/A', ''):
+                numeric = memory_text.replace('MiB', '').replace('GiB', '').strip()
+                try:
+                    memory_mb = int(float(numeric))
+                    if 'GiB' in memory_text:
+                        memory_mb *= 1024
+                except ValueError:
+                    pass
+
+            processes.append({
+                'gpu_index': gpu_index if gpu_index >= 0 else default_gpu_index,
+                'pid': pid,
+                'type': process_type,
+                'name': process_name,
+                'gpu_mem_mb': memory_mb,
+            })
+        except (ValueError, IndexError):
+            continue
+
+    return processes
+
+
+def _gpu_processes_worker(index, conn):
+    """Query one GPU only; parent watchdog owns timeout and process cleanup.
+
+    Do not pass subprocess.run(timeout=...) here. If nvidia-smi is blocked in
+    a driver ioctl, Python's timeout cleanup can itself block while waiting
+    for the child to exit. The parent instead kills this worker's complete
+    process group after gpu_process_timeout_s.
+    """
+    _enter_worker_process_group()
+    logging.disable(logging.CRITICAL)
+    success = False
+    result = None
     try:
         out = subprocess.run(
-            ['nvidia-smi'],
-            capture_output=True, text=True, timeout=10
+            ['nvidia-smi', '-i', str(index)],
+            capture_output=True,
+            text=True,
+            check=False,
         )
         if out.returncode != 0:
-            return processes
+            raise RuntimeError(
+                f'nvidia-smi -i {index} exited with {out.returncode}: '
+                f'{(out.stderr or "").strip()[:200]}'
+            )
+        result = _parse_nvidia_smi_process_table(out.stdout or '', index)
+        success = True
+    except BaseException as e:
+        result = repr(e)
+    finally:
+        try:
+            conn.send((success, result))
+        except Exception:
+            pass
+        conn.close()
 
-        in_processes = False
-        for line in out.stdout.splitlines():
-            stripped = line.strip()
 
-            if stripped.startswith('| Processes:'):
-                in_processes = True
-                continue
+def _collect_gpu_processes_parallel(device_indices, timeout_s):
+    """Collect process tables concurrently, with one shared hard deadline."""
+    worker_logger = logging.getLogger('gpu_processes')
+    ctx = _get_gpu_multiprocessing_context()
+    workers = []
+    results = {}
+    force_cleanup_indices = set()
 
-            if not in_processes:
-                continue
-
-            if stripped.startswith('+') or not stripped:
-                if processes:
-                    break
-                continue
-
-            if '---' in stripped or ('GPU' in stripped and 'PID' in stripped):
-                continue
-
-            if 'ID' in stripped and 'Usage' in stripped and not stripped.startswith('|'):
-                continue
-
-            clean = stripped.replace('|', '').strip()
-            if not clean:
-                continue
-            parts = clean.split()
-
-            if len(parts) < 5:
-                continue
-
+    try:
+        for index in device_indices:
+            parent_conn = None
+            child_conn = None
+            process = None
             try:
-                gpu_idx = int(parts[0])
-                pid = int(parts[3])
-                proc_type = parts[4]
-                gpu_mem_str = parts[-1] if len(parts) >= 6 else 'N/A'
-                proc_name = ' '.join(parts[5:-1]) if len(parts) >= 6 else ''
-
-                gpu_mem_mb = None
-                if gpu_mem_str not in ('N/A', ''):
-                    mem_val = gpu_mem_str.replace('MiB', '').replace('GiB', '').strip()
-                    try:
-                        gpu_mem_mb = int(float(mem_val))
-                        if 'GiB' in gpu_mem_str:
-                            gpu_mem_mb = int(gpu_mem_mb * 1024)
-                    except ValueError:
-                        pass
-
-                processes.append({
-                    'gpu_index': gpu_idx,
-                    'pid': pid,
-                    'type': proc_type,
-                    'name': proc_name,
-                    'gpu_mem_mb': gpu_mem_mb,
+                parent_conn, child_conn = ctx.Pipe(duplex=False)
+                process = ctx.Process(
+                    target=_gpu_processes_worker,
+                    args=(index, child_conn),
+                    daemon=True,
+                )
+                process.start()
+                child_conn.close()
+                child_conn = None
+                workers.append({
+                    'index': index,
+                    'process': process,
+                    'parent_conn': parent_conn,
+                    'started_at': time.monotonic(),
                 })
-            except (ValueError, IndexError):
-                continue
-    except Exception as e:
-        logging.getLogger('gpu_processes').warning('GPU process collection failed: %s', e)
+                parent_conn = None
+                process = None
+            except Exception as e:
+                worker_logger.warning(
+                    'Could not start GPU process-query worker: gpu_index=%d error=%s',
+                    index, e,
+                )
+                if parent_conn is not None:
+                    parent_conn.close()
+                if child_conn is not None:
+                    child_conn.close()
+                if process is not None:
+                    _stop_worker(process, f'GPU {index} process query')
+
+        deadline = time.monotonic() + timeout_s
+        pending = {item['parent_conn']: item for item in workers}
+
+        while pending:
+            remaining = max(0.0, deadline - time.monotonic())
+            ready_connections = wait_for_connections(list(pending), timeout=remaining)
+            if not ready_connections:
+                break
+
+            for conn in ready_connections:
+                item = pending.pop(conn)
+                index = item['index']
+                try:
+                    success, result = conn.recv()
+                except (EOFError, OSError) as e:
+                    force_cleanup_indices.add(index)
+                    worker_logger.warning(
+                        'GPU process query worker exited without a result: gpu_index=%d error=%s',
+                        index, e,
+                    )
+                    continue
+
+                if success and isinstance(result, list):
+                    results[index] = result
+                    worker_logger.info(
+                        'GPU process query completed: gpu_index=%d processes=%d duration_ms=%d',
+                        index, len(result), _duration_ms(item['started_at']),
+                    )
+                else:
+                    force_cleanup_indices.add(index)
+                    worker_logger.warning(
+                        'GPU process query failed: gpu_index=%d reason=%s', index, result
+                    )
+
+        for item in pending.values():
+            force_cleanup_indices.add(item['index'])
+            worker_logger.error(
+                'GPU process query timed out: gpu_index=%d timeout_s=%.1f; '
+                'terminating worker process group',
+                item['index'], timeout_s,
+            )
+
+        return results
+
+    finally:
+        for item in workers:
+            try:
+                item['parent_conn'].close()
+            except Exception:
+                pass
+            _stop_worker(
+                item['process'], f"GPU {item['index']} process query",
+                force=item['index'] in force_cleanup_indices,
+            )
+
+
+def collect_gpu_processes(device_count=_GPU_COUNT_UNSET, config=None):
+    """Collect GPU process lists using one GPU-scoped nvidia-smi worker per card.
+
+    A faulty GPU cannot hold up process queries for healthy GPUs or the main
+    telemetry process. No system-wide `nvidia-smi` invocation is performed.
+    """
+    started_at = time.monotonic()
+    logger = logging.getLogger('gpu_processes')
+    _, _, process_timeout_s, _ = _get_gpu_timeouts(config)
+
+    if device_count is _GPU_COUNT_UNSET:
+        device_count = collect_gpu_device_count(config)
+
+    if device_count is None:
+        logger.warning('GPU process collection skipped: GPU enumeration unavailable')
+        _log_collection_complete(
+            'gpu_processes', 'GPU process collection', started_at,
+            processes=0, gpus_with_processes=0, status='enumeration_unavailable',
+        )
+        return []
+
+    if device_count <= 0:
+        _log_collection_complete(
+            'gpu_processes', 'GPU process collection', started_at,
+            processes=0, gpus_with_processes=0,
+        )
+        return []
+
+    per_gpu_results = _collect_gpu_processes_parallel(
+        range(device_count), process_timeout_s,
+    )
+    processes = []
+    for index in sorted(per_gpu_results):
+        processes.extend(per_gpu_results[index])
+
+    gpu_indices = {process['gpu_index'] for process in processes}
+    _log_collection_complete(
+        'gpu_processes', 'GPU process collection', started_at,
+        processes=len(processes),
+        gpus_with_processes=len(gpu_indices),
+        queried_gpus=device_count,
+        failed_gpus=device_count - len(per_gpu_results),
+    )
     return processes
 
 
@@ -1689,36 +2615,53 @@ def collect_top_processes(limit=20):
         return None
 
 
-def collect_software():
-    """Collect software/OS info."""
+def collect_software(nvidia_driver=None):
+    """Collect software/OS info.
+
+    The NVIDIA driver version is read through an isolated NVML worker and
+    passed in, so this collector never starts another nvidia-smi process.
+    """
+    started_at = time.monotonic()
     result = {
         'hostname': platform.node(),
         'os_distro': platform.platform(),
         'kernel': platform.release(),
     }
+
     try:
         import psutil
         result['uptime_s'] = int(time.time() - psutil.boot_time())
-    except Exception:
-        pass
-    # NVIDIA driver
+    except Exception as e:
+        logging.getLogger('software').debug('System uptime unavailable: %s', e)
+
+    if nvidia_driver:
+        result['nvidia_driver'] = nvidia_driver
+
+    # Docker version is optional and must not affect core telemetry.
     try:
-        out = subprocess.run(['nvidia-smi', '--query-gpu=driver_version', '--format=csv,noheader'],
-                           capture_output=True, text=True, timeout=5,
-                           encoding='utf-8', errors='replace')
-        if out.returncode == 0:
-            result['nvidia_driver'] = out.stdout.strip().split('\n')[0]
-    except Exception:
-        pass
-    # Docker version
-    try:
-        out = subprocess.run(['docker', 'version', '--format', '{{.Server.Version}}'],
-                           capture_output=True, text=True, timeout=5,
-                           encoding='utf-8', errors='replace')
-        if out.returncode == 0:
+        out = subprocess.run(
+            ['docker', 'version', '--format', '{{.Server.Version}}'],
+            capture_output=True, text=True, timeout=5,
+            encoding='utf-8', errors='replace',
+        )
+        if out.returncode == 0 and out.stdout.strip():
             result['docker_version'] = out.stdout.strip()
-    except Exception:
-        pass
+        else:
+            logging.getLogger('software').debug(
+                'Docker version query unavailable: exit_code=%d stderr=%s',
+                out.returncode, (out.stderr or '').strip()[:200],
+            )
+    except Exception as e:
+        logging.getLogger('software').debug('Docker version query failed: %s', e)
+
+    _log_collection_complete(
+        'software', 'Software collection', started_at,
+        hostname=result.get('hostname'),
+        kernel=result.get('kernel'),
+        nvidia_driver=result.get('nvidia_driver'),
+        docker_version=result.get('docker_version'),
+        uptime_s=result.get('uptime_s'),
+    )
     return result
 
 
@@ -1779,38 +2722,50 @@ def collect_errors():
 # == Payload & Transport =====================================================
 
 def build_payload(config):
-    """Build the telemetry payload.
-
-    Payload structure (no duplication):
-    - metrics: all data in one section. Each collector returns both static
-              identifiers (model, uuid, capacity) and dynamic values
-              (utilization, temp, usage). This ensures complete data for
-              per-minute historical tracking. GPU uuid is included so
-              replacements can be tracked accurately.
-    - motherboard: static hardware info
-    - software: OS-level info (hostname, kernel, driver versions)
-    - errors: recent system errors
-    """
+    """Collect all telemetry and assemble the unchanged ingest payload schema."""
+    started_at = time.monotonic()
     now = datetime.now(timezone.utc).isoformat().replace('+00:00', 'Z')
-    
-    # Collect metrics first so we can compute has_active_job
-    gpu_processes = collect_gpu_processes()
-    docker_containers = collect_docker()
-    
-    # Compute has_active_job: True if any GPU process OR any running Docker container
-    has_active_job = bool(gpu_processes) or any(
-        c.get('status') == 'running' for c in docker_containers
+    collection_logger = logging.getLogger('collection')
+    collection_logger.info('Starting telemetry collection stages')
+
+    # Discover GPUs once. The result is reused by per-GPU telemetry, process
+    # collection and the power calculation, so no global nvidia-smi call and
+    # no second NVML initialisation are needed.
+    gpu_device_count = collect_gpu_device_count(config)
+    gpus = collect_gpus(config, device_count=gpu_device_count)
+    gpu_processes = collect_gpu_processes(
+        device_count=gpu_device_count,
+        config=config,
     )
-    
+
+    # Docker process state also contributes to has_active_job.
+    docker_containers = collect_docker()
+    has_active_job = bool(gpu_processes) or any(
+        container.get('status') == 'running' for container in docker_containers
+    )
+
+    # Hardware and operating-system metrics.
+    cpu = collect_cpu()
+    memory = collect_memory()
+    storage = collect_storage()
+    network = collect_network()
+    top_processes = collect_top_processes()
+
+    motherboard = collect_motherboard()
+    nvidia_driver = collect_nvidia_driver_version(config)
+    software = collect_software(nvidia_driver=nvidia_driver)
+    errors = collect_errors()
+    power = collect_power(cpu, gpus)
+
     metrics = {
-        'cpu': collect_cpu(),
-        'memory': collect_memory(),
-        'storage': collect_storage(),
-        'network': collect_network(),
-        'gpus': collect_gpus(),
+        'cpu': cpu,
+        'memory': memory,
+        'storage': storage,
+        'network': network,
+        'gpus': gpus,
         'gpu_processes': gpu_processes,
         'docker_containers': docker_containers,
-        'top_processes': collect_top_processes(),
+        'top_processes': top_processes,
     }
 
     payload = {
@@ -1820,21 +2775,34 @@ def build_payload(config):
         'agent_version': __version__,
         'timestamp': now,
         'metrics': metrics,
-        'motherboard': collect_motherboard(),
-        'software': collect_software(),
-        'errors': collect_errors(),
-        'power': collect_power(metrics['cpu']),
+        'motherboard': motherboard,
+        'software': software,
+        'errors': errors,
+        'power': power,
         'has_active_job': has_active_job,
     }
 
+    collection_logger.info(
+        'Payload construction completed: cpu=%s memory=%s storage_partitions=%d '
+        'network_interfaces=%d gpus=%d gpu_processes=%d docker_containers=%d '
+        'top_processes=%s errors=%d has_active_job=%s duration_ms=%d',
+        'ok' if cpu else 'unavailable',
+        'ok' if memory else 'unavailable',
+        len(storage),
+        len(network),
+        len(gpus),
+        len(gpu_processes),
+        len(docker_containers),
+        top_processes.get('total_count', 'unavailable') if isinstance(top_processes, dict) else 'unavailable',
+        len(errors),
+        str(has_active_job).lower(),
+        _duration_ms(started_at),
+    )
     return payload
 
 
 def send_payload(config, payload):
-    """Send payload to server with retry logic."""
-    import time
-    import random
-
+    """Send telemetry to the server with bounded HTTP timeouts and retries."""
     data = json.dumps(payload, default=str).encode('utf-8')
     headers = {
         'Content-Type': 'application/json',
@@ -1843,29 +2811,50 @@ def send_payload(config, payload):
         'User-Agent': f'rig-monitor-agent/{__version__}',
     }
 
-    max_retries = config.get('retry_attempts', 3)
+    transport_logger = logging.getLogger('transport')
+    max_retries = max(1, int(config.get('retry_attempts', 3)))
     timeout = (3.0, 10.0)
+    endpoint = f"{config['server_endpoint'].rstrip('/')}/api/v1/ingest/"
 
     for attempt in range(max_retries):
+        attempt_started_at = time.monotonic()
+        transport_logger.info(
+            'Telemetry upload started: attempt=%d/%d payload_size_bytes=%d',
+            attempt + 1, max_retries, len(data),
+        )
         try:
             resp = requests.post(
-                f"{config['server_endpoint']}/api/v1/ingest/",
+                endpoint,
                 data=data,
                 headers=headers,
                 timeout=timeout,
             )
-            logging.getLogger('transport').info(
-                'Ingest response: %d %s', resp.status_code, resp.text[:100]
+            response_data = resp.json() if resp.content else {}
+            transport_logger.info(
+                'Ingest response received: status_code=%d response_status=%s duration_ms=%d',
+                resp.status_code,
+                response_data.get('status', 'N/A') if isinstance(response_data, dict) else 'non_json',
+                _duration_ms(attempt_started_at),
             )
-            return resp.status_code, resp.json() if resp.content else {}
+            return resp.status_code, response_data
         except requests.exceptions.RequestException as e:
-            logging.getLogger('transport').warning('Attempt %d failed: %s', attempt + 1, e)
+            transport_logger.warning(
+                'Telemetry upload attempt failed: attempt=%d/%d error=%s duration_ms=%d',
+                attempt + 1, max_retries, e, _duration_ms(attempt_started_at),
+            )
             if attempt < max_retries - 1:
                 delay = (2 ** attempt) + random.uniform(0, 0.4)
+                transport_logger.info(
+                    'Telemetry upload retry scheduled: next_attempt=%d delay_seconds=%.2f',
+                    attempt + 2, delay,
+                )
                 time.sleep(delay)
 
-    logging.getLogger('transport').error('All %d attempts failed', max_retries)
+    transport_logger.error('Telemetry upload failed: all_attempts=%d', max_retries)
     return None, {}
+
+
+# ── Main ────────────────────────────────────────────────────────────────────
 
 
 # == Acquisition Lock ========================================================
@@ -2196,15 +3185,41 @@ def main():
         logger.warning('Another instance is already running. Exiting.')
         sys.exit(0)
 
+    cycle_started_at = time.monotonic()
+    gpu_timeouts = _get_gpu_timeouts(config)
+    logger.info(
+        'GPU timeouts configured: count_s=%.1f driver_s=%.1f '
+        'collection_s=%.1f processes_s=%.1f',
+        gpu_timeouts[0], gpu_timeouts[1], gpu_timeouts[2], gpu_timeouts[3],
+    )
+
     try:
         logger.info('Starting collection for rig %s', config['rig_uuid'])
+        collection_started_at = time.monotonic()
         payload = build_payload(config)
-        log_payload(payload)
+        collection_ms = _duration_ms(collection_started_at)
+        logger.info(
+            'Collection cycle finished: duration_ms=%d collection_ms=%d',
+            _duration_ms(cycle_started_at), collection_ms,
+        )
+
+        payload_saved = log_payload(payload)
         status_code, response = send_payload(config, payload)
         if status_code in (200, 202):
-            logger.info('Payload accepted: %s', response.get('status', 'unknown'))
+            logger.info(
+                'Payload accepted: status_code=%d response_status=%s '
+                'total_duration_ms=%d',
+                status_code, response.get('status', 'unknown'),
+                _duration_ms(cycle_started_at),
+            )
         else:
-            logger.error('Payload rejected: %s %s', status_code, response)
+            logger.error(
+                'Payload rejected: status_code=%s response=%s payload_saved=%s '
+                'total_duration_ms=%d',
+                status_code, response, payload_saved,
+                _duration_ms(cycle_started_at),
+            )
+            sys.exit(1)
     except Exception as e:
         logger.exception('Unexpected error: %s', e)
         sys.exit(1)
@@ -2213,4 +3228,6 @@ def main():
 
 
 if __name__ == '__main__':
+    # Required on Windows so a spawned worker re-import does not restart main().
+    mp.freeze_support()
     main()

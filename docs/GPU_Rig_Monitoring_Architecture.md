@@ -136,7 +136,7 @@ Rate limiting design:
 | File | Purpose |
 |------|---------|
 | `agent/run.py` | Linux agent (~517 lines) |
-| `agent_windows/run.py` | Windows agent (~916 lines) |
+| `agent_windows/run.py` | Windows agent (~3230 lines, isolation architecture) |
 | `metrics_app/views.py` | IngestView, HealthView, ChartDataView, RigMetricsView |
 | `metrics_app/serializers.py` | IngestSerializer, process_ingest() |
 | `metrics_app/models.py` | MetricSnapshot, GPUMetric, StorageMetric, NetworkMetric, LatestDockerContainer, LatestSnapshot (with GPU/storage/network JSON fields + power, GPU processes), RigStatusEvent |
@@ -169,7 +169,7 @@ Rate limiting design:
 ||----------|-------|
 || Python | 3.10+ |
 || Path | `/opt/monitoring-agent/` (Linux) or next to `run.py` (Windows) |
-|| Deps | psutil, **nvidia-ml-py** (Linux), pynvml (Windows), py-cpuinfo, requests, pyyaml |
+|| Deps | psutil, **nvidia-ml-py** (Linux and Windows), py-cpuinfo, requests, pyyaml |
 || User | `monitoring-agent` system user (Linux) |
 || Schedule | Every 60 seconds via cron |
 
@@ -496,7 +496,7 @@ debug_mode: false         # Verbose logging
 - When schema versions change, the `validate_schema_version` method in `IngestSerializer` is updated to accept the new version. The same serializer handles all supported versions.
 - See §11.5 for the contract testing strategy.
 
-> **Note on Windows agent:** Windows agent (1.17.6-win) still uses deprecated `pynvml` and has unstable NVML calls (`nvmlDeviceGetDynamicPstatesInfo`, `nvmlDeviceGetPciInfoExt`) that were removed from Linux agent (1.17.8+) for stability. Windows agent update pending.
+> **Note on Windows agent:** as of 1.18.0-win the Windows agent matches the Linux isolation architecture: per-GPU NVML and `nvidia-smi` workers run under one shared deadline with `taskkill /T` cleanup, NVML is never initialised in the parent, power reuses collected GPU readings, and the unstable `nvmlDeviceGetDynamicPstatesInfo` / `nvmlDeviceGetPciInfoExt` calls are removed. Disk hardware identifiers (`model`/`vendor`/`serial`) are collected via WMI. Windows-specific differences remain: Task Scheduler, msvcrt lock, `spawn` instead of `fork`, Event Log errors, WMI motherboard/SMART, and CLI helper flags.
 
 ---
 
@@ -1649,7 +1649,7 @@ When `schema_version` changes:
 | `JSON parse error - utf-8 codec` | Windows encoding issue | Agent uses `encoding='utf-8', errors='replace'` |
 | Agent hangs / overlaps | Stale lock file | `rm -f /var/lock/monitoring-agent.lock` |
 | `PermissionError: config.yaml` | File owned by root | `chown monitoring-agent:monitoring-agent /etc/monitoring-agent/config.yaml` |
-| GPU metrics empty | `pynvml` not installed | `pip install pynvml` in agent venv |
+| GPU metrics empty | `nvidia-ml-py` not installed | `pip install nvidia-ml-py` in agent venv |
 | `smartctl: command not found` | Disk tools not installed | `apt install smartmontools nvme-cli` |
 
 ### 12.3 Cron Job Issues
@@ -2125,7 +2125,7 @@ Three fields track real-time AC power draw (PSU efficiency already factored in b
 
 **Why AC not DC:** Agent reads RAPL (DC) and applies known PSU efficiency curve to estimate AC. This matches what users actually pay for on their electricity bill.
 
-**Limitation:** CPU power is Linux-only (RAPL). Windows agent has no equivalent — `cpu_power_w` will be null for Windows rigs.
+**Limitation:** CPU power is Linux-only (RAPL). Windows agent has no equivalent — `cpu_power_w` is estimated from utilization for Windows rigs.
 
 #### D.4 GPU Memory Controller Utilization
 

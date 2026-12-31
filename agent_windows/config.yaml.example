@@ -10,5 +10,9 @@ api_key: ""                # Your API key from the dashboard
 server_endpoint: "https://monitor.example.com"  # Server URL (no trailing slash)
 expected_gpu_count: 0      # 0 = auto-detect; >0 = enforce GPU count validation
 collection_timeout_s: 35   # Hard timeout per collection cycle
+gpu_discovery_timeout_s: 3.0   # NVML GPU enumeration worker timeout
+gpu_collection_timeout_s: 6.0  # Per-cycle deadline for all per-GPU workers
+gpu_process_timeout_s: 4.0     # Per-GPU nvidia-smi process query timeout
+gpu_driver_timeout_s: 2.0      # NVML driver version worker timeout
 retry_attempts: 3          # Max retries on transient failures
 debug_mode: false          # Enable verbose logging and disable gzip

@@ -1,0 +1,390 @@
+# GPU PCIe TX/RX Throughput — Implementation Plan
+
+**Branch:** `feat/gpu-pcie-throughput` (off `main` @ `90865b3`, created 2027-01-01)
+**Status:** approved 2027-01-01 — ready to implement
+**Scope:** collect PCIe TX/RX throughput (KB/s) per GPU in both agents, serialize it, store it (last-value snapshot + time-series), show it in Live Metrics, and chart it per GPU.
+
+---
+
+## 0. Decisions (approved by user)
+
+| # | Decision | Choice |
+|---|---|---|
+| 1 | Schema bump placement | Commit 1 keeps agents at `1.22` (additive payload keys, safe to deploy alone). Commit 2 adds `1.23` to the serializer whitelist **and** flips `__schema_version__` in both agents atomically. |
+| 2 | Field type | `PositiveIntegerField(null=True, blank=True)`. Bucket averages are **rounded to int** in SQL (`avg_int` agg type) — throughput values are large (KB/s), so int precision is irrelevant. |
+| 3 | Charts | **Two separate charts**: `chartGpuTxThroughput`, `chartGpuRxThroughput`, each with one dataset per GPU. |
+| 4 | Live Metrics | **Dedicated line** under the existing `Mem: / Power: / PCIe:` row, unit **MB/s** (`KB/s ÷ 1024`), label `TX / RX`. Inline would not fit on mobile. |
+
+---
+
+## 1. Source of truth: NVML
+
+```python
+tx_throughput = pynvml.nvmlDeviceGetPcieThroughput(handle, pynvml.NVML_PCIE_UTIL_TX_BYTES)
+rx_throughput = pynvml.nvmlDeviceGetPcieThroughput(handle, pynvml.NVML_PCIE_UTIL_RX_BYTES)
+```
+
+Verified from NVIDIA docs (`nvmlDeviceGetPcieThroughput` + `cuda.bindings.nvml.PcieUtilCounter`):
+
+| Property | Value |
+|---|---|
+| Return unit | **KB/s** (unsigned int) |
+| Semantics | byte counter sampled over a **20 ms** interval → **instantaneous rate** |
+| Counters | `NVML_PCIE_UTIL_TX_BYTES = 0`, `NVML_PCIE_UTIL_RX_BYTES = 1` |
+| Support | Maxwell or newer; **not supported on vGPU** → `NVML_ERROR_NOT_SUPPORTED` |
+| Aggregation consequence | rate, **not** cumulative → **average per bucket, never sum** |
+
+Because it is a spot sample (not an average over the minute), single-minute values are noisy; the 1-min series is stored as-is and compaction/charting smooth it with `AVG`.
+
+---
+
+## 2. Current implementation (verified)
+
+### Agents (parity confirmed; `agent/run.py` vs `agent_windows/run.py` are structurally identical)
+
+| Item | Linux `agent/run.py` | Windows `agent_windows/run.py` |
+|---|---|---|
+| Per-GPU collector | `collect_single_gpu(index)` — line 967 | same, ~line 1063 |
+| Guarded NVML helper | `_nvml_call(pynvml, 'fn', handle, *args, gpu_index=…)` → value or `None` (line 952) | same |
+| PCIe block (gen/width only, **no throughput**) | lines 1025–1042 | lines 1121–1138 |
+| Return dict (`'pcie_current_gen' … 'pcie_max_width'`) | lines ~1290–1318 | lines ~1390–1414 |
+| Payload assembly | `collect_gpus()` result → `payload['gpus']` **verbatim** (line 2720) | same |
+| `__version__` / `__schema_version__` | `1.17.15` / `1.22` | `1.18.0-win` / `1.22` |
+
+No `pcie_throughput` / `PcieThroughput` / `pcie_util` symbol exists anywhere in `*.py`, `*.js`, `*.html` — greenfield.
+
+### Server pipeline (touch points, in dependency order)
+
+```
+agent payload['gpus'][]                (tx_throughput, rx_throughput)
+  → metrics_app/serializers.py          GPUMetric row defaults + LatestSnapshot JSON arrays
+  → metrics_app/models.py               GPUMetric fields + LatestSnapshot arrays (+ migration 0065)
+  → compact_data.py COMPACT_TABLES      GPUMetric agg_fields  ← else silently dropped at tier-2/3
+  → metrics_app/views.py ChartDataView  GPU_METRICS  → /chart/
+  → static/js/chart-registry.js         chart ids → loadChartMultiGpu
+  → templates/dashboard/rig_detail.html _chart_card.html includes
+  → dashboard/views.py _build_gpu_metrics() → templates/dashboard/_metrics_cards.html (Live Metrics)
+```
+
+Facts confirmed while reading the code:
+
+- `compact_data.py`: `COMPACT_TABLES[0]['table'] == 'metrics_gpumetric'`, `agg_fields` at lines 54–74, `static_fields` 75–80. `_build_compaction_query()` (line 330) maps agg modes `avg|sum|max|min|last|avg_elementwise` to SQL; **unknown modes are silently skipped** (no `else`) — a field missing from `agg_fields` is never inserted, which is exactly the tier-2/3 data-loss bug class.
+- `_build_compaction_query` already special-cases a type: `has_active_job` (`MAX(CAST(has_active_job AS INTEGER))`) and `has_active_job` gets `CAST(... AS BOOLEAN)` when the temp table is read back (line 281). Precedent for an explicit `avg_int` cast.
+- `ChartDataView.GPU_METRICS` at views.py lines 251–265; `SUM_METRICS` at 286–292; `Avg()` per bucket via `_read_prebucketed()` (line 586). Unknown metric → HTTP 400 (line 523).
+- `chart-registry.js` entries are `{id, loader: (uuid, range, options) => Loaders.loadChartMultiGpu(id, metric, uuid, range, unit, options)}` (lines 22–130). `chart-runtime.js` auto-discovers registry ids present in the DOM → **no JS change beyond the registry**.
+- `rig_detail.html` GPU chart cards at lines ~200–227, pattern:
+  ```django
+  {% translate "VRAM Bandwidth Saturation Index" as t_chartGpuVramSat %}
+  {% include "partials/_chart_card.html" with canvas_id="chartGpuVramSat" title=t_chartGpuVramSat %}
+  ```
+- `_metrics_cards.html` GPU meta row at ~line 638 (`Mem: / Power: / PCIe:`); HTMX live refresh re-renders this partial.
+- `dashboard/views.py::_build_gpu_metrics()` (~line 370) reads `_json_get(snapshot.<array>_json, i)`.
+- i18n: TSV `i18n/ui_strings.tsv` is the source of truth (986 po entries), `TX` (0375) and `RX` (0376) already exist and are approved; build with `python3 scripts/i18n_build_po.py && python3 scripts/i18n_catalog.py check && python3 scripts/i18n_catalog.py compile` (`.mo` committed).
+- latest migration: `0064_convert_cpu_freq_per_core_to_int.py` → new migration is **`0065`**.
+- Highest system check id: `metrics_app.E097` → new checks are **E098 / E099**.
+- No `pcie_throughput` in `SUM_METRICS`; `GPU charts (11)` comment in `chart-registry.js` line 19.
+
+---
+
+## 3. Commit 1 — `feat(agent): collect GPU PCIe TX/RX throughput`
+
+**Files:** `agent/run.py`, `agent_windows/run.py`
+
+1. In `collect_single_gpu()`, immediately after the `pcie_max_width` `_nvml_call` block (Linux ~1042 / Windows ~1138):
+
+```python
+        # PCIe throughput in KB/s (NVML samples a byte counter over 20 ms,
+        # so this is an instantaneous rate, averaged downstream — never summed).
+        # Each counter fails independently; vGPU/MIG returns None.
+        tx_throughput = _nvml_call(
+            pynvml, 'nvmlDeviceGetPcieThroughput', handle,
+            getattr(pynvml, 'NVML_PCIE_UTIL_TX_BYTES', 0), gpu_index=index,
+        )
+        rx_throughput = _nvml_call(
+            pynvml, 'nvmlDeviceGetPcieThroughput', handle,
+            getattr(pynvml, 'NVML_PCIE_UTIL_RX_BYTES', 1), gpu_index=index,
+        )
+```
+
+`getattr(..., default)` protects older `nvidia-ml-py` builds that lack the enum constants (matches the existing `NVML_CLOCK_*` pattern).
+
+2. Returned per-GPU dict (Linux ~1318 / Windows ~1414), after `'pcie_max_width'`:
+
+```python
+            # NEW: PCIe throughput, KB/s (schema 1.23)
+            'tx_throughput': tx_throughput,
+            'rx_throughput': rx_throughput,
+```
+
+No unit conversion — NVML already returns KB/s.
+
+3. Versions:
+   - Linux `__version__` `1.17.15` → **`1.18.0`** (new collector = MINOR, per `references/agent-version-bumping.md`).
+   - Windows `__version__` `1.18.0-win` → **`1.18.1-win`** (PATCH; minor already aligned).
+   - **`__schema_version__` stays `'1.22'`** in this commit.
+
+**Why safe to deploy alone:** the server ignores unknown keys inside each `gpus[]` dict (`serializer` reads named keys via `.get`), and the schema version is unchanged → no ingest 400.
+
+---
+
+## 4. Commit 2 — `feat(metrics): persist GPU PCIe TX/RX throughput (schema 1.23)`
+
+**Files:** `gpu_monitor/metrics_app/models.py`, `gpu_monitor/metrics_app/migrations/0065_gpumetric_pcie_throughput.py`, `gpu_monitor/metrics_app/serializers.py`, `gpu_monitor/metrics_app/management/commands/compact_data.py`, `gpu_monitor/metrics_app/checks.py`, `agent/run.py`, `agent_windows/run.py` (schema constant only), `tests/test_pcie_throughput_defense.py` (new).
+
+### 4.1 Models
+
+`GPUMetric` (next to `pcie_max_width`):
+
+```python
+    # PCIe throughput, KB/s (schema 1.23). Integer: bucket averages are rounded
+    # in SQL by compact_data 'avg_int' so AVG(integer) never hits a numeric cast.
+    tx_throughput = models.PositiveIntegerField(null=True, blank=True)
+    rx_throughput = models.PositiveIntegerField(null=True, blank=True)
+```
+
+`LatestSnapshot` (next to `gpu_pcie_gen_json`, singular naming per existing convention):
+
+```python
+    gpu_tx_throughput_json = models.JSONField(default=list, blank=True)  # [1200, 0]
+    gpu_rx_throughput_json = models.JSONField(default=list, blank=True)
+```
+
+### 4.2 Migration `0065_gpumetric_pcie_throughput.py`
+
+`AddField` × 2 on `GPUMetric` (`null=True`) + `AddField` × 2 on `LatestSnapshot` (`default=list`). Nullable / defaulted → `ALTER TABLE ... ADD COLUMN` without table rewrite; existing rows get `NULL` / `[]`.
+
+### 4.3 Serializer (`metrics_app/serializers.py`)
+
+- Per-GPU `GPUMetric` defaults, after `'pcie_max_width': gpu.get('pcie_max_width'),`:
+
+```python
+                        # NEW: PCIe throughput KB/s (schema 1.23)
+                        'tx_throughput': gpu.get('tx_throughput'),
+                        'rx_throughput': gpu.get('rx_throughput'),
+```
+
+- Initialize near `gpu_pcie_max_width = []` (line ~300):
+
+```python
+            gpu_tx_throughput = []
+            gpu_rx_throughput = []
+```
+
+- Append inside the per-GPU loop next to `gpu_pcie_max_width.append(...)` (line ~371):
+
+```python
+                gpu_tx_throughput.append(gpu.get('tx_throughput'))
+                gpu_rx_throughput.append(gpu.get('rx_throughput'))
+```
+
+  Plain `.get` (no `or None`) so an idle GPU's `0` is preserved; `None` is appended for old agents so list positions stay aligned with `gpu_index`.
+
+- `LatestSnapshot` defaults, next to `'gpu_pcie_gen_json': gpu_pcie_gen,` (line ~692):
+
+```python
+                'gpu_tx_throughput_json': gpu_tx_throughput,
+                'gpu_rx_throughput_json': gpu_rx_throughput,
+```
+
+- `validate_schema_version`: add `'1.23'` to the accepted list (keep all older versions).
+
+- Both agents: `__schema_version__ = '1.22'` → **`'1.23'`** (same commit, so acceptance and sender flip together).
+
+### 4.4 Compaction (`compact_data.py`) — mandatory, or data is lost at tier-2/3
+
+1. `COMPACT_TABLES[0]['agg_fields']` (after `'fan_adjusted_cooling_response': 'avg',`):
+
+```python
+            # NEW: PCIe throughput (KB/s, int column). Rounded average — see 'avg_int'.
+            'tx_throughput': 'avg_int',
+            'rx_throughput': 'avg_int',
+```
+
+2. New branch in `_build_compaction_query()` (inside the `for f, agg in regular_agg_fields.items()` chain, after `elif agg == 'avg'`):
+
+```python
+            elif agg == 'avg_int':
+                # Integer target column: round the numeric AVG explicitly so the
+                # temp table column is already INTEGER (no implicit numeric→int
+                # assignment cast at INSERT). Mirrors the has_active_job CAST precedent.
+                regular_select_parts.append(
+                    f"CAST(ROUND(AVG({f})) AS INTEGER) AS {f}"
+                )
+```
+
+`regular_agg_fields` already includes any mode `!= 'avg_elementwise'`, so the field flows into `raw_data`, the aggregated CTE, the temp table and the final INSERT with no other change.
+
+### 4.5 Defense: system checks (`metrics_app/checks.py`) — `E098`, `E099`
+
+Model them on the existing per-field checks (e.g. lines 640–700) so `manage.py check` guards the whole pipeline:
+
+- **E098 — GPU PCIe throughput pipeline** (error if any missing): `GPUMetric.tx_throughput` + `GPUMetric.rx_throughput`, `LatestSnapshot.gpu_tx_throughput_json` + `gpu_rx_throughput_json`, serializer contains `'tx_throughput'`/`'rx_throughput'` GPUMetric defaults and both LatestSnapshot keys, `ChartDataView.GPU_METRICS` contains `gpu_tx_throughput`/`gpu_rx_throughput`, `chart-registry.js` contains `chartGpuTxThroughput`/`chartGpuRxThroughput`.
+- **E099 — GPU PCIe throughput compaction**: `compact_data` `metrics_gpumetric` `agg_fields` has both fields with value **`'avg_int'`**, and both model fields are `PositiveIntegerField` instances (guards the int/rounding pairing).
+
+- Test file `tests/test_pcie_throughput_defense.py` (same shape as `tests/test_compaction_bool_max_defense.py`): asserts the two `agg_fields` entries, asserts neither metric is in `SUM_METRICS`, asserts `GPU_METRICS` mapping, asserts serializer/mapping via a stubbed payload dict.
+
+---
+
+## 5. Commit 3 — `feat(dashboard): show GPU PCIe throughput in Live Metrics`
+
+**Files:** `gpu_monitor/dashboard/views.py`, `gpu_monitor/templates/dashboard/_metrics_cards.html`, `i18n/ui_strings.tsv` (+ rebuilt `.po`/`.mo`).
+
+### 5.1 `dashboard/views.py::_build_gpu_metrics()`
+
+Next to the other `gpu_*` keys (~line 430):
+
+```python
+        'tx_throughput': _json_get(snapshot.gpu_tx_throughput_json, i),
+        'rx_throughput': _json_get(snapshot.gpu_rx_throughput_json, i),
+```
+
+`_json_get` returns `None` for a missing/short array → old agents degrade silently.
+
+### 5.2 `_metrics_cards.html` — dedicated line under the `Mem: / Power: / PCIe:` row
+
+Placement: right **after** the row that ends with the PCIe Gen/Width span (line ~638 block), as its own `<div>` line so it fits on mobile:
+
+```django
+            {# PCIe throughput (schema 1.23 agents) — dedicated line for mobile width #}
+            {% if gpu.tx_throughput != None or gpu.rx_throughput != None %}
+            <div class="text-xs ...">
+                {% translate "PCIe Throughput" %}:
+                {% if gpu.tx_throughput != None %}
+                    {% translate "TX" %} {{ gpu.tx_throughput|multiply:1024|format_throughput_mb }} MB/s
+                {% endif %}
+                {% if gpu.rx_throughput != None %}
+                    &nbsp;{% translate "RX" %} {{ gpu.rx_throughput|multiply:1024|format_throughput_mb }} MB/s
+                {% endif %}
+            </div>
+            {% endif %}
+```
+
+- Unit conversion KB/s → MB/s reuses **existing** filters in `dashboard/templatetags/gpu_filters.py`: `multiply` (line 352) then `format_throughput_mb` (line 298, which expects **bytes/s** and formats MB/s with 1 decimal). `KB/s × 1024 = bytes/s` → `format_throughput_mb` → MB/s. **No new template filter is added.**
+  - `None` never reaches the filters because of the `!= None` guards; `multiply` would return `0` for `None` and `format_throughput_mb` returns `'—'` for `None`/unparseable.
+- `!= None` guards mean: `0` renders as `0.0 MB/s`; absent (old agent) renders no line at all.
+- New i18n strings: **`PCIe Throughput`** (label) — add one TSV row with pl/de/ru; `TX`/`RX` are reused (existing rows 0375/0376). `MB/s` is literal text, not translated (same as `KB/s` on charts). Rebuild `.po` + `.mo` and commit them (`python3 scripts/i18n_build_po.py && python3 scripts/i18n_catalog.py check && python3 scripts/i18n_catalog.py compile`).
+
+HTMX refresh re-renders this partial — no JS change.
+
+---
+
+## 6. Commit 4 — `feat(charts): GPU PCIe TX/RX throughput charts`
+
+**Files:** `gpu_monitor/metrics_app/views.py`, `gpu_monitor/static/js/chart-registry.js`, `gpu_monitor/templates/dashboard/rig_detail.html`, `i18n/ui_strings.tsv` (+ `.po`/`.mo`).
+
+### 6.1 `ChartDataView.GPU_METRICS` (views.py ~251)
+
+```python
+        'gpu_tx_throughput': 'tx_throughput',
+        'gpu_rx_throughput': 'rx_throughput',
+```
+
+**Not** added to `SUM_METRICS` — a rate is averaged per bucket (`Avg()` in `_read_prebucketed`), and the stored tier-2/3 rows are already rounded ints whose `AVG` gives the bucket mean.
+
+### 6.2 `chart-registry.js` — two entries after `chartGpuMemClock` (after line 100)
+
+```js
+        {
+            id: 'chartGpuTxThroughput',
+            loader: function (uuid, range, options) {
+                return Loaders.loadChartMultiGpu(
+                    'chartGpuTxThroughput', 'gpu_tx_throughput',
+                    uuid, range, ' KB/s', options
+                );
+            }
+        },
+
+        {
+            id: 'chartGpuRxThroughput',
+            loader: function (uuid, range, options) {
+                return Loaders.loadChartMultiGpu(
+                    'chartGpuRxThroughput', 'gpu_rx_throughput',
+                    uuid, range, ' KB/s', options
+                );
+            }
+        },
+```
+
+Bump the `// GPU charts (11)` comment at line 19 to `(13)`. One dataset per GPU comes from `loadChartMultiGpu` (existing behavior); no dual-axis loader needed.
+
+### 6.3 `rig_detail.html` — two cards after GPU Memory Clock (line 215), before VRAM Saturation
+
+```django
+            <!-- GPU PCIe TX Throughput (multi-GPU) -->
+            {% translate "GPU PCIe TX Throughput" as t_chartGpuTxThroughput %}
+            {% include "partials/_chart_card.html" with canvas_id="chartGpuTxThroughput" title=t_chartGpuTxThroughput %}
+
+            <!-- GPU PCIe RX Throughput (multi-GPU) -->
+            {% translate "GPU PCIe RX Throughput" as t_chartGpuRxThroughput %}
+            {% include "partials/_chart_card.html" with canvas_id="chartGpuRxThroughput" title=t_chartGpuRxThroughput %}
+```
+
+### 6.4 i18n
+
+Two new TSV rows (`GPU PCIe TX Throughput`, `GPU PCIe RX Throughput`) with pl/de/ru; rebuild + compile; commit `.po`/`.mo`. Unit label ` KB/s` is JS-side, not translated (consistent with ` MB` for memory).
+
+---
+
+## 7. Commit 5 — `docs: document GPU PCIe throughput (schema 1.23)`
+
+- `agent/README.md`, `agent_windows/README.md`: Version/Schema header line, field list entry (KB/s, per GPU, unsupported on vGPU → absent).
+- Root `README.md`: version/schema table.
+- `docs/GPU_Rig_Monitoring_Architecture.md`: `schema 1.22 → 1.23` changelog entry, GPU metric field list, agent version table.
+- Move this plan to `docs/archive/` once merged? No — leave in `docs/future_plans/` until the user merges, then archive in a follow-up (matches existing lifecycle: `future_plans/` → `archive/`).
+
+**Out of scope (explicitly):** `backfill_historical_data` (no historical throughput exists), Reports tab/CSV export, Vast.ai dashboard, `admin.py` list columns, comparison/alert thresholds.
+
+---
+
+## 8. Edge cases and how the plan handles them
+
+| # | Case | Handling |
+|---|---|---|
+| 1 | Commit 1 deployed before commit 2 | Agents still send schema `1.22`; server ignores unknown GPU keys → no 400, no ingest break |
+| 2 | Old agent payload after commit 2 | `.get()` → `None`; nullable columns accept NULL; arrays append `None`; live line hidden by `!= None`; chart shows gaps |
+| 3 | Idle GPU, throughput exactly `0` | Preserved everywhere (no `or`/truthiness checks); JSON `0` → live `0.0 MB/s`; `Avg(0)` → `0`, not `None`; charts plot 0 |
+| 4 | Field dropped at tier-2/3 | `agg_fields` entries + `avg_int` SQL branch + `E099` check + `tests/test_pcie_throughput_defense.py` |
+| 5 | Wrong aggregation (SUM) | Rate → `avg`; `SUM_METRICS` asserted to exclude both in the test |
+| 6 | `AVG(integer)` into integer column | `CAST(ROUND(AVG(f)) AS INTEGER)` makes the temp-table column INTEGER, so the final INSERT needs no implicit numeric→int assignment cast (rounding is explicit, half away from zero, same as PostgreSQL assignment cast would do) |
+| 7 | Older `nvidia-ml-py` without enum constants | `getattr(pynvml, 'NVML_PCIE_UTIL_TX_BYTES', 0)` / `(..., 1)` |
+| 8 | vGPU / MIG / unsupported GPU | `_nvml_call` catches `NVMLError` → `None`; other GPU fields unaffected; both counters independent |
+| 9 | Migration on populated tables | `null=True` on GPUMetric, `default=list` on LatestSnapshot → `ADD COLUMN` without table rewrite |
+| 10 | Range with no `GPUMetric` rows | Existing empty-dataset path in `ChartDataView`; no bucket/trunc change needed |
+| 11 | Value width | PCIe 5.0 x16 ≈ 64 GB/s ≈ 67 000 000 KB/s, far below `PositiveIntegerField` max (2 147 483 647) and below `ROUND(...)::int4` |
+| 12 | `end_bucket` / 15-min truncation | Untouched — fields ride the existing `Avg()`/bucket path |
+| 13 | Live template on old snapshot JSON (`[]`) | `_json_get` → `None` → line not rendered; no `IndexError` |
+| 14 | Windows stability | Same `_nvml_call` guard as Linux; +2 NVML calls per GPU per minute (negligible) |
+| 15 | i18n drift | TSV rows added before `.po`/`.mo` build; `i18n_catalog.py check` gates |
+| 16 | `sync_to_opt.sh` migration filter | No `0052_*`-style filter applies to `0065`; migration name must be copied back verbatim (script copies from `/opt` back to workspace — commit the exact generated name) |
+| 17 | Chart axis when every value is `None` | Chart renders empty axes (existing behavior for missing metrics), no JS exception |
+
+---
+
+## 9. Verification (must run, real output)
+
+Environment: throwaway venv `/tmp/venv_grm` (Django 5.2 + psycopg2-binary already installed) against local dev Postgres (`gpu_monitor` / `local_dev_password`), env `DB_PASSWORD=local_dev_password API_KEY_LOOKUP_SECRET=dev-secret DJANGO_DEBUG=True DJANGO_ALLOWED_HOSTS='*'`. `manage.py test` is blocked (role lacks CREATEDB) → verify with `manage.py check` + a disposable script against the dev DB, deleting the rows it creates.
+
+1. `python3 -m py_compile agent/run.py agent_windows/run.py` — both parse.
+2. Stub-NVML simulation of the new collection block: fake `pynvml` with `nvmlDeviceGetPcieThroughput` returning `1500` for TX and `0` for RX, then raising `NVMLError_NotSupported` → assert `tx_throughput=1500`, `rx_throughput=0`, then `None` on failure (both agents).
+3. `manage.py makemigrations --check --dry-run` → no pending changes (0065 already generated and committed).
+4. `manage.py migrate` → migration applies cleanly to the dev DB.
+5. `manage.py check` → no errors; then temporarily delete one `agg_fields` entry and re-run to confirm **E099 fires** (then restore).
+6. Disposable script (`django.setup()`):
+   - `process_ingest` a payload with 2 GPUs: `tx/rx = (1500, 0)` and `(12345, None)`, schema `1.23` → assert `GPUMetric` rows have `tx_throughput=1500/12345`, `rx_throughput=0/None`; `LatestSnapshot.gpu_tx_throughput_json == [1500, 12345]`, `gpu_rx_throughput_json == [0, None]`.
+   - Same payload with schema `1.22` and **no** throughput keys → fields `None`, arrays `[None, None]`, no 400.
+   - `ChartDataView` GET `?metric=gpu_tx_throughput&range=24h` → 200, one dataset per GPU label, values `[1500]`/`[12345]`; same for `gpu_rx_throughput`.
+   - `_build_gpu_metrics` contains `tx_throughput`/`rx_throughput`.
+   - Render rig detail + live metrics pages, assert `KB/s` in chart config / `MB/s` in live card.
+   - `gpu_filters` formatting: `None|multiply:1024|format_throughput_mb == '—'`, `0 → '0.0'`, `12345 → '12.1'`.
+   - Delete created rows.
+
+---
+
+## 10. Implementation order (final)
+
+1. Commit 1 — agents (collection + payload keys + agent version bump; schema stays `1.22`).
+2. Commit 2 — serializer + models + migration `0065` + `avg_int` compaction + checks `E098`/`E099` + schema `1.23` in whitelist and both agents + defense test.
+3. Commit 3 — Live Metrics (view dict + template line + `throughput_mbs` filter + i18n).
+4. Commit 4 — Charts (`GPU_METRICS`, registry entries, rig_detail cards, i18n).
+5. Commit 5 — docs sync.
+6. Push branch to origin. **Do not merge, do not push to `main`.** User verifies on GitHub and merges.

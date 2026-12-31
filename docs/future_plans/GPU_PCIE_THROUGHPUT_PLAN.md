@@ -11,9 +11,9 @@
 | # | Decision | Choice |
 |---|---|---|
 | 1 | Schema bump placement | Commit 1 keeps agents at `1.22` (additive payload keys, safe to deploy alone). Commit 2 adds `1.23` to the serializer whitelist **and** flips `__schema_version__` in both agents atomically. |
-| 2 | Field type | `PositiveIntegerField(null=True, blank=True)`. Bucket averages are **rounded to int** in SQL (`avg_int` agg type) — throughput values are large (KB/s), so int precision is irrelevant. |
+| 2 | Field type | `PositiveIntegerField(null=True, blank=True)` with the **existing `'avg'`** agg mode (no new agg type, no `_build_compaction_query` change). Rounding at compaction is PostgreSQL's own `AVG(int) → int` assignment cast, already used by `gpu_core_clock_mhz` / `gpu_mem_clock_mhz` / `mem_used_mb`. |
 | 3 | Charts | **Two separate charts**: `chartGpuTxThroughput`, `chartGpuRxThroughput`, each with one dataset per GPU. |
-| 4 | Live Metrics | **Dedicated line** under the existing `Mem: / Power: / PCIe:` row, unit **MB/s** (`KB/s ÷ 1024`), label `TX / RX`. Inline would not fit on mobile. |
+| 4 | Live Metrics | **Dedicated line** under the existing `Mem: / Power: / PCIe:` row, label `TX / RX`, unit **MB/s** = `KB/s ÷ 1024` (NVML value is KB/s, **not** bytes/s). Inline would not fit on mobile. |
 
 ---
 
@@ -69,7 +69,8 @@ agent payload['gpus'][]                (tx_throughput, rx_throughput)
 Facts confirmed while reading the code:
 
 - `compact_data.py`: `COMPACT_TABLES[0]['table'] == 'metrics_gpumetric'`, `agg_fields` at lines 54–74, `static_fields` 75–80. `_build_compaction_query()` (line 330) maps agg modes `avg|sum|max|min|last|avg_elementwise` to SQL; **unknown modes are silently skipped** (no `else`) — a field missing from `agg_fields` is never inserted, which is exactly the tier-2/3 data-loss bug class.
-- `_build_compaction_query` already special-cases a type: `has_active_job` (`MAX(CAST(has_active_job AS INTEGER))`) and `has_active_job` gets `CAST(... AS BOOLEAN)` when the temp table is read back (line 281). Precedent for an explicit `avg_int` cast.
+- `_build_compaction_query` already special-cases a type: `has_active_job` (`MAX(CAST(has_active_job AS INTEGER))`) with `CAST(... AS BOOLEAN)` when the temp table is read back (line 281). That precedent is **not** needed for throughput — see §4.1.1.
+- `GPUMetric` column types today (live DB `information_schema`): `gpu_core_clock_mhz`, `gpu_mem_clock_mhz`, `mem_used_mb` = `integer` (compacted with `'avg'`); `gpu_util_pct`, `power_draw_w` = `double precision` (also `'avg'`).
 - `ChartDataView.GPU_METRICS` at views.py lines 251–265; `SUM_METRICS` at 286–292; `Avg()` per bucket via `_read_prebucketed()` (line 586). Unknown metric → HTTP 400 (line 523).
 - `chart-registry.js` entries are `{id, loader: (uuid, range, options) => Loaders.loadChartMultiGpu(id, metric, uuid, range, unit, options)}` (lines 22–130). `chart-runtime.js` auto-discovers registry ids present in the DOM → **no JS change beyond the registry**.
 - `rig_detail.html` GPU chart cards at lines ~200–227, pattern:
@@ -136,8 +137,10 @@ No unit conversion — NVML already returns KB/s.
 `GPUMetric` (next to `pcie_max_width`):
 
 ```python
-    # PCIe throughput, KB/s (schema 1.23). Integer: bucket averages are rounded
-    # in SQL by compact_data 'avg_int' so AVG(integer) never hits a numeric cast.
+    # PCIe throughput, KB/s (schema 1.23) — raw NVML unsigned int.
+    # Integer column, averaged with the existing 'avg' agg mode; PostgreSQL
+    # rounds AVG(int) into the integer column on INSERT (same mechanism as
+    # gpu_core_clock_mhz / gpu_mem_clock_mhz / mem_used_mb).
     tx_throughput = models.PositiveIntegerField(null=True, blank=True)
     rx_throughput = models.PositiveIntegerField(null=True, blank=True)
 ```
@@ -148,6 +151,22 @@ No unit conversion — NVML already returns KB/s.
     gpu_tx_throughput_json = models.JSONField(default=list, blank=True)  # [1200, 0]
     gpu_rx_throughput_json = models.JSONField(default=list, blank=True)
 ```
+
+### 4.1.1 Why `PositiveIntegerField` (field-type comparison)
+
+Both options cost the same number of edits (2 model lines, 2 `AddField`, 2 `agg_fields` entries — **no** new compaction branch in either case, because `'avg'` already handles both types). The tie-break is consistency with how the rest of `GPUMetric` handles hardware counters.
+
+| | `PositiveIntegerField` + `'avg'` (chosen) | `FloatField` + `'avg'` |
+|---|---|---|
+| Value origin | NVML returns **unsigned int** KB/s | same |
+| Existing precedent in `GPUMetric` | `gpu_core_clock_mhz`, `gpu_mem_clock_mhz`, `mem_used_mb` — NVML-int counters, `integer` column, `'avg'` in `COMPACT_TABLES` | `gpu_util_pct`, `power_draw_w`, `mem_util_pct` — percentages/W derived values, `double precision` |
+| Compaction | `AVG(int)` → integer column, Postgres rounds (≤ 0.5 KB/s error = 0.0005 MB/s) | stores full-precision mean, e.g. `1500.5` |
+| Chart buckets | `ChartDataView` still does `Avg()` over rows at query time → fractional means appear on charts exactly as they already do for clocks/memory | same |
+| Stored row | `1500` (int, 4 bytes) | `1500.0` (double, 8 bytes) |
+| Storage impact | 8 bytes less per row on the highest-row-count table (per GPU per minute, 31-day retention) | — |
+| Confusion risk | none: it is literally the same treatment as the other integer NVML counters; E099 pins the pairing so nobody later "fixes" it to float | implies fractional KB/s matters, which at this scale it does not |
+
+`FloatField` would only win if exact sub-KB/s means had to be preserved in tier-2/3 rows — irrelevant at KB/s magnitude. Chosen: `PositiveIntegerField` + plain `'avg'`, **no `avg_int` agg mode and no `_build_compaction_query` change** (that was over-engineering in the first draft of this plan).
 
 ### 4.2 Migration `0065_gpumetric_pcie_throughput.py`
 
@@ -195,31 +214,30 @@ No unit conversion — NVML already returns KB/s.
 1. `COMPACT_TABLES[0]['agg_fields']` (after `'fan_adjusted_cooling_response': 'avg',`):
 
 ```python
-            # NEW: PCIe throughput (KB/s, int column). Rounded average — see 'avg_int'.
-            'tx_throughput': 'avg_int',
-            'rx_throughput': 'avg_int',
+            # NEW: PCIe throughput (KB/s, int column) — rounded by the integer
+            # column's AVG assignment cast, same as gpu_core_clock_mhz/mem_used_mb.
+            'tx_throughput': 'avg',
+            'rx_throughput': 'avg',
 ```
 
-2. New branch in `_build_compaction_query()` (inside the `for f, agg in regular_agg_fields.items()` chain, after `elif agg == 'avg'`):
+2. **No change to `_build_compaction_query()`** — `'avg'` already emits `AVG({f}) AS {f}` and the target column is `integer`. Verified against the live dev Postgres:
 
-```python
-            elif agg == 'avg_int':
-                # Integer target column: round the numeric AVG explicitly so the
-                # temp table column is already INTEGER (no implicit numeric→int
-                # assignment cast at INSERT). Mirrors the has_active_job CAST precedent.
-                regular_select_parts.append(
-                    f"CAST(ROUND(AVG({f})) AS INTEGER) AS {f}"
-                )
+```
+CREATE TEMP TABLE t(i integer);
+INSERT INTO t SELECT avg(x) FROM (VALUES (1),(2)) v(x);     -- 1.5 → stored 2
+INSERT INTO t SELECT avg(x) FROM (VALUES (100),(101)) v(x); -- 100.5 → stored 101
 ```
 
-`regular_agg_fields` already includes any mode `!= 'avg_elementwise'`, so the field flows into `raw_data`, the aggregated CTE, the temp table and the final INSERT with no other change.
+So PostgreSQL rounds half away from zero on the numeric→int assignment cast, no error, no explicit cast branch (this is the same thing `gpu_core_clock_mhz`, `gpu_mem_clock_mhz` and `mem_used_mb` already do in production).
+
+`regular_agg_fields` includes every mode `!= 'avg_elementwise'`, so the fields flow into `raw_data`, the aggregated CTE, the temp table and the final INSERT with no other change.
 
 ### 4.5 Defense: system checks (`metrics_app/checks.py`) — `E098`, `E099`
 
 Model them on the existing per-field checks (e.g. lines 640–700) so `manage.py check` guards the whole pipeline:
 
 - **E098 — GPU PCIe throughput pipeline** (error if any missing): `GPUMetric.tx_throughput` + `GPUMetric.rx_throughput`, `LatestSnapshot.gpu_tx_throughput_json` + `gpu_rx_throughput_json`, serializer contains `'tx_throughput'`/`'rx_throughput'` GPUMetric defaults and both LatestSnapshot keys, `ChartDataView.GPU_METRICS` contains `gpu_tx_throughput`/`gpu_rx_throughput`, `chart-registry.js` contains `chartGpuTxThroughput`/`chartGpuRxThroughput`.
-- **E099 — GPU PCIe throughput compaction**: `compact_data` `metrics_gpumetric` `agg_fields` has both fields with value **`'avg_int'`**, and both model fields are `PositiveIntegerField` instances (guards the int/rounding pairing).
+- **E099 — GPU PCIe throughput compaction**: `compact_data` `metrics_gpumetric` `agg_fields` has both fields with value **`'avg'`** (not `'last'`, not `'sum'`), and both model fields are `PositiveIntegerField` (documents the int-column/rounding expectation so nobody later "fixes" them to `FloatField` or `avg_elementwise`).
 
 - Test file `tests/test_pcie_throughput_defense.py` (same shape as `tests/test_compaction_bool_max_defense.py`): asserts the two `agg_fields` entries, asserts neither metric is in `SUM_METRICS`, asserts `GPU_METRICS` mapping, asserts serializer/mapping via a stubbed payload dict.
 
@@ -250,19 +268,39 @@ Placement: right **after** the row that ends with the PCIe Gen/Width span (line 
             <div class="text-xs ...">
                 {% translate "PCIe Throughput" %}:
                 {% if gpu.tx_throughput != None %}
-                    {% translate "TX" %} {{ gpu.tx_throughput|multiply:1024|format_throughput_mb }} MB/s
+                    {% translate "TX" %} {{ gpu.tx_throughput|kbs_to_mbs }} MB/s
                 {% endif %}
                 {% if gpu.rx_throughput != None %}
-                    &nbsp;{% translate "RX" %} {{ gpu.rx_throughput|multiply:1024|format_throughput_mb }} MB/s
+                    &nbsp;{% translate "RX" %} {{ gpu.rx_throughput|kbs_to_mbs }} MB/s
                 {% endif %}
             </div>
             {% endif %}
 ```
 
-- Unit conversion KB/s → MB/s reuses **existing** filters in `dashboard/templatetags/gpu_filters.py`: `multiply` (line 352) then `format_throughput_mb` (line 298, which expects **bytes/s** and formats MB/s with 1 decimal). `KB/s × 1024 = bytes/s` → `format_throughput_mb` → MB/s. **No new template filter is added.**
-  - `None` never reaches the filters because of the `!= None` guards; `multiply` would return `0` for `None` and `format_throughput_mb` returns `'—'` for `None`/unparseable.
-- `!= None` guards mean: `0` renders as `0.0 MB/s`; absent (old agent) renders no line at all.
-- New i18n strings: **`PCIe Throughput`** (label) — add one TSV row with pl/de/ru; `TX`/`RX` are reused (existing rows 0375/0376). `MB/s` is literal text, not translated (same as `KB/s` on charts). Rebuild `.po` + `.mo` and commit them (`python3 scripts/i18n_build_po.py && python3 scripts/i18n_catalog.py check && python3 scripts/i18n_catalog.py compile`).
+- **Units: NVML returns KB/s, NOT bytes/s.** `1 MB/s = 1024 KB/s` → MB/s = `KB/s ÷ 1024`. Conversion lives in one place: a new thin filter `kbs_to_mbs` in `dashboard/templatetags/gpu_filters.py` that multiplies by 1024 and delegates the number formatting to the existing `format_throughput_mb` (which expects bytes/s and divides by 1024² — net effect exactly ÷1024, formatting not duplicated):
+
+```python
+@register.filter
+def kbs_to_mbs(value):
+    """Format a KB/s throughput value as MB/s with 1 decimal.
+
+    NVML nvmlDeviceGetPcieThroughput reports KB/s (not bytes/s): 1 MB/s =
+    1024 KB/s. ×1024 converts to bytes/s, which format_throughput_mb divides
+    by 1024² — net effect is exactly ÷1024. Reuses the existing formatter so
+    PCIe (KB/s) and disk (bytes/s) throughputs print identically.
+    """
+    if value is None:
+        return '—'
+    try:
+        return format_throughput_mb(float(value) * 1024)
+    except (ValueError, TypeError):
+        return '—'
+```
+
+  Template appends the literal ` MB/s` (same convention as the existing disk card: `{{ disk.read_bytes_delta|format_throughput_mb }} MB`). No `multiply:1024` trick in the template.
+- Known formatting behavior (verified with Django 5.2 `number_format`): it **truncates**, it does not round — `12345 KB/s → 12.0 MB/s` (12.0556 truncated), `1536 KB/s → 1.5 MB/s`, `1024 KB/s → 1.0 MB/s`. Consequence: a GPU moving `< 1024 KB/s` prints `0.0 MB/s`. That is accepted for the label requested (MB/s); if sub-MB visibility is wanted later, switch to printing `N KB/s` when `< 1024` — noted as a possible follow-up, not implemented now.
+- `!= None` guards mean: `0` renders as `0.0 MB/s`; absent (old agent) renders no line at all. `None` never reaches the filter (`kbs_to_mbs(None)` returns `'—'` defensively).
+- New i18n strings: **`PCIe Throughput`** (label) — add one TSV row with pl/de/ru; `TX`/`RX` are reused (existing rows 0375/0376). `MB/s` is literal text, not translated (same as `KB/s` on charts and ` MB` in the disk card). Rebuild `.po` + `.mo` and commit them (`python3 scripts/i18n_build_po.py && python3 scripts/i18n_catalog.py check && python3 scripts/i18n_catalog.py compile`).
 
 HTMX refresh re-renders this partial — no JS change.
 
@@ -343,9 +381,9 @@ Two new TSV rows (`GPU PCIe TX Throughput`, `GPU PCIe RX Throughput`) with pl/de
 | 1 | Commit 1 deployed before commit 2 | Agents still send schema `1.22`; server ignores unknown GPU keys → no 400, no ingest break |
 | 2 | Old agent payload after commit 2 | `.get()` → `None`; nullable columns accept NULL; arrays append `None`; live line hidden by `!= None`; chart shows gaps |
 | 3 | Idle GPU, throughput exactly `0` | Preserved everywhere (no `or`/truthiness checks); JSON `0` → live `0.0 MB/s`; `Avg(0)` → `0`, not `None`; charts plot 0 |
-| 4 | Field dropped at tier-2/3 | `agg_fields` entries + `avg_int` SQL branch + `E099` check + `tests/test_pcie_throughput_defense.py` |
+| 4 | Field dropped at tier-2/3 | `agg_fields` entries with the existing `'avg'` mode + `E099` check + `tests/test_pcie_throughput_defense.py` |
 | 5 | Wrong aggregation (SUM) | Rate → `avg`; `SUM_METRICS` asserted to exclude both in the test |
-| 6 | `AVG(integer)` into integer column | `CAST(ROUND(AVG(f)) AS INTEGER)` makes the temp-table column INTEGER, so the final INSERT needs no implicit numeric→int assignment cast (rounding is explicit, half away from zero, same as PostgreSQL assignment cast would do) |
+| 6 | `AVG(integer)` into integer column | No new SQL: `'avg'` emits `AVG(f)`, PostgreSQL assignment-casts `numeric → integer` and rounds half away from zero. Verified on the dev DB (`1.5→2`, `100.5→101`); **same mechanism already used by `gpu_core_clock_mhz`, `gpu_mem_clock_mhz`, `mem_used_mb`** (all `integer` columns with `'avg'`) |
 | 7 | Older `nvidia-ml-py` without enum constants | `getattr(pynvml, 'NVML_PCIE_UTIL_TX_BYTES', 0)` / `(..., 1)` |
 | 8 | vGPU / MIG / unsupported GPU | `_nvml_call` catches `NVMLError` → `None`; other GPU fields unaffected; both counters independent |
 | 9 | Migration on populated tables | `null=True` on GPUMetric, `default=list` on LatestSnapshot → `ADD COLUMN` without table rewrite |
@@ -357,6 +395,8 @@ Two new TSV rows (`GPU PCIe TX Throughput`, `GPU PCIe RX Throughput`) with pl/de
 | 15 | i18n drift | TSV rows added before `.po`/`.mo` build; `i18n_catalog.py check` gates |
 | 16 | `sync_to_opt.sh` migration filter | No `0052_*`-style filter applies to `0065`; migration name must be copied back verbatim (script copies from `/opt` back to workspace — commit the exact generated name) |
 | 17 | Chart axis when every value is `None` | Chart renders empty axes (existing behavior for missing metrics), no JS exception |
+| 18 | Unit mistake (KB/s treated as bytes/s) | Conversion is isolated in one filter `kbs_to_mbs` (`÷ 1024`); charts send the raw KB/s value with unit ` KB/s` and never convert. Test asserts `1024 KB/s → '1.0'`, `1048576 KB/s → '1024.0'` |
+| 19 | Sub-1 MB/s traffic | `number_format` truncates → `0.0 MB/s` for anything `< 1024 KB/s` (documented; switch to KB/s below 1 MB/s is a noted follow-up, out of scope now) |
 
 ---
 
@@ -375,16 +415,16 @@ Environment: throwaway venv `/tmp/venv_grm` (Django 5.2 + psycopg2-binary alread
    - `ChartDataView` GET `?metric=gpu_tx_throughput&range=24h` → 200, one dataset per GPU label, values `[1500]`/`[12345]`; same for `gpu_rx_throughput`.
    - `_build_gpu_metrics` contains `tx_throughput`/`rx_throughput`.
    - Render rig detail + live metrics pages, assert `KB/s` in chart config / `MB/s` in live card.
-   - `gpu_filters` formatting: `None|multiply:1024|format_throughput_mb == '—'`, `0 → '0.0'`, `12345 → '12.1'`.
-   - Delete created rows.
+   - `kbs_to_mbs` filter: `None → '—'`, `0 → '0.0'`, `512 → '0.5'`, `1024 → '1.0'`, `1536 → '1.5'`, `12345 → '12.0'` (truncating, ÷1024 — **not** ÷1048576), `1048576 → '1024.0'`.
+   - Compaction rounding proof: insert two 1-min rows for one GPU with `tx_throughput` `1500` and `1501` at tier-2 ages, run `compact_data --phase tier2 --days 7`, assert the surviving 15-min row has `tx_throughput = 1501` (1500.5 → 1501, half away from zero), then delete created rows.
 
 ---
 
 ## 10. Implementation order (final)
 
 1. Commit 1 — agents (collection + payload keys + agent version bump; schema stays `1.22`).
-2. Commit 2 — serializer + models + migration `0065` + `avg_int` compaction + checks `E098`/`E099` + schema `1.23` in whitelist and both agents + defense test.
-3. Commit 3 — Live Metrics (view dict + template line + `throughput_mbs` filter + i18n).
+2. Commit 2 — serializer + models + migration `0065` + compaction `agg_fields` (`'avg'`) + checks `E098`/`E099` + schema `1.23` in whitelist and both agents + defense test.
+3. Commit 3 — Live Metrics (view dict + template line + `kbs_to_mbs` filter + i18n).
 4. Commit 4 — Charts (`GPU_METRICS`, registry entries, rig_detail cards, i18n).
 5. Commit 5 — docs sync.
 6. Push branch to origin. **Do not merge, do not push to `main`.** User verifies on GitHub and merges.

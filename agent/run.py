@@ -2851,9 +2851,17 @@ def bootstrap_check_update(config):
             server_endpoint = config.get('server_endpoint', '').rstrip('/')
             if server_endpoint:
                 new_url = f"{server_endpoint}/agent/check_update.py"
+                
                 import urllib.request
-                with urllib.request.urlopen(new_url, timeout=30) as resp:
-                    new_content = resp.read().decode('utf-8')
+                request = urllib.request.Request(
+                    new_url,
+                    headers={
+                        "User-Agent": "ZETOS-Monitor-Agent-Updater/1.0",
+                        "Accept": "text/plain, */*",
+                    },
+                )
+                with urllib.request.urlopen(request, timeout=30) as resp:
+                    new_content = resp.read().decode("utf-8")
                 
                 # Validate syntax
                 import subprocess

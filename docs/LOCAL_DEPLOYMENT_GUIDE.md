@@ -661,7 +661,7 @@ echo '0 3 * * * qrv bash /opt/gpu_monitor/deploy/data_retention.sh >> /opt/monit
 > sudo chown -R qrv:qrv /opt/gpu_monitor/logs/
 > ```
 
-This runs two commands daily:
+This runs these commands daily:
 
 1. **`compact_data`** — Two-phase aggregation of old data:
    - Phase A (Tier 2): Data 1-7 days old → 15-minute buckets (15× reduction)
@@ -674,6 +674,13 @@ This runs two commands daily:
    - Processes tables in dependency order (children first, parent last)
    - Deletes in batches of 10,000 rows to avoid long locks
    - Handles tables with non-standard primary keys (e.g., `metrics_latest_snapshot` uses `rig_uuid`)
+
+3. **`cleanup_audit_log`** — Deletes activity-log entries older than 90 days.
+
+4. **`cleanup_alert_events`** — Deletes alert event history older than 90 days:
+   - Deletes in batches of 10,000 rows
+   - COUNT and DELETE are inside try/except: a failure is logged and reported and does not
+     abort the rest of the run
 
 **Storage impact:** Without compaction, 1,000 rigs would use ~487 GB/month. With 3-tier compaction: ~23 GB/month (95% savings). For a single test rig: ~24 MB/month with compaction (31-day retention).
 
@@ -695,6 +702,12 @@ python manage.py cleanup_old_data --dry-run --days=31 --verbose
 
 # Cleanup old data (actual)
 python manage.py cleanup_old_data --days=31 --verbose
+
+# Cleanup old alert event history (dry run first)
+python manage.py cleanup_alert_events --dry-run --days=90 --verbose
+
+# Cleanup old alert event history (actual)
+python manage.py cleanup_alert_events --days=90 --verbose
 ```
 
 #### Command Options
@@ -711,6 +724,13 @@ python manage.py cleanup_old_data --days=31 --verbose
 | `--days N` | Delete data older than N days (default: 31) |
 | `--dry-run` | Preview without making changes |
 | `--verbose` | Show per-table row counts |
+
+**cleanup_alert_events:**
+| Flag | Description |
+|---|---|
+| `--days N` | Delete alert events older than N days (default: 90) |
+| `--dry-run` | Preview without making changes |
+| `--verbose` | Show row counts |
 
 #### Troubleshooting
 

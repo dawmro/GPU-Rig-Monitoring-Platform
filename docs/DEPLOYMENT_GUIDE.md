@@ -319,12 +319,14 @@ Configure automated data compaction and cleanup. This is essential for long-term
 echo '0 3 * * * qrv bash /opt/gpu_monitor/deploy/data_retention.sh >> /opt/monitoring-agent/var/log/cleanup-cron.log 2>&1' | sudo tee /etc/cron.d/monitoring-data-cleanup
 ```
 
-The cron job runs `data_retention.sh` which executes three steps:
+The cron job runs `data_retention.sh` which executes five steps:
 1. `compact_data` — two-phase aggregation of old data:
    - **Phase A (Tier 2):** Data 1-7 days old → 15-minute buckets (15× reduction)
    - **Phase B (Tier 3):** Data 7-31 days old → 1-hour buckets (4× reduction)
 2. `cleanup_old_data` — delete data older than 31 days
 3. `VACUUM ANALYZE` — reclaim dead tuples and update planner statistics
+4. `cleanup_audit_log` — delete activity log entries older than 90 days
+5. `cleanup_alert_events` — delete alert history older than 90 days
 
 > **Note:** `data_retention.sh` is the production maintenance script deployed by the agent install script. There is also a `daily_maintenance` Django management command that does the same thing — **use one or the other, not both**. Running both would compact, clean up, and vacuum twice daily, which is unnecessary load on the database.
 
@@ -342,7 +344,7 @@ echo '0 3 * * * qrv cd /opt/gpu_monitor && source venv/bin/activate && set -a &&
 
 #### What It Does
 
-The `data_retention.sh` wrapper runs three steps daily. This is the **production** maintenance script — the agent install script (`agent/install.sh`) deploys it automatically. Do NOT also add `daily_maintenance.sh` to cron — they do the same work and running both would execute maintenance twice daily.
+The `data_retention.sh` wrapper runs five steps daily. This is the **production** maintenance script — the agent install script (`agent/install.sh`) deploys it automatically. Do NOT also add `daily_maintenance.sh` to cron — they do the same work and running both would execute maintenance twice daily.
 
 1. **`compact_data`** — two-phase aggregation of old data:
    - **Phase A (Tier 2):** Data 1-7 days old → 15-minute buckets (15× reduction)
@@ -360,6 +362,13 @@ The `data_retention.sh` wrapper runs three steps daily. This is the **production
    - Reclaims space from dead tuples for reuse within the table
    - Updates planner statistics so query plans stay optimal after data distribution changes
    - Takes seconds per table (not minutes like VACUUM FULL)
+
+4. **`cleanup_audit_log`** — Deletes activity-log entries older than 90 days.
+
+5. **`cleanup_alert_events`** — Deletes alert event history older than 90 days:
+   - Deletes in batches of 10,000 rows
+   - COUNT and DELETE are inside try/except: a failure is logged and reported and does not
+     abort the rest of the run
 
 > **Why not VACUUM FULL?** `VACUUM FULL` acquires an exclusive lock on each table, blocking all reads/writes for the duration. For large tables (millions of rows), this could block agent ingest for 30+ seconds, causing missed heartbeats and false "stale" alarms. Regular `VACUUM ANALYZE` runs concurrently with no blocking.
 
@@ -388,6 +397,12 @@ python manage.py cleanup_old_data --dry-run --days=31 --verbose
 
 # Cleanup old data (actual)
 python manage.py cleanup_old_data --days=31 --verbose
+
+# Cleanup old alert event history (dry run first)
+python manage.py cleanup_alert_events --dry-run --days=90 --verbose
+
+# Cleanup old alert event history (actual)
+python manage.py cleanup_alert_events --days=90 --verbose
 ```
 
 #### Command Options
@@ -414,6 +429,13 @@ python manage.py cleanup_old_data --days=31 --verbose
 | `--days N` | Delete data older than N days (default: 31) |
 | `--dry-run` | Preview without making changes |
 | `--verbose` | Show per-table row counts |
+
+**cleanup_alert_events:**
+| Flag | Description |
+|---|---|
+| `--days N` | Delete alert events older than N days (default: 90) |
+| `--dry-run` | Preview without making changes |
+| `--verbose` | Show row counts |
 
 #### Storage Impact
 

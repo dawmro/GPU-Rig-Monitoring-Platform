@@ -214,6 +214,25 @@ def main():
     assert "{% url 'alerts:history' %}" in bell_list, 'bell is missing the View all link'
     print('ok 12: alert history page wired per-user with pagination and bell View all link')
 
+    # 13. AlertEvent retention: 90-day cleanup command, guarded, wired into cron script
+    from alerts.management.commands import cleanup_alert_events
+    parser = cleanup_alert_events.Command().create_parser(
+        'manage.py', 'cleanup_alert_events')
+    assert parser.parse_args([]).days == 90, (
+        'cleanup_alert_events default --days must be 90'
+    )
+    cleanup_src = inspect.getsource(cleanup_alert_events)
+    assert 'except Exception' in cleanup_src, (
+        'cleanup_alert_events must catch exceptions per run'
+    )
+    assert 'COUNT(*) FROM alerts_alertevent' in cleanup_src
+    assert 'DELETE FROM alerts_alertevent' in cleanup_src
+    retention = (Path(GPU_MONITOR_DIR) / 'deploy' / 'data_retention.sh').read_text()
+    assert 'cleanup_alert_events --days=90' in retention, (
+        'data_retention.sh must call cleanup_alert_events --days=90'
+    )
+    print('ok 13: cleanup_alert_events default 90 days, try/except, wired into data_retention.sh')
+
     print('\nAll alerting defense checks passed.')
 
 

@@ -816,3 +816,48 @@ class AlertHistoryTests(TestCase):
         self._event()
         response = self.client.get(reverse('alerts:bell-list'))
         self.assertContains(response, 'href="/dashboard/alerts/"')
+
+
+class AlertEventCleanupTests(TestCase):
+    """cleanup_alert_events: 90-day retention, dry-run, --days override."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='cleanup@example.com', email='cleanup@example.com',
+            password='test-password-1234',
+        )
+        self.rig = Rig.objects.create(owner=self.user, name='rig-a',
+                                      status=Rig.Status.ONLINE)
+
+    def _event(self, days_ago):
+        event = AlertEvent.objects.create(
+            user=self.user, rig=self.rig, rule_key='gpu_temp',
+            event_type='triggered', message='test', delivered=True,
+        )
+        AlertEvent.objects.filter(pk=event.pk).update(
+            created_at=timezone.now() - timedelta(days=days_ago))
+        return event
+
+    def test_default_retention_deletes_events_older_than_90_days(self):
+        old = self._event(91)
+        kept = self._event(89)
+
+        call_command('cleanup_alert_events', stdout=StringIO())
+
+        self.assertFalse(AlertEvent.objects.filter(pk=old.pk).exists())
+        self.assertTrue(AlertEvent.objects.filter(pk=kept.pk).exists())
+
+    def test_dry_run_does_not_delete(self):
+        old = self._event(91)
+
+        call_command('cleanup_alert_events', '--dry-run', stdout=StringIO())
+
+        self.assertTrue(AlertEvent.objects.filter(pk=old.pk).exists())
+
+    def test_days_option_overrides_retention(self):
+        self._event(31)
+        self._event(29)
+
+        call_command('cleanup_alert_events', '--days=30', stdout=StringIO())
+
+        self.assertEqual(AlertEvent.objects.count(), 1)

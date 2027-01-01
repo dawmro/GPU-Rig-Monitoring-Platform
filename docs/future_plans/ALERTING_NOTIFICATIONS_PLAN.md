@@ -675,9 +675,15 @@ unseen events in the bell dropdown. Added (2027-01-01):
 - Bell dropdown "View all" link → the page.
 - Data already exists (`AlertEvent` keeps all transitions); only views/templates are
   new. Zero change to the evaluation engine, no migration.
-- Retention: `AlertEvent` is not in `cleanup_old_data`'s `CLEANUP_TABLES`. Rows are
-  written only per transition (a handful per rig per day), so it stays unbounded for
-  now; revisit if the page makes it grow.
+- Retention (implemented 2027-01-01): new `cleanup_alert_events` command deletes
+  `AlertEvent` rows older than 90 days (`--days` default 90, `--dry-run`,
+  `--verbose`), batched like `cleanup_old_data`, with COUNT + DELETE inside the
+  try/except (logged, not an abort). Wired into `data_retention.sh` as Phase 5,
+  next to `cleanup_audit_log --days=90`. `AlertState` is current state and
+  `AlertRule` is config — neither is pruned.
+- Also fixed `cleanup_old_data.py`: the per-table `COUNT(*)` query now runs inside
+  the same try/except as the DELETE, so a bad table can no longer abort the rest of
+  the cleanup run.
 
 ### 16.3 Alert delivery hardening (SMTP reliability) — proposed, no decision
 

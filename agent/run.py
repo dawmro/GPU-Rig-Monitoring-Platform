@@ -46,7 +46,7 @@ from pathlib import Path
 import yaml
 import requests
 
-__version__ = '1.17.15'
+__version__ = '1.18.0'
 __schema_version__ = '1.22'
 
 _GPU_COUNT_UNSET = object()
@@ -1040,6 +1040,20 @@ def collect_single_gpu(index):
             gpu_index=index,
         )
 
+        # PCIe throughput in KB/s (NVML samples a byte counter over 20 ms, so
+        # this is an instantaneous rate — averaged downstream, never summed).
+        # Each counter fails independently; vGPU/MIG raises NOT_SUPPORTED -> None.
+        tx_throughput = _nvml_call(
+            pynvml, 'nvmlDeviceGetPcieThroughput', handle,
+            getattr(pynvml, 'NVML_PCIE_UTIL_TX_BYTES', 0),
+            gpu_index=index,
+        )
+        rx_throughput = _nvml_call(
+            pynvml, 'nvmlDeviceGetPcieThroughput', handle,
+            getattr(pynvml, 'NVML_PCIE_UTIL_RX_BYTES', 1),
+            gpu_index=index,
+        )
+
         # Clock speeds are also independent so one unsupported clock domain
         # does not suppress the other.
         gpu_core_clock_mhz = _nvml_call(
@@ -1314,6 +1328,9 @@ def collect_single_gpu(index):
             'pcie_max_gen': pcie_max_gen,
             'pcie_current_width': pcie_current_width,
             'pcie_max_width': pcie_max_width,
+            # NEW: PCIe throughput, KB/s (schema 1.23)
+            'tx_throughput': tx_throughput,
+            'rx_throughput': rx_throughput,
             'gpu_core_clock_mhz': gpu_core_clock_mhz,
             'gpu_mem_clock_mhz': gpu_mem_clock_mhz,
         }

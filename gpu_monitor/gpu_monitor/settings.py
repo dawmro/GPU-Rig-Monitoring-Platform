@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     'metrics_app',
     'dashboard',
     'audit',
+    'alerts',
     'vast_ai.apps.VastAiConfig',
 ]
 

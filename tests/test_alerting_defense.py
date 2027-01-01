@@ -201,6 +201,19 @@ def main():
     )
     print('ok 11: bell templates, urls, base.html include and per-user Clear wired')
 
+    # 12. Alert history page (per-user read-only view of the outbox)
+    assert reverse('alerts:history') == '/dashboard/alerts/'
+    get_template('alerts/history.html')
+    views_src = (Path(GPU_MONITOR_DIR) / 'alerts' / 'views.py').read_text()
+    assert 'AlertEvent.objects.filter(user=request.user)' in views_src, (
+        'history page must scope events to the requesting user'
+    )
+    assert 'Paginator' in views_src, 'history page must paginate'
+    bell_list = (Path(GPU_MONITOR_DIR) / 'templates' / 'alerts' /
+                 '_alert_bell_list.html').read_text()
+    assert "{% url 'alerts:history' %}" in bell_list, 'bell is missing the View all link'
+    print('ok 12: alert history page wired per-user with pagination and bell View all link')
+
     print('\nAll alerting defense checks passed.')
 
 

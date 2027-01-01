@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Alert history" %}{% endblock %}
+{% block content %}
+<div class="max-w-[95%] mx-auto">
+    <div class="flex items-center justify-between gap-4 mb-4">
+        <h2 class="text-xl font-bold">{% translate "Alert history" %}</h2>
+        <a href="{% url 'dashboard:rig-list' %}"
+           class="text-sm text-gray-400 hover:text-white transition-colors">← {% translate "Back to fleet" %}</a>
+    </div>
+
+    <form class="flex flex-wrap gap-3 mb-4" method="get">
+        <select name="rig" aria-label="{% translate 'Rig' %}"
+                class="bg-gray-700 border border-gray-600 rounded px-3 py-1.5 text-sm text-white">
+            <option value="">{% translate "All rigs" %}</option>
+            {% for rig in rigs %}
+            <option value="{{ rig.uuid }}" {% if rig_filter == rig.uuid|stringformat:"s" %}selected{% endif %}>{{ rig.name }}</option>
+            {% endfor %}
+        </select>
+        <select name="rule" aria-label="{% translate 'Rule' %}"
+                class="bg-gray-700 border border-gray-600 rounded px-3 py-1.5 text-sm text-white">
+            <option value="">{% translate "All rules" %}</option>
+            {% for rule in rule_options %}
+            <option value="{{ rule.key }}" {% if rule_filter == rule.key %}selected{% endif %}>{{ rule.label }}</option>
+            {% endfor %}
+        </select>
+        <select name="type" aria-label="{% translate 'Event' %}"
+                class="bg-gray-700 border border-gray-600 rounded px-3 py-1.5 text-sm text-white">
+            <option value="">{% translate "All event types" %}</option>
+            {% for event_type in event_types %}
+            <option value="{{ event_type.value }}" {% if type_filter == event_type.value %}selected{% endif %}>{{ event_type.label }}</option>
+            {% endfor %}
+        </select>
+        <select name="seen" aria-label="{% translate 'Seen' %}"
+                class="bg-gray-700 border border-gray-600 rounded px-3 py-1.5 text-sm text-white">
+            <option value="">{% translate "Any status" %}</option>
+            <option value="unseen" {% if seen_filter == 'unseen' %}selected{% endif %}>{% translate "Unseen" %}</option>
+            <option value="seen" {% if seen_filter == 'seen' %}selected{% endif %}>{% translate "Seen" %}</option>
+        </select>
+        <button type="submit"
+                class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-1.5 rounded text-sm transition-colors">{% translate "Filter" %}</button>
+    </form>
+
+    <div class="bg-gray-800 rounded-lg border border-gray-700 overflow-x-auto">
+        <table class="w-full text-xs">
+            <thead class="bg-gray-750 text-gray-300 border-b border-gray-700">
+                <tr>
+                    <th class="text-left px-3 py-2 font-medium">{% translate "Time" %}</th>
+                    <th class="text-left px-3 py-2 font-medium">{% translate "Rig" %}</th>
+                    <th class="text-left px-3 py-2 font-medium">{% translate "Rule" %}</th>
+                    <th class="text-left px-3 py-2 font-medium">{% translate "Event" %}</th>
+                    <th class="text-left px-3 py-2 font-medium">{% translate "Value" %}</th>
+                    <th class="text-left px-3 py-2 font-medium">{% translate "Seen" %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr class="border-b border-gray-700/50 hover:bg-gray-750">
+                    <td class="px-3 py-2 whitespace-nowrap text-gray-400">{{ row.event.created_at|date:"Y-m-d H:i" }}</td>
+                    <td class="px-3 py-2">
+                        <a href="{% url 'dashboard:rig-detail' row.event.rig_id %}"
+                           class="text-blue-400 hover:text-blue-300 font-medium">{{ row.event.rig.name }}</a>
+                    </td>
+                    <td class="px-3 py-2">
+                        {{ row.display.label }}{% if row.display.subject %} <span class="text-gray-500">/ {{ row.display.subject }}</span>{% endif %}
+                    </td>
+                    <td class="px-3 py-2">
+                        <span class="inline-block px-1.5 py-0.5 rounded text-xs font-medium {% if row.event.event_type == 'triggered' %}bg-red-900/50 text-red-300{% else %}bg-green-900/50 text-green-300{% endif %}">{{ row.type_label }}</span>
+                    </td>
+                    <td class="px-3 py-2">
+                        {% if row.display.value_text %}{{ row.display.value_text }}{% if row.display.threshold_text %} <span class="text-gray-500">({{ row.display.threshold_text }})</span>{% endif %}{% else %}<span class="text-gray-500">—</span>{% endif %}
+                    </td>
+                    <td class="px-3 py-2 whitespace-nowrap">
+                        {% if row.event.seen_at %}<span class="text-gray-400">{{ row.event.seen_at|date:"Y-m-d H:i" }}</span>{% else %}<span class="text-yellow-300">{% translate "Unseen" %}</span>{% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="px-3 py-8 text-center text-gray-400">{% translate "No alert events found." %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if events.has_other_pages %}
+    <div class="flex items-center justify-center gap-2 mt-4">
+        {% if events.has_previous %}
+            <a href="?page={{ events.previous_page_number }}{% if query_string %}&{{ query_string }}{% endif %}"
+               class="bg-gray-700 hover:bg-gray-600 px-3 py-1 rounded text-sm">← {% translate "Prev" %}</a>
+        {% endif %}
+        <span class="text-gray-300 text-sm">{% blocktranslate with number=events.number total=events.paginator.num_pages %}Page {{ number }} of {{ total }}{% endblocktranslate %}</span>
+        {% if events.has_next %}
+            <a href="?page={{ events.next_page_number }}{% if query_string %}&{{ query_string }}{% endif %}"
+               class="bg-gray-700 hover:bg-gray-600 px-3 py-1 rounded text-sm">{% translate "Next" %} →</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

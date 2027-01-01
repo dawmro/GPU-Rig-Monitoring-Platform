@@ -719,3 +719,100 @@ class AlertBellTests(TestCase):
         self.assertContains(response, 'Rig offline')
         self.assertContains(response, 'hx-post="/dashboard/alerts/clear/"')
         self.assertContains(response, 'hx-trigger="every 60s"')
+
+
+class AlertHistoryTests(TestCase):
+    """Per-user alert history page: own events only, filters, pagination."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='hist@example.com', email='hist@example.com',
+            password='test-password-1234',
+        )
+        self.rig = Rig.objects.create(owner=self.user, name='rig-a', status=Rig.Status.ONLINE)
+        self.other_rig = Rig.objects.create(
+            owner=self.user, name='rig-b', status=Rig.Status.ONLINE
+        )
+        self.client.force_login(self.user)
+
+    def _event(self, **kwargs):
+        defaults = dict(
+            user=self.user, rig=self.rig, rule_key='gpu_temp', subject='gpu:0',
+            event_type='triggered', value=90.0, message='test', delivered=True,
+        )
+        defaults.update(kwargs)
+        return AlertEvent.objects.create(**defaults)
+
+    def test_history_requires_login(self):
+        from django.test import Client
+        response = Client().get(reverse('alerts:history'))
+        self.assertEqual(response.status_code, 302)
+
+    def test_history_shows_only_own_events(self):
+        self._event()
+        other = User.objects.create_user(
+            username='hist-other@example.com', email='hist-other@example.com',
+            password='test-password-1234',
+        )
+        other_rig = Rig.objects.create(owner=other, name='rig-hidden', status=Rig.Status.ONLINE)
+        self._event(user=other, rig=other_rig)
+
+        response = self.client.get(reverse('alerts:history'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'rig-a')
+        self.assertNotContains(response, 'rig-hidden')
+
+    def test_history_filters_by_rig_rule_type_and_seen(self):
+        shown = self._event(seen_at=timezone.now())
+        other = self._event(rig=self.other_rig, rule_key='cpu_temp',
+                            event_type='recovered', subject='', value=60.0)
+        unseen = self._event(rule_key='memory_usage', subject='', value=96.0)
+
+        url = reverse('alerts:history')
+
+        def pks(**params):
+            return {e.pk for e in self.client.get(url, params).context['events']}
+
+        self.assertEqual(pks(rig=str(self.rig.uuid)), {shown.pk, unseen.pk})
+        self.assertEqual(pks(rule='cpu_temp'), {other.pk})
+        self.assertEqual(pks(type='recovered'), {other.pk})
+        self.assertEqual(pks(seen='unseen'), {other.pk, unseen.pk})
+        self.assertEqual(pks(seen='seen'), {shown.pk})
+
+    def test_invalid_filter_values_are_ignored(self):
+        self._event()
+
+        response = self.client.get(reverse('alerts:history'),
+                                   {'rig': 'not-a-uuid', 'rule': 'nope', 'type': 'x',
+                                    'seen': 'y'})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context['rows']), 1)
+        self.assertEqual(response.context['rig_filter'], '')
+        self.assertEqual(response.context['rule_filter'], '')
+
+    def test_history_paginates(self):
+        for _ in range(51):
+            self._event()
+
+        response = self.client.get(reverse('alerts:history'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['events'].paginator.count, 51)
+        self.assertEqual(len(response.context['rows']), 50)
+        self.assertTrue(response.context['events'].has_next())
+
+        page_two = self.client.get(reverse('alerts:history'), {'page': 2})
+        self.assertEqual(len(page_two.context['rows']), 1)
+
+    def test_history_orders_newest_first(self):
+        first = self._event()
+        second = self._event()
+        response = self.client.get(reverse('alerts:history'))
+        self.assertEqual(list(response.context['events']), [second, first])
+
+    def test_bell_list_links_to_history(self):
+        self._event()
+        response = self.client.get(reverse('alerts:bell-list'))
+        self.assertContains(response, 'href="/dashboard/alerts/"')

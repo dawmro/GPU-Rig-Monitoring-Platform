@@ -597,7 +597,7 @@ against the repo's cut-list so nothing rejected is re-proposed.
 |---|---|
 | `gpu_fan` rule | ✅ **accepted, implemented** — standard **above** rule: fan speed above threshold → §16.1 |
 | `swap_usage` rule | ✅ **accepted, implemented** → §16.1 |
-| Alert history page | ✅ **accepted** → §16.2 |
+| Alert history page | ✅ **accepted, implemented** → §16.2 |
 | `gpu_memory` (VRAM) rule | ❌ rejected → §16.5 |
 | `gpu_power` rule | ❌ rejected → §16.5 |
 | `disk_temp` rule | ❌ rejected → §16.5 |
@@ -663,16 +663,17 @@ surprise), Profile renders them automatically from the catalog, and both read
   derived from bytes.
 - No migration (no new models or columns), no `RuleSpec` schema change.
 
-### 16.2 Alert history page (accepted)
+### 16.2 ✅ Implemented: alert history page
 
-`AlertEvent` is the audit log but there is **no UI to read it** beyond the last 20
-unseen events in the bell dropdown. Add:
+`AlertEvent` is the audit log but there was **no UI to read it** beyond the last 20
+unseen events in the bell dropdown. Added (2027-01-01):
 
-- `/dashboard/alerts/` — per-user alert history page: table of own `AlertEvent` rows
-  (newest first), pagination, filter by rig / rule / event type / seen-unseen.
-- Nav or bell "View all" link; same i18n + Tailwind-only conventions.
+- `/dashboard/alerts/` (`alerts:history`) — per-user alert history page: table of own
+  `AlertEvent` rows (newest first), pagination (50/page), filter by rig / rule /
+  event type / seen-unseen. Invalid filter values are ignored, not 500s.
+- Bell dropdown "View all" link → the page.
 - Data already exists (`AlertEvent` keeps all transitions); only views/templates are
-  new. Zero risk to the evaluation engine.
+  new. Zero change to the evaluation engine, no migration.
 - Retention: `AlertEvent` is not in `cleanup_old_data`'s `CLEANUP_TABLES`. Rows are
   written only per transition (a handful per rig per day), so it stays unbounded for
   now; revisit if the page makes it grow.

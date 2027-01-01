@@ -1033,3 +1033,18 @@ id	source_en	context	pl	de	ru	forms	status
 1033	Any GPU fan speed reaches the threshold.	alerts/rules.py rule description	Prędkość wentylatora dowolnego GPU osiąga próg.	Die Lüfterdrehzahl einer GPU erreicht den Schwellenwert.	Скорость вентилятора любого GPU достигает порога.	singular	approved
 1034	Swap usage	alerts/rules.py rule label	Użycie swap	Swap-Auslastung	Использование swap	singular	approved
 1035	System swap usage reaches the threshold usage.	alerts/rules.py rule description	Użycie swap w systemie osiąga próg użycia.	Die System-Swap-Auslastung erreicht den Schwellenwert.	Использование swap системой достигает порога.	singular	approved
+1036	Alert history	alerts/history.html heading	Historia alertów	Alarmverlauf	История оповещений	singular	approved
+1037	Back to fleet	alerts/history.html back link	Wróć do floty	Zurück zur Flotte	Вернуться к парку	singular	approved
+1038	Rig	alerts/history.html filter/table label	Rig	Rig	Rig	singular	approved
+1039	All rigs	alerts/history.html rig filter	Wszystkie rigi	Alle Rigs	Все rig	singular	approved
+1040	All rules	alerts/history.html rule filter	Wszystkie reguły	Alle Regeln	Все правила	singular	approved
+1041	All event types	alerts/history.html event type filter	Wszystkie typy zdarzeń	Alle Ereignistypen	Все типы событий	singular	approved
+1042	Event	alerts/history.html table header	Zdarzenie	Ereignis	Событие	singular	approved
+1043	Seen	alerts/history.html filter/table header	Przeczytane	Gelesen	Прочитано	singular	approved
+1044	Any status	alerts/history.html seen filter	Dowolny status	Beliebiger Status	Любой статус	singular	approved
+1045	Unseen	alerts/history.html seen filter/badge	Nieprzeczytane	Ungelesen	Непрочитанные	singular	approved
+1046	Time	alerts/history.html table header	Czas	Zeit	Время	singular	approved
+1047	No alert events found.	alerts/history.html empty state	Nie znaleziono zdarzeń alertów.	Keine Alarmereignisse gefunden.	Событий оповещений не найдено.	singular	approved
+1048	Triggered	alerts/views.py history event type	Wyzwolony	Ausgelöst	Сработало	singular	approved
+1049	Recovered	alerts/views.py history event type	Odzyskany	Wiederhergestellt	Восстановлено	singular	approved
+1050	View all	alerts/_alert_bell_list.html link	Zobacz wszystkie	Alle ansehen	Показать все	singular	approved

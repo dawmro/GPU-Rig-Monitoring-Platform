@@ -25,7 +25,7 @@ from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.error import URLError, HTTPError
 
-__version__ = '1.0.0'
+__version__ = '1.0.1'
 
 # -- Configuration ------------------------------------------------------------
 

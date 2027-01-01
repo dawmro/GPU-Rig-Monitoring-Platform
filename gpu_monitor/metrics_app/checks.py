@@ -918,3 +918,69 @@ def check_gpu_backfill_column_coverage(app_configs, **kwargs):
             ))
 
     return errors
+
+
+@register('metrics_app')
+def check_logging_handlers_reachable(app_configs, **kwargs):
+    """Defense in depth: LOGGING must declare only handlers it attaches.
+
+    logging.config.dictConfig() instantiates EVERY handler listed in
+    LOGGING['handlers'], even one that no logger references. An orphan 'file'
+    handler therefore opens logs/app.log during django.setup(); whenever the
+    file is not writable by the running user (e.g. created by root gunicorn /
+    root cron) every manage.py command dies with
+    "ValueError: Unable to configure handler 'file'" instead of falling back
+    to console logging. settings.py must omit the 'file' handler from the
+    handlers dict entirely when app.log cannot be written.
+    """
+    errors = []
+    import os
+    from django.conf import settings as dj_settings
+
+    logging_cfg = getattr(dj_settings, 'LOGGING', None) or {}
+    handlers = logging_cfg.get('handlers') or {}
+
+    referenced = set((logging_cfg.get('root') or {}).get('handlers') or [])
+    for logger_cfg in (logging_cfg.get('loggers') or {}).values():
+        referenced.update((logger_cfg or {}).get('handlers') or [])
+
+    for name in handlers:
+        if name not in referenced:
+            errors.append(Error(
+                f"LOGGING declares handler '{name}' but no logger uses it",
+                hint=(
+                    'Declare a handler only when it will be attached: dictConfig '
+                    'instantiates every declared handler, so an orphan \'file\' '
+                    'handler crashes django.setup() when app.log is not writable'
+                ),
+                obj='gpu_monitor.settings.LOGGING',
+                id='metrics_app.E101',
+            ))
+
+    for name in referenced:
+        if name not in handlers:
+            errors.append(Error(
+                f"LOGGING references handler '{name}' that is not declared",
+                hint=f"Add '{name}' to LOGGING['handlers'] or remove it from logger handlers",
+                obj='gpu_monitor.settings.LOGGING',
+                id='metrics_app.E101',
+            ))
+
+    # A declared 'file' handler is opened by dictConfig right now, so it must
+    # be writable by this process at check time.
+    file_cfg = handlers.get('file')
+    if isinstance(file_cfg, dict):
+        filename = file_cfg.get('filename')
+        if filename and not os.access(str(filename), os.W_OK):
+            errors.append(Error(
+                f"LOGGING declares the 'file' handler but {filename} is not writable "
+                f'by this process (uid {os.getuid()})',
+                hint=(
+                    "settings.py must omit the 'file' handler from LOGGING['handlers'] "
+                    'when app.log is not writable, otherwise django.setup() fails'
+                ),
+                obj='gpu_monitor.settings.LOGGING',
+                id='metrics_app.E101',
+            ))
+
+    return errors

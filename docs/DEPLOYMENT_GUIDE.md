@@ -509,7 +509,7 @@ sudo chmod 755 /opt/monitoring-agent/check_update.py
 ```
 
 **Django migrate fails with "ValueError: Unable to configure handler 'file'":**
-This happens when the log files don't exist or have wrong permissions against the user running manage.py.
+This happened when `logs/app.log` was owned by another user (e.g. root-run gunicorn or root cron) and that user's file was not writable by the user running manage.py. `settings.py` now omits the `file` handler from `LOGGING['handlers']` when `app.log` is not writable, so manage.py falls back to console logging instead of crashing; check `manage.py check` (E101) to confirm no handler is declared without being attached. To restore file logging for the deploy user:
 ```bash
 # Create log files with correct ownership and permissions
 sudo -u monitoring bash -c 'touch /opt/gpu_monitor/logs/app.log'
@@ -822,6 +822,7 @@ This configures rotation for:
 
 | Log File | Rotation | Retention | Notes |
 |---|---|---|---|
+| `app.log` | Daily | 14 days | Django app log (gunicorn + manage.py); `create 0640 monitoring monitoring` restores ownership after root-run gunicorn/cron recreation |
 | `gunicorn-access.log` | Daily | 14 days | High volume (~3 GB/day at 1000 rigs) |
 | `gunicorn-error.log` | Weekly | 8 weeks | Low volume |
 | `cleanup.log` | Weekly | 8 weeks | From data_retention.sh |

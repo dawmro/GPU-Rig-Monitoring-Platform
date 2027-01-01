@@ -241,21 +241,40 @@ else:
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'noreply@gpurgmonitor.local')
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
-# Only configure file logging if the log directory is writable
+# Only attach the file handler if logs/app.log is writable.
+#
+# IMPORTANT: logging.config.dictConfig() instantiates EVERY handler declared
+# in LOGGING['handlers'], even one that no logger references. Declaring the
+# 'file' handler unconditionally and only removing it from root['handlers']
+# therefore still opens app.log at django.setup() and crashes with
+# "Unable to configure handler 'file'" (ValueError <- PermissionError).
+# The 'file' handler must not be in the handlers dict at all when the file
+# cannot be written by this process.
 _log_dir = BASE_DIR / 'logs'
 _log_file = _log_dir / 'app.log'
-_handlers = ['console']
+_handlers = {
+    'console': {
+        'class': 'logging.StreamHandler',
+        'formatter': 'json',
+    },
+}
+_root_handlers = ['console']
 try:
     _log_dir.mkdir(parents=True, exist_ok=True)
-    # Check if we can write to the log file (or create it)
-    if _log_file.exists():
-        # File exists — check if writable by trying to open for append
-        with open(str(_log_file), 'a'):
-            pass
-    else:
-        _log_file.touch()
-    _handlers = ['file', 'console']
-except (OSError, PermissionError):
+    # Probe: open for append (also creates app.log when missing).
+    # Raises PermissionError/OSError if the directory or file is not writable.
+    with open(str(_log_file), 'a'):
+        pass
+    _handlers['file'] = {
+        'level': 'INFO',
+        'class': 'logging.handlers.RotatingFileHandler',
+        'filename': str(_log_file),
+        'maxBytes': 10 * 1024 * 1024,
+        'backupCount': 3,
+        'formatter': 'json',
+    }
+    _root_handlers = ['file', 'console']
+except OSError:
     pass  # Log directory/file not writable, use console only
 
 LOGGING = {
@@ -266,22 +285,10 @@ LOGGING = {
             'format': '{"ts":"%(asctime)s","level":"%(levelname)s","module":"%(name)s","msg":"%(message)s"}',
         },
     },
-    'handlers': {
-        'file': {
-            'level': 'INFO',
-            'class': 'logging.handlers.RotatingFileHandler',
-            'filename': str(_log_file),
-            'maxBytes': 10 * 1024 * 1024,
-            'backupCount': 3,
-            'formatter': 'json',
-        },
-        'console': {
-            'class': 'logging.StreamHandler',
-            'formatter': 'json',
-        },
-    },
+    # Only handlers that will actually be attached are declared here (E101)
+    'handlers': _handlers,
     'root': {
-        'handlers': _handlers,
+        'handlers': _root_handlers,
         'level': 'INFO',
     },
 }

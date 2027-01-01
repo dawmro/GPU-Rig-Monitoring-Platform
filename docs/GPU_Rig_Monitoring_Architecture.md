@@ -286,6 +286,8 @@ debug_mode: false         # Verbose logging
         "pcie_max_gen": 3,
         "pcie_current_width": 16,
         "pcie_max_width": 16,
+        "tx_throughput": 1200,
+        "rx_throughput": 850,
         "gpu_core_clock_mhz": 210,
         "gpu_mem_clock_mhz": 405
       }
@@ -443,6 +445,17 @@ debug_mode: false         # Verbose logging
 - Bootstrap migration: agent detects old GitHub-based check_update.py and fetches new version from server
 - `add_rig.html` overhaul: onboarding page, auto-fill server_endpoint, copy buttons, code block overflow handling
 
+**Changelog from schema 1.22 → 1.23 (GPU PCIe TX/RX throughput):**
+- Agents collect `tx_throughput` / `rx_throughput` per GPU via `nvmlDeviceGetPcieThroughput` (`NVML_PCIE_UTIL_TX_BYTES` = 0, `NVML_PCIE_UTIL_RX_BYTES` = 1) — raw NVML unsigned int **KB/s** (a 20 ms byte-counter sample, i.e. an instantaneous rate)
+- Guarded with `_nvml_call`: unsupported (vGPU/MIG/older GPU) → `None`, other GPU metrics unaffected; missing enum constants fall back to 0/1
+- Migration 0065: `GPUMetric.tx_throughput` / `rx_throughput` (`PositiveIntegerField(null=True)`), `LatestSnapshot.gpu_tx_throughput_json` / `gpu_rx_throughput_json` (JSON arrays, one entry per GPU, positions aligned with `gpu_index`)
+- Compaction: both fields registered in `metrics_gpumetric.agg_fields` with `'avg'` (rate → average per bucket, never sum); PostgreSQL rounds the numeric `AVG()` into the integer column (half away from zero, same as `gpu_core_clock_mhz` / `mem_used_mb`)
+- Charts: `gpu_tx_throughput` / `gpu_rx_throughput` in `ChartDataView.GPU_METRICS`, chart ids `chartGpuTxThroughput` / `chartGpuRxThroughput`, unit ` KB/s` (raw NVML value, no conversion); a GPU whose counter is unsupported is omitted from that chart's legend
+- Live Metrics: dedicated line under the GPU Mem/Power/PCIe row, displayed in **MB/s** (`KB/s ÷ 1024`, `kbs_to_mbs` filter); hidden when an older agent sends no data, `0` displays as `0.0 MB/s`
+- Defense checks: E098 (model/snapshot/serializer/chart pipeline), E099 (integer column + `'avg'` compaction pairing), plus `tests/test_pcie_throughput_defense.py`
+- Agents: Linux **1.18.0**, Windows **1.18.1-win**
+- Backward compatible: older agents without the keys store `NULL` / `[None, …]`
+
 **Changelog from schema 1.13 → 1.14:**
 - Schema version bump only (no payload structure changes)
 - Aligns agent schema version with implementation
@@ -486,13 +499,13 @@ debug_mode: false         # Verbose logging
 
 || Agent | Version | Schema | Platform | Scheduling |
 ||-------|---------|--------|----------|------------|
-|| Linux | **1.17.8** | **1.22** | Any Linux, VMware NAT | `cron` every 60s with `flock` |
-|| Windows | **1.17.6-win** | **1.22** | Windows 10/11 | Task Scheduler (1 min) with `pythonw.exe` (hidden window) |
+|| Linux | **1.18.0** | **1.23** | Any Linux, VMware NAT | `cron` every 60s with `flock` |
+|| Windows | **1.18.1-win** | **1.23** | Windows 10/11 | Task Scheduler (1 min) with `pythonw.exe` (hidden window) |
 
 **Versioning rules:**
-- `agent_version` (e.g. `1.17.8`): incremented for agent-side changes (collectors, payload format, bug fixes). Format: `MAJOR.MINOR.PATCH`.
-- `schema_version` (e.g. `1.22`): incremented only when the payload structure changes in a way that affects the server's serialization/storage. Format: `MAJOR.MINOR`.
-- Schema versions 1.0 through **1.22** are supported (backward compatible via `validate_schema_version` in `IngestSerializer`).
+- `agent_version` (e.g. `1.18.0`): incremented for agent-side changes (collectors, payload format, bug fixes). Format: `MAJOR.MINOR.PATCH`.
+- `schema_version` (e.g. `1.23`): incremented only when the payload structure changes in a way that affects the server's serialization/storage. Format: `MAJOR.MINOR`.
+- Schema versions 1.0 through **1.23** are supported (backward compatible via `validate_schema_version` in `IngestSerializer`).
 - When schema versions change, the `validate_schema_version` method in `IngestSerializer` is updated to accept the new version. The same serializer handles all supported versions.
 - See §11.5 for the contract testing strategy.
 
@@ -783,7 +796,7 @@ POST /api/v1/ingest/
       - Update Rig.latest_errors_json with latest error text from payload
       - Update LatestSnapshot (denormalized cache for fast dashboard loading):
           * CPU: cpu_utilization_pct, cpu_temp_c, mem_used_bytes, mem_total_bytes
-          * GPU (JSON arrays): gpu_count, gpu_uuids_json, gpu_models_json, gpu_temps_json, gpu_utils_json, gpu_fans_json, gpu_core_clocks_json, gpu_mem_clocks_json, gpu_mem_used_json, gpu_mem_total_json, gpu_mem_util_pcts_json, gpu_mem_free_json, gpu_power_draws_json, gpu_power_limits_json, gpu_pcie_gen_json, gpu_pcie_max_gen_json, gpu_pcie_width_json, gpu_pcie_max_width_json
+          * GPU (JSON arrays): gpu_count, gpu_uuids_json, gpu_models_json, gpu_temps_json, gpu_utils_json, gpu_fans_json, gpu_core_clocks_json, gpu_mem_clocks_json, gpu_mem_used_json, gpu_mem_total_json, gpu_mem_util_pcts_json, gpu_mem_free_json, gpu_power_draws_json, gpu_power_limits_json, gpu_pcie_gen_json, gpu_pcie_max_gen_json, gpu_pcie_width_json, gpu_pcie_max_width_json, gpu_tx_throughput_json, gpu_rx_throughput_json
           * Storage (JSON arrays): storage_count, storage_devices_json, storage_fstypes_json, storage_mountpoints_json, storage_capacities_json, storage_usage_pcts_json, storage_temps_json, storage_smart_json, storage_models_json, storage_vendors_json, storage_serials_json, storage_wwns_json + storage_read_bytes_delta_json, storage_write_bytes_delta_json, storage_read_iops_delta_json, storage_write_iops_delta_json, storage_utilization_pcts_json + storage_read_bytes_total_json, storage_write_bytes_total_json, storage_read_iops_total_json, storage_write_iops_total_json, storage_busy_time_ms_total_json
           * Network (JSON arrays): network_count, network_interfaces_json, network_ipv4s_json, network_speeds_json, network_rx_bytes_json, network_tx_bytes_json, network_rx_errors_json, network_tx_errors_json
           * Cache invalidation: cache.delete(lsnap_{uuid})
@@ -945,7 +958,7 @@ Plus one manual-refresh region:
 
 | Region | Trigger | Data |
 |--------|---------|------|
-| Historical charts | User clicks ↻ button | Combined charts: GPU Temperature/Utilization/Memory/Power/Fan Speed (multi-GPU), CPU Utilization/Temperature/Load Average, Memory & Swap (combined, 3 datasets), Disk Usage (multi-disk), Network Traffic (combined RX/TX/Errors, dual Y-axes), Container CPU/Memory (multi-container), Uptime, Error Frequency. Timeframe toggle buttons (24h, 7d, 30d) with dynamic label updates. |
+| Historical charts | User clicks ↻ button | Combined charts: GPU Temperature/Utilization/Memory/Power/Fan Speed/PCIe TX-RX Throughput (multi-GPU), CPU Utilization/Temperature/Load Average, Memory & Swap (combined, 3 datasets), Disk Usage (multi-disk), Network Traffic (combined RX/TX/Errors, dual Y-axes), Container CPU/Memory (multi-container), Uptime, Error Frequency. Timeframe toggle buttons (24h, 7d, 30d) with dynamic label updates. |
 
 **Historical charts are NOT polled automatically** — they load once when the tab is first opened and refresh only when the user clicks the ↻ button. This avoids expensive time-series queries every 30 seconds.
 
@@ -1120,6 +1133,8 @@ Similar mappings exist for other models (StorageMetric, NetworkMetric, etc.) and
 || `gpu_fan_pct`            | `fan_speed_pct`      |
 || `gpu_core_clock_mhz`     | `gpu_core_clock_mhz` |
 || `gpu_mem_clock_mhz`      | `gpu_mem_clock_mhz`  |
+|| `gpu_tx_throughput`     | `tx_throughput`      |
+|| `gpu_rx_throughput`     | `rx_throughput`      |
 
 ---
 

@@ -4020,3 +4020,15 @@ msgstr "Выберите пользователя с подключённым AP
 # Translators: vast_ai/report.html admin selector
 msgid "My account"
 msgstr "Мой аккаунт"
+
+# Translators: dashboard/_metrics_cards.html label
+msgid "PCIe Throughput"
+msgstr "Пропускная способность PCIe"
+
+# Translators: dashboard/rig_detail.html chart title
+msgid "GPU PCIe TX Throughput"
+msgstr "Пропускная способность PCIe TX GPU"
+
+# Translators: dashboard/rig_detail.html chart title
+msgid "GPU PCIe RX Throughput"
+msgstr "Пропускная способность PCIe RX GPU"

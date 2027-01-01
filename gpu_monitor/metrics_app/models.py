@@ -140,6 +140,12 @@ class GPUMetric(models.Model):
     pcie_max_gen = models.PositiveSmallIntegerField(null=True)
     pcie_current_width = models.PositiveSmallIntegerField(null=True)
     pcie_max_width = models.PositiveSmallIntegerField(null=True)
+    # NEW: PCIe throughput, KB/s (schema 1.23) — raw NVML unsigned int.
+    # Integer column, averaged with the existing 'avg' agg mode; PostgreSQL
+    # rounds AVG(int) into the integer column on INSERT (same mechanism as
+    # gpu_core_clock_mhz / gpu_mem_clock_mhz / mem_used_mb).
+    tx_throughput = models.PositiveIntegerField(null=True)
+    rx_throughput = models.PositiveIntegerField(null=True)
     gpu_core_clock_mhz = models.PositiveIntegerField(null=True)
     gpu_mem_clock_mhz = models.PositiveIntegerField(null=True)
     # NEW: VRAM Bandwidth Saturation Index - mem_controller_util_pct / gpu_util_pct
@@ -390,6 +396,8 @@ class LatestSnapshot(models.Model):
     gpu_pcie_max_gen_json = models.JSONField(default=list, blank=True)   # [4, 4]
     gpu_pcie_width_json = models.JSONField(default=list, blank=True)     # [16, 16]
     gpu_pcie_max_width_json = models.JSONField(default=list, blank=True) # [16, 16]
+    gpu_tx_throughput_json = models.JSONField(default=list, blank=True)   # [1200, 0]
+    gpu_rx_throughput_json = models.JSONField(default=list, blank=True)   # [850, 0]
 
     # Storage data stored as JSON arrays for fast dashboard access
     # Each array has one entry per disk device, ordered by device name

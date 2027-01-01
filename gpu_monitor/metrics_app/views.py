@@ -262,6 +262,9 @@ class ChartDataView(APIView):
         'vram_bandwidth_saturation': 'vram_bandwidth_saturation',
         'cooling_efficiency_index': 'cooling_efficiency_index',
         'fan_adjusted_cooling_response': 'fan_adjusted_cooling_response',
+        # NEW: PCIe throughput (schema 1.23) — rate, averaged per bucket (never summed)
+        'gpu_tx_throughput': 'tx_throughput',
+        'gpu_rx_throughput': 'rx_throughput',
     }
 
     STORAGE_METRICS = frozenset({'disk_usage_pct'})

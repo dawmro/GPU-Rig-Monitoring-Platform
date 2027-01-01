@@ -686,3 +686,235 @@ def check_cpu_per_core_fields(app_configs, **kwargs):
         pass  # compaction structure read is best-effort
     
     return errors
+
+
+@register('metrics_app')
+def check_gpu_pcie_throughput_pipeline(app_configs, **kwargs):
+    """Defense in depth: GPU PCIe TX/RX throughput must reach every layer.
+
+    Layer 1: GPUMetric has tx_throughput/rx_throughput.
+    Layer 2: LatestSnapshot has gpu_tx_throughput_json/gpu_rx_throughput_json.
+    Layer 3: serializer process_ingest writes both GPUMetric keys and both
+             LatestSnapshot arrays (plain .get so an idle GPU's 0 survives).
+    Layer 4: ChartDataView.GPU_METRICS maps both chart metrics, and
+             chart-registry.js registers both chart ids.
+    """
+    errors = []
+    from metrics_app.models import GPUMetric, LatestSnapshot
+    from metrics_app.views import ChartDataView
+
+    # Layer 1 + 2: model fields exist
+    for model_label, model, field_names in (
+        ('GPUMetric', GPUMetric, ('tx_throughput', 'rx_throughput')),
+        ('LatestSnapshot', LatestSnapshot,
+         ('gpu_tx_throughput_json', 'gpu_rx_throughput_json')),
+    ):
+        for field_name in field_names:
+            try:
+                model._meta.get_field(field_name)
+            except Exception:
+                errors.append(Error(
+                    f'{model_label} missing {field_name} field',
+                    hint='Add the field and run migration 0065_gpumetric_pcie_throughput',
+                    obj=f'metrics_app.{model_label}',
+                    id='metrics_app.E098',
+                ))
+
+    # Layer 3: serializer writes the GPUMetric keys and LatestSnapshot arrays
+    try:
+        import inspect
+        import metrics_app.serializers as s
+        process_src = inspect.getsource(s.process_ingest)
+        for key, var in (
+            ('tx_throughput', 'gpu_tx_throughput'),
+            ('rx_throughput', 'gpu_rx_throughput'),
+        ):
+            if f"'{key}': gpu.get('{key}')" not in process_src:
+                errors.append(Error(
+                    f'serializer process_ingest does not map GPU key {key} into GPUMetric',
+                    hint=f"Add '{key}': gpu.get('{key}') to the GPUMetric defaults dict",
+                    obj='metrics_app.serializers.process_ingest',
+                    id='metrics_app.E098',
+                ))
+            if f'{var}.append(gpu.get(' not in process_src:
+                errors.append(Error(
+                    f'serializer process_ingest does not append {key} to {var}',
+                    hint=f'Append gpu.get({key!r}) to {var} inside the per-GPU loop so array positions stay aligned with gpu_index',
+                    obj='metrics_app.serializers.process_ingest',
+                    id='metrics_app.E098',
+                ))
+        for ls_key, var in (
+            ('gpu_tx_throughput_json', 'gpu_tx_throughput'),
+            ('gpu_rx_throughput_json', 'gpu_rx_throughput'),
+        ):
+            if f"'{ls_key}': {var}" not in process_src:
+                errors.append(Error(
+                    f'serializer process_ingest does not write {ls_key} to LatestSnapshot',
+                    hint=f"Add '{ls_key}': {var} to the LatestSnapshot defaults dict",
+                    obj='metrics_app.serializers.process_ingest',
+                    id='metrics_app.E098',
+                ))
+    except Exception:
+        pass  # source inspection is best-effort
+
+    # Layer 4: chart metric mapping + chart registry ids
+    gpu_metrics = getattr(ChartDataView, 'GPU_METRICS', {})
+    for metric_name, field_name in (
+        ('gpu_tx_throughput', 'tx_throughput'),
+        ('gpu_rx_throughput', 'rx_throughput'),
+    ):
+        if gpu_metrics.get(metric_name) != field_name:
+            errors.append(Error(
+                f'ChartDataView.GPU_METRICS missing {metric_name} -> {field_name}',
+                hint=f"Add '{metric_name}': '{field_name}' to ChartDataView.GPU_METRICS",
+                obj='metrics_app.views.ChartDataView',
+                id='metrics_app.E098',
+            ))
+    try:
+        from django.conf import settings
+        registry_path = settings.BASE_DIR / 'static' / 'js' / 'chart-registry.js'
+        registry_src = registry_path.read_text(encoding='utf-8')
+        for chart_id in ('chartGpuTxThroughput', 'chartGpuRxThroughput'):
+            if chart_id not in registry_src:
+                errors.append(Error(
+                    f'chart-registry.js missing {chart_id}',
+                    hint='Register the chart id via Loaders.loadChartMultiGpu in static/js/chart-registry.js',
+                    obj='gpu_monitor.static.js.chart-registry',
+                    id='metrics_app.E098',
+                ))
+    except Exception:
+        pass  # static file read is best-effort
+
+    return errors
+
+
+@register('metrics_app')
+def check_gpu_pcie_throughput_compaction(app_configs, **kwargs):
+    """Defense in depth: PCIe throughput must survive tier-2/3 compaction.
+
+    A rate (not cumulative) must be averaged per bucket, never summed or
+    last-valued. The columns are PositiveIntegerField so PostgreSQL rounds
+    AVG() into the integer column on INSERT (same as gpu_core_clock_mhz /
+    gpu_mem_clock_mhz / mem_used_mb) — no special agg mode is required, and
+    this check pins the pairing so nobody later "fixes" it to float or
+    avg_elementwise.
+    """
+    errors = []
+    from django.db import models as django_models
+    from metrics_app.models import GPUMetric
+
+    expected = {'tx_throughput': 'avg', 'rx_throughput': 'avg'}
+
+    for field_name in expected:
+        try:
+            field = GPUMetric._meta.get_field(field_name)
+        except Exception:
+            continue  # missing field is reported by E098
+        if not isinstance(field, django_models.PositiveIntegerField):
+            errors.append(Error(
+                f'GPUMetric.{field_name} must be PositiveIntegerField (got {field.get_internal_type()})',
+                hint='PCIe throughput is a raw NVML unsigned int KB/s counter averaged into an integer column',
+                obj=f'metrics_app.GPUMetric.{field_name}',
+                id='metrics_app.E099',
+            ))
+
+    try:
+        from metrics_app.management.commands.compact_data import COMPACT_TABLES
+        gpu_config = next(
+            (c for c in COMPACT_TABLES if c['table'] == 'metrics_gpumetric'), None)
+        if gpu_config is None:
+            errors.append(Error(
+                'compaction: metrics_gpumetric not found in COMPACT_TABLES',
+                hint='Add metrics_gpumetric entry to compact_data.COMPACT_TABLES',
+                obj='metrics_app.management.commands.compact_data',
+                id='metrics_app.E099',
+            ))
+        else:
+            agg_fields = gpu_config.get('agg_fields', {})
+            for field_name, agg in expected.items():
+                if field_name not in agg_fields:
+                    errors.append(Error(
+                        f'compact_data: metrics_gpumetric agg_fields missing {field_name}',
+                        hint=f"Add '{field_name}': '{agg}' to GPUMetric agg_fields or the field is dropped at tier-2/3",
+                        obj='metrics_app.management.commands.compact_data',
+                        id='metrics_app.E099',
+                    ))
+                elif agg_fields[field_name] != agg:
+                    errors.append(Error(
+                        f'compact_data: metrics_gpumetric agg_fields[{field_name}] must be {agg} '
+                        f'(got {agg_fields[field_name]})',
+                        hint='PCIe throughput is a rate: average per bucket, never sum/last',
+                        obj='metrics_app.management.commands.compact_data',
+                        id='metrics_app.E099',
+                    ))
+    except Exception:
+        pass  # compaction structure read is best-effort
+
+    return errors
+
+
+@register('metrics_app')
+def check_gpu_backfill_column_coverage(app_configs, **kwargs):
+    """Defense in depth: backfill_historical_data must carry every GPUMetric column.
+
+    backfill_historical_data.py copies rows with explicit column lists:
+      - SELECT in _read_source
+      - value tuple + INSERT column list in _insert_child_rows (table == 'gpu')
+    A column added to GPUMetric but not added there is NULL after a backfill
+    (the INSERT list is fixed, so there is no SQL error — the value is just
+    dropped). This check compares the model columns against all three places.
+    """
+    errors = []
+    import inspect
+    from metrics_app.models import GPUMetric
+    from metrics_app.management.commands.backfill_historical_data import Command
+
+    def _block(src, start_marker, end_marker):
+        try:
+            i = src.index(start_marker)
+            j = src.index(end_marker, i)
+            return src[i:j]
+        except ValueError:
+            return ''
+
+    try:
+        read_src = inspect.getsource(Command._read_source)
+        insert_src = inspect.getsource(Command._insert_child_rows)
+    except Exception:
+        return errors  # source inspection is best-effort
+
+    select_block = _block(read_src, 'GPUMetric', 'FROM metrics_gpumetric')
+    list_block = _block(insert_src, 'INSERT INTO metrics_gpumetric', 'VALUES %s')
+    tuple_block = _block(insert_src, "if table == 'gpu':", "elif table == 'disk':")
+
+    # Columns whose tuple value is not read from the row dict:
+    #   id is the auto PK, snapshot_id comes from id_map, timestamp is shifted.
+    tuple_special = {'id', 'snapshot_id', 'timestamp'}
+
+    for field in GPUMetric._meta.concrete_fields:
+        col = field.column
+        if col not in select_block:
+            errors.append(Error(
+                f'backfill _read_source GPUMetric SELECT missing {col}',
+                hint=f'Add {col} to the GPUMetric SELECT in backfill_historical_data',
+                obj='metrics_app.management.commands.backfill_historical_data',
+                id='metrics_app.E100',
+            ))
+        if col not in list_block:
+            errors.append(Error(
+                f'backfill metrics_gpumetric INSERT column list missing {col}',
+                hint=f'Add {col} to the INSERT column list in _insert_child_rows (table == gpu)',
+                obj='metrics_app.management.commands.backfill_historical_data',
+                id='metrics_app.E100',
+            ))
+        if col in tuple_special:
+            continue
+        if f"row.get('{col}')" not in tuple_block and f"row['{col}']" not in tuple_block:
+            errors.append(Error(
+                f'backfill GPU value tuple missing {col}',
+                hint=f"Append row.get('{col}') to the 'gpu' value tuple in _insert_child_rows",
+                obj='metrics_app.management.commands.backfill_historical_data',
+                id='metrics_app.E100',
+            ))
+
+    return errors

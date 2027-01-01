@@ -194,6 +194,7 @@ class Command(BaseCommand):
                     mem_total_mb, mem_used_mb, mem_free_mb, mem_util_pct,
                     power_draw_w, power_limit_w,
                     pcie_current_gen, pcie_max_gen, pcie_current_width, pcie_max_width,
+                    tx_throughput, rx_throughput,
                     gpu_core_clock_mhz, gpu_mem_clock_mhz,
                     vram_bandwidth_saturation, cooling_efficiency_index, fan_adjusted_cooling_response
                 FROM metrics_gpumetric
@@ -388,6 +389,7 @@ class Command(BaseCommand):
                     row['mem_total_mb'], row['mem_used_mb'], row['mem_free_mb'], row['mem_util_pct'],
                     row['power_draw_w'], row['power_limit_w'],
                     row.get('pcie_current_gen'), row.get('pcie_max_gen'), row.get('pcie_current_width'), row.get('pcie_max_width'),
+                    row.get('tx_throughput'), row.get('rx_throughput'),
                     row.get('gpu_core_clock_mhz'), row.get('gpu_mem_clock_mhz'),
                     row.get('vram_bandwidth_saturation'), row.get('cooling_efficiency_index'), row.get('fan_adjusted_cooling_response'),
                 ))
@@ -424,6 +426,7 @@ class Command(BaseCommand):
                    "mem_total_mb, mem_used_mb, mem_free_mb, mem_util_pct, "
                    "power_draw_w, power_limit_w, "
                    "pcie_current_gen, pcie_max_gen, pcie_current_width, pcie_max_width, "
+                   "tx_throughput, rx_throughput, "
                    "gpu_core_clock_mhz, gpu_mem_clock_mhz, "
                    "vram_bandwidth_saturation, cooling_efficiency_index, fan_adjusted_cooling_response) "
                    "VALUES %s ON CONFLICT (rig_uuid, timestamp, gpu_index) DO NOTHING")

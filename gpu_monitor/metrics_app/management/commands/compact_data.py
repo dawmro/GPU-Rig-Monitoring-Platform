@@ -71,6 +71,10 @@ COMPACT_TABLES = [
             'vram_bandwidth_saturation': 'avg',
             'cooling_efficiency_index': 'avg',
             'fan_adjusted_cooling_response': 'avg',
+            # NEW: PCIe throughput (KB/s, int column) — rounded by the integer
+            # column's AVG assignment cast, same as gpu_core_clock_mhz/mem_used_mb.
+            'tx_throughput': 'avg',
+            'rx_throughput': 'avg',
         },
         'static_fields': [
             'model', 'gpu_uuid', 'snapshot_id', 'gpu_board_part_number', 'gpu_subvendor',

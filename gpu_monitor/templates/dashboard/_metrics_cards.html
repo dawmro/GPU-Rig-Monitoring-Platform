@@ -645,6 +645,14 @@ on the page. This keeps the bar from being noise.
                     {% endif %}
                 </div>
                 {% endif %}
+                {# PCIe throughput (schema 1.23 agents) — dedicated line so it fits on mobile #}
+                {% if gpu.tx_throughput != None or gpu.rx_throughput != None %}
+                <div class="flex items-center gap-4 text-xs text-gray-500 mb-1">
+                    <span>{% translate "PCIe Throughput" %}:</span>
+                    {% if gpu.tx_throughput != None %}<span>{% translate "TX" %} {{ gpu.tx_throughput|kbs_to_mbs }} MB/s</span>{% endif %}
+                    {% if gpu.rx_throughput != None %}<span>{% translate "RX" %} {{ gpu.rx_throughput|kbs_to_mbs }} MB/s</span>{% endif %}
+                </div>
+                {% endif %}
                 {% endif %}
         </div>
         {% endfor %}

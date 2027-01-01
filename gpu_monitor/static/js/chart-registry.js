@@ -16,7 +16,7 @@
     var registry = [
 
         // ------------------------------------------------------
-        // GPU charts (11)
+        // GPU charts (13)
         // ------------------------------------------------------
 
         {
@@ -95,6 +95,26 @@
                 return Loaders.loadChartMultiGpu(
                     'chartGpuMemClock', 'gpu_mem_clock_mhz',
                     uuid, range, ' ' + gettext('MHz'), options
+                );
+            }
+        },
+
+        {
+            id: 'chartGpuTxThroughput',
+            loader: function (uuid, range, options) {
+                return Loaders.loadChartMultiGpu(
+                    'chartGpuTxThroughput', 'gpu_tx_throughput',
+                    uuid, range, ' KB/s', options
+                );
+            }
+        },
+
+        {
+            id: 'chartGpuRxThroughput',
+            loader: function (uuid, range, options) {
+                return Loaders.loadChartMultiGpu(
+                    'chartGpuRxThroughput', 'gpu_rx_throughput',
+                    uuid, range, ' KB/s', options
                 );
             }
         },

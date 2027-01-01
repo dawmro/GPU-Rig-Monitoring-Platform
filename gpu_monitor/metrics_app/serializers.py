@@ -39,7 +39,7 @@ class IngestSerializer(serializers.Serializer):
     has_active_job = serializers.BooleanField(required=False, default=False)
 
     def validate_schema_version(self, value):
-            if value not in ('1.0', '1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9', '1.10', '1.11', '1.12', '1.13', '1.14', '1.15', '1.16', '1.17', '1.18', '1.19', '1.20', '1.21', '1.22'):
+            if value not in ('1.0', '1.1', '1.2', '1.3', '1.4', '1.5', '1.6', '1.7', '1.8', '1.9', '1.10', '1.11', '1.12', '1.13', '1.14', '1.15', '1.16', '1.17', '1.18', '1.19', '1.20', '1.21', '1.22', '1.23'):
                 raise serializers.ValidationError(f"Unsupported schema_version: {value}")
             return value
 
@@ -188,6 +188,10 @@ def process_ingest(rig_uuid, data, owner_id, rig=None, enrolled_by_key_changed=F
             gpu_pcie_max_gen = []
             gpu_pcie_width = []
             gpu_pcie_max_width = []
+            # NEW: PCIe throughput arrays (schema 1.23), one entry per GPU, same
+            # order as gpu_index (None for agents that do not send the keys)
+            gpu_tx_throughput = []
+            gpu_rx_throughput = []
             # Phase 2 static identifiers arrays
             gpu_vbios = []
             gpu_pci_bus_ids = []
@@ -321,6 +325,9 @@ def process_ingest(rig_uuid, data, owner_id, rig=None, enrolled_by_key_changed=F
                         'pcie_max_gen': gpu.get('pcie_max_gen'),
                         'pcie_current_width': gpu.get('pcie_current_width'),
                         'pcie_max_width': gpu.get('pcie_max_width'),
+                        # NEW: PCIe throughput KB/s (schema 1.23)
+                        'tx_throughput': gpu.get('tx_throughput'),
+                        'rx_throughput': gpu.get('rx_throughput'),
                         'gpu_core_clock_mhz': gpu.get('gpu_core_clock_mhz'),
                         'gpu_uuid': (lambda v: v.replace('GPU-', '') if v.startswith('GPU-') else v)(gpu.get('uuid', '')) or '',
                         'gpu_mem_clock_mhz': gpu.get('gpu_mem_clock_mhz'),
@@ -371,6 +378,8 @@ def process_ingest(rig_uuid, data, owner_id, rig=None, enrolled_by_key_changed=F
                 gpu_pcie_max_gen.append(gpu.get('pcie_max_gen'))
                 gpu_pcie_width.append(gpu.get('pcie_current_width'))
                 gpu_pcie_max_width.append(gpu.get('pcie_max_width'))
+                gpu_tx_throughput.append(gpu.get('tx_throughput'))
+                gpu_rx_throughput.append(gpu.get('rx_throughput'))
 
             # Build denormalized GPU process list for LatestSnapshot.
             # NOTE: We intentionally do NOT write to a time-series table.
@@ -693,6 +702,8 @@ def process_ingest(rig_uuid, data, owner_id, rig=None, enrolled_by_key_changed=F
                 'gpu_pcie_max_gen_json': gpu_pcie_max_gen,
                 'gpu_pcie_width_json': gpu_pcie_width,
                 'gpu_pcie_max_width_json': gpu_pcie_max_width,
+                'gpu_tx_throughput_json': gpu_tx_throughput,
+                'gpu_rx_throughput_json': gpu_rx_throughput,
                  # Phase 2 static identifiers arrays
                  'gpu_vbios_json': gpu_vbios,
                  'gpu_pci_bus_ids_json': gpu_pci_bus_ids,

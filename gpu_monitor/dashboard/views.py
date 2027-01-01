@@ -421,6 +421,9 @@ def _build_gpu_metrics(snapshot):
             'pcie_max_gen': _json_get(snapshot.gpu_pcie_max_gen_json, i),
             'pcie_current_width': _json_get(snapshot.gpu_pcie_width_json, i),
             'pcie_max_width': _json_get(snapshot.gpu_pcie_max_width_json, i),
+            # NEW: PCIe throughput, KB/s (schema 1.23; None for older agents)
+            'tx_throughput': _json_get(snapshot.gpu_tx_throughput_json, i),
+            'rx_throughput': _json_get(snapshot.gpu_rx_throughput_json, i),
         })
     return metrics
 

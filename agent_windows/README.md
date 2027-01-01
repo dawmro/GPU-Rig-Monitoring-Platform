@@ -1,6 +1,6 @@
 # GPU Rig Monitoring Agent — Windows
 
-**Version:** 1.18.0-win | **Schema:** 1.22
+**Version:** 1.18.1-win | **Schema:** 1.23
 
 Windows-compatible agent for the GPU Rig Monitoring Platform. Collects hardware/software metrics and sends them to the monitoring server via HTTPS.
 
@@ -200,7 +200,7 @@ agent_windows/
 | Motherboard (manufacturer, model, BIOS) | WMI (`Win32_BaseBoard`, `Win32_BIOS`) | ✅ | ✅ |
 | Storage (partitions, capacity, usage, SMART, read/write bytes, IOPS) | psutil + WMI | ✅ | ✅ |
 | Network (interfaces, bytes, errors, speed) | psutil + WMI | ✅ | ✅ |
-| GPU (model, memory, util, temp, power, fan, PCIe link, core/mem clocks, **AIB subvendor**, **board part number**) | `nvidia-ml-py` | ✅* | ✅* |
+| GPU (model, memory, util, temp, power, fan, PCIe link, **PCIe TX/RX throughput (KB/s)**, core/mem clocks, **AIB subvendor**, **board part number**) | `nvidia-ml-py` | ✅* | ✅* |
 || GPU **Phase 3: thermal thresholds, max clocks (graphics/mem/SM/video), MIG mode, BAR1 memory, VRAM bandwidth saturation** | `nvidia-ml-py` | ✅* | ✅* |
 || GPU processes (per-process: name, type C/G, memory) | `nvidia-smi` (per-GPU) | ✅* | ✅* |
 | Docker containers (name, image, status, container_id, uptime) | `docker` CLI (subprocess) | ✅† | ✅† |

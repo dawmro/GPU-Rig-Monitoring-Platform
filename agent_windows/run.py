@@ -64,7 +64,7 @@ import yaml
 import requests
 
 __version__ = '1.18.1-win'
-__schema_version__ = '1.22'
+__schema_version__ = '1.23'
 
 _GPU_COUNT_UNSET = object()
 

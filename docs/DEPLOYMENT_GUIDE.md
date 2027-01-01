@@ -290,6 +290,10 @@ API_KEY_LOOKUP_SECRET=your-64-char-hex-secret-here
 # EMAIL_HOST_USER=youragent@gmail.com
 # EMAIL_HOST_PASSWORD=*** efgh ijkl mnop
 # DEFAULT_FROM_EMAIL=noreply@yourdomain.com
+
+# Base URL used for the rig link in alert emails (cron-rendered, no request
+# host). Leave empty/unset to omit the link instead of guessing a host.
+# SITE_URL=https://yourdomain.com
 ```
 
 > **Email setup (optional):** For password recovery via Gmail SMTP, see §7.5 in the Architecture doc. Leave `EMAIL_HOST` commented out for development (emails print to console).
@@ -758,6 +762,26 @@ This runs every 2 minutes as recommended by the architecture specification.
 >
 > **Note:** The wrapper script uses `bash` explicitly because inline `source` doesn't work in cron's default `/bin/sh` shell. The wrapper must source `.env` with `set -a && source .env && set +a` **before** calling `python manage.py` — Django reads DB credentials from `os.environ`, and without sourcing `.env` the DB password is empty, causing `password authentication failed`.
 
+### 6.1b Alert Check Cron
+
+Alert rules are evaluated by a management command, one pass per minute:
+
+```bash
+sudo cp gpu_monitor/deploy/check_alerts.sh /opt/gpu_monitor/deploy/check_alerts.sh
+sudo chmod +x /opt/gpu_monitor/deploy/check_alerts.sh
+
+echo '* * * * * root bash /opt/gpu_monitor/deploy/check_alerts.sh' | sudo tee /etc/cron.d/monitoring-alerts
+sudo systemctl restart cron
+```
+
+- The wrapper runs `flock -n /tmp/gpu_monitor_check_alerts.lock`, so overlapping passes cannot double-send mail.
+- Output goes to `/opt/gpu_monitor/logs/alerts.log` (weekly rotation in `deploy/logrotate.conf`).
+- `check_alerts` reads `Rig` + `LatestSnapshot` only — never the timeseries tables (guard: `alerts.E002`).
+- The offline rule follows `Rig.status`, maintained by the 2-minute `update_rig_status` cron above; keep both jobs enabled.
+- Mail links are built from `SITE_URL` (`.env`); when it is empty the mail omits the link.
+- Mail is rendered in the recipient's last selected interface language (`User.language`), falling back to `LANGUAGE_CODE` if never picked.
+- Dry check with no writes or mail: `python manage.py check_alerts --dry-run`. To stop alert mail, disable the cron or untick every rule in Profile.
+
 ### 6.2 Dashboard Features
 
 The rig detail page has three tabs:
@@ -827,6 +851,7 @@ This configures rotation for:
 | `gunicorn-error.log` | Weekly | 8 weeks | Low volume |
 | `cleanup.log` | Weekly | 8 weeks | From data_retention.sh |
 | `rig_status.log` | Weekly | 4 weeks | From update_rig_status.sh cron |
+| `alerts.log` | Weekly | 4 weeks | From check_alerts.sh cron (every minute) |
 | `agent cron.log` | Weekly | 4 weeks | From agent cron |
 | `agent cleanup-cron.log` | Weekly | 8 weeks | From data_retention.sh cron wrapper |
 | `agent update.log` | Weekly | 4 weeks | From agent check_update.py |

@@ -1,7 +1,7 @@
 # Alerting & Notifications — Implementation Plan
 
-**Branch:** `feat/fleet-ops-features` (off `main` @ `66613a5`)
-**Status:** DRAFT — waiting for approval before code
+**Branch:** `feat/alerting-notifications` (off `main` @ `2ed950e`)
+**Status:** IMPLEMENTED 2027-01-01 — awaiting merge (commits 1–5 as planned below)
 **Spec:** `docs/FUTURE_FEATURES.md` §1 (revision 3)
 **Scope:** per-user email alerts evaluated by a 60 s management command against
 `LatestSnapshot` only; fixed rule catalog toggled in Profile; alert state persisted in

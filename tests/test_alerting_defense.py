@@ -1,0 +1,138 @@
+"""Defense test: alerting pipeline (rule catalog -> state -> mail).
+
+Guards the failure classes the alerting feature can hit silently:
+  1. Catalog rule misconfigured (missing extractor/threshold/bounds) -> fires nothing.
+  2. check_alerts reaching into the timeseries tables from a 60 s cron.
+  3. State tables / unique key / migration missing.
+  4. Profile selection action or mail templates missing.
+  5. SITE_URL setting dropped (mail links silently disappear).
+  6. rig_delete forgetting to clean alert rows.
+
+Standalone script (Django setup, no DB writes):
+    DB_PASSWORD=... DJANGO_ALLOWED_HOSTS='*' python3 tests/test_alerting_defense.py
+"""
+import os
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _paths import GPU_MONITOR_DIR  # noqa: E402
+
+sys.path.insert(0, str(GPU_MONITOR_DIR))
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'gpu_monitor.settings')
+
+import django  # noqa: E402
+django.setup()
+
+from django.conf import settings  # noqa: E402
+from django.template.loader import get_template  # noqa: E402
+
+from alerts import checks as alert_checks  # noqa: E402
+from alerts import rules  # noqa: E402
+from alerts.management.commands import check_alerts  # noqa: E402
+from alerts.models import AlertEvent, AlertRule, AlertState  # noqa: E402
+
+PROJECT_ROOT = Path(GPU_MONITOR_DIR).parent
+EXPECTED_RULES = (
+    'rig_offline', 'rig_recovered', 'gpu_temp', 'cpu_temp',
+    'storage_usage', 'memory_usage',
+)
+FORBIDDEN_TOKENS = ('MetricSnapshot', 'GPUMetric', 'StorageMetric')
+
+
+def main():
+    # 1. Catalog: keys, extractor/status split, bounds
+    assert tuple(rules.RULES) == EXPECTED_RULES, (
+        f'catalog keys changed: {tuple(rules.RULES)}'
+    )
+    for key, spec in rules.RULES.items():
+        if spec.is_status:
+            assert spec.extract is None and spec.threshold is None, key
+        else:
+            assert callable(spec.extract), f'{key} has no extractor'
+            assert spec.threshold is not None, f'{key} has no threshold'
+            t = spec.threshold
+            assert t.min < t.default <= t.max, f'{key} threshold bounds'
+            assert 0 <= t.clear_margin < t.default, f'{key} clear margin'
+            assert spec.duration_s >= 0, f'{key} duration'
+    print('ok 1: six catalog rules with extractor/status split and valid bounds')
+
+    # 2. System checks: catalog valid, no timeseries source references
+    assert alert_checks.check_rule_catalog(None) == [], 'alerts.E001 reported errors'
+    assert alert_checks.check_no_timeseries_source(None) == [], 'alerts.E002 reported errors'
+    print('ok 2: alerts.E001/E002 report no errors')
+
+    # 3. State / event / rule models and the per-subject unique key
+    rule_fields = {f.name for f in AlertRule._meta.get_fields()}
+    assert {'user', 'rule_key', 'is_enabled', 'threshold'} <= rule_fields
+    state_fields = {f.name for f in AlertState._meta.get_fields()}
+    assert {'user', 'rule_key', 'rig', 'subject', 'state', 'breach_since',
+            'fired_at', 'resolved_at', 'last_value'} <= state_fields
+    event_fields = {f.name for f in AlertEvent._meta.get_fields()}
+    assert {'user', 'rule_key', 'rig', 'subject', 'event_type', 'value',
+            'delivered', 'attempts', 'error', 'message'} <= event_fields
+    constraint_names = {c.name for c in AlertState._meta.constraints}
+    assert 'uniq_alert_state' in constraint_names, 'AlertState unique key missing'
+    assert AlertState._meta.db_table == 'alerts_alertstate'
+    assert AlertEvent._meta.db_table == 'alerts_alertevent'
+    assert AlertRule._meta.db_table == 'alerts_alertrule'
+    migration = (Path(GPU_MONITOR_DIR) / 'alerts' / 'migrations' / '0001_initial.py')
+    assert migration.exists(), 'alerts migration missing'
+    print('ok 3: AlertRule/AlertState/AlertEvent models, unique key and migration present')
+
+    # 4. Command stays on Rig + LatestSnapshot; one snapshot query per user
+    import inspect
+    source = inspect.getsource(check_alerts)
+    for token in FORBIDDEN_TOKENS:
+        assert token not in source, (
+            f'check_alerts references {token} — must read LatestSnapshot only'
+        )
+    assert 'LatestSnapshot.objects.filter(rig_uuid__in=rig_uuids)' in source, (
+        'command no longer loads snapshots in one query per user'
+    )
+    assert 'if not enabled:' in source, (
+        'users with no enabled rules must be skipped before rig/snapshot queries'
+    )
+    print('ok 4: check_alerts reads snapshots only and skips disabled users')
+
+    # 5. Templates exist and the command renders them
+    for template_name in ('alerts/alert_email.txt', 'alerts/alert_email_subject.txt'):
+        get_template(template_name)
+    assert 'alerts/alert_email.txt' in source
+    assert 'alerts/alert_email_subject.txt' in source
+    assert 'override(language)' in source, 'mail language override missing'
+    assert 'except Exception' in source, 'send failure must be caught per recipient'
+    print('ok 5: mail templates load; language override and per-recipient try/except present')
+
+    # 6. SITE_URL setting exists (empty default allowed, link omitted)
+    assert hasattr(settings, 'SITE_URL'), 'settings.SITE_URL missing'
+    print('ok 6: settings.SITE_URL present')
+
+    # 7. Profile selection action + section
+    views_source = (Path(GPU_MONITOR_DIR) / 'accounts' / 'views.py').read_text()
+    assert 'update_alert_rules' in views_source
+    assert 'AlertRule.objects.update_or_create' in views_source
+    profile_template = (Path(GPU_MONITOR_DIR) / 'templates' / 'accounts' /
+                        'profile.html').read_text()
+    assert 'alert_rule_sections' in profile_template
+    assert 'rule_{{ rule.spec.key }}_threshold' in profile_template
+    print('ok 7: profile alert-rules action and form fields present')
+
+    # 8. rig_delete cleans alert rows explicitly
+    dashboard_source = (Path(GPU_MONITOR_DIR) / 'dashboard' / 'views.py').read_text()
+    assert 'AlertState.objects.filter(rig_id=uuid).delete()' in dashboard_source
+    assert 'AlertEvent.objects.filter(rig_id=uuid).delete()' in dashboard_source
+    print('ok 8: rig_delete removes AlertState/AlertEvent')
+
+    # 9. Catalog strings are in the i18n translation memory
+    tsv = (PROJECT_ROOT / 'i18n' / 'ui_strings.tsv').read_text(encoding='utf-8')
+    for key, spec in rules.RULES.items():
+        assert spec.label in tsv, f'{key} label missing from ui_strings.tsv'
+        assert spec.description in tsv, f'{key} description missing from ui_strings.tsv'
+    print('ok 9: rule labels and descriptions present in i18n/ui_strings.tsv')
+
+    print('\nAll alerting defense checks passed.')
+
+
+if __name__ == '__main__':
+    main()

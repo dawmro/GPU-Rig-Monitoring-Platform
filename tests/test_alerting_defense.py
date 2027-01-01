@@ -132,14 +132,18 @@ def main():
     print('ok 9: rule labels and descriptions present in i18n/ui_strings.tsv')
 
     # 10. Deploy sync copies every app (2027-01-01 ModuleNotFoundError: alerts.models)
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
     from django.apps import apps as django_apps
+    from django.test import override_settings
     from dashboard.checks import check_sync_script_covers_apps
 
     base_dir = Path(settings.BASE_DIR).resolve()
     discovered = []
     for config in django_apps.get_app_configs():
         app_path = Path(config.path).resolve()
-        if base_dir not in app_path.parents:
+        if app_path.parent != base_dir:
             continue
         assert (app_path / 'apps.py').is_file(), f'{config.label} has no apps.py'
         discovered.append(config.label)
@@ -150,7 +154,32 @@ def main():
     assert 'apps.py' in sync_script and 'APPS+=' in sync_script, (
         'sync_to_opt.sh must auto-discover apps with apps.py (not a hardcoded list)'
     )
-    print('ok 10: sync_to_opt.sh auto-discovers all local apps (incl. alerts); dashboard.E004 clean')
+
+    # Deployed tree shape: venv sits under BASE_DIR and must not be mistaken for a
+    # project app (this was a real false positive: django_htmx has no apps.py).
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        opt = Path(tmp) / 'gpu_monitor'
+        local_app = opt / 'alerts'
+        local_app.mkdir(parents=True)
+        (local_app / 'apps.py').write_text('')
+        venv_app = opt / 'venv' / 'lib' / 'python3.12' / 'site-packages' / 'django_htmx'
+        venv_app.mkdir(parents=True)
+        broken_app = opt / 'broken'
+        broken_app.mkdir()
+        configs = [
+            SimpleNamespace(label='alerts', path=str(local_app)),
+            SimpleNamespace(label='django_htmx', path=str(venv_app)),
+            SimpleNamespace(label='broken', path=str(broken_app)),
+        ]
+        with override_settings(BASE_DIR=opt), \
+                patch('dashboard.checks.apps.get_app_configs', return_value=configs):
+            errors = [e for e in check_sync_script_covers_apps(None)
+                      if e.id == 'dashboard.E004' and 'apps.py' in e.msg]
+        messages = ' '.join(e.msg for e in errors)
+        assert 'django_htmx' not in messages, 'venv app wrongly flagged as project app'
+        assert 'broken' in messages, 'local app without apps.py must be flagged'
+    print('ok 10: sync_to_opt.sh auto-discovers all apps (incl. alerts); E004 ignores venv apps')
 
     print('\nAll alerting defense checks passed.')
 

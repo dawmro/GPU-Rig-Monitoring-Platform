@@ -397,8 +397,11 @@ def check_sync_script_covers_apps(app_configs, **kwargs):
     project_dir = Path(settings.BASE_DIR).resolve()
     for config in apps.get_app_configs():
         app_path = Path(config.path).resolve()
-        if project_dir not in app_path.parents:
-            continue  # django.contrib.* and other third-party apps
+        # Only project apps: they sit directly under BASE_DIR (accounts/, alerts/, …).
+        # A plain "is under BASE_DIR" test also matches the venv on the deployed tree
+        # (/opt/gpu_monitor/venv/site-packages/django_htmx), which must be ignored.
+        if app_path.parent != project_dir:
+            continue
         if not (app_path / "apps.py").is_file():
             errors.append(Error(
                 f"App '{config.label}' ({app_path.name}) has no apps.py, so "

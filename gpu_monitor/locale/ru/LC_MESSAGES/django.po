@@ -4172,3 +4172,23 @@ msgstr "Новых оповещений нет."
 # Translators: alerts/_alert_bell_list.html truncation note
 msgid "Showing the newest alerts only."
 msgstr "Показаны только самые новые оповещения."
+
+# Translators: accounts/profile.html alerts explanation heading
+msgid "How alerts work"
+msgstr "Как работают оповещения"
+
+# Translators: accounts/profile.html alerts explanation
+msgid "Email is sent once when a rule triggers and once when it clears. Temperature, memory and disk rules trigger only after the value stays above the threshold for 5 minutes. The “Rig back online” email is sent only when that rule is enabled."
+msgstr "Письмо отправляется один раз, когда правило срабатывает, и один раз, когда проблема устранена. Правила температуры, памяти и диска срабатывают только после того, как значение держится выше порога 5 минут. Письмо «Rig снова онлайн» отправляется, только если это правило включено."
+
+# Translators: accounts/profile.html alerts explanation
+msgid "New events also appear in the alert bell in the navigation bar. “Clear” only marks them as seen on the dashboard — it does not re-arm the alert and does not send email."
+msgstr "Новые события также появляются в колокольчике оповещений на панели навигации. «Очистить» лишь отмечает их как просмотренные в панели — это не перевзводит оповещение и не отправляет письмо."
+
+# Translators: accounts/profile.html alerts explanation
+msgid "There is no manual re-arm button: an alert stays active until the problem is fixed. A metric rule re-arms only after the reading falls at least 5 below the threshold (for example below 80 °C for an 85 °C rule, below 85%% for a 90%% disk rule) and then rises above the threshold again for 5 minutes. A rig must come back online before it can trigger another offline alert."
+msgstr "Кнопки ручного перевзвода нет: оповещение остаётся активным, пока проблема не устранена. Правило метрики перевзводится только после того, как показание опустится минимум на 5 ниже порога (например, ниже 80 °C для правила 85 °C, ниже 85%% для правила диска 90%%) и затем снова превысит порог на 5 минут. Rig должен снова выйти онлайн, прежде чем сможет вызвать очередное оповещение об офлайне."
+
+# Translators: accounts/profile.html alerts explanation
+msgid "No further email is sent while the condition stays above the threshold."
+msgstr "Пока условие остаётся выше порога, новые письма не отправляются."

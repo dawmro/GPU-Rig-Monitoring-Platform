@@ -135,6 +135,15 @@ class ProfileAlertRulesTests(TestCase):
         self.assertIn('checked', _input_tag(content, 'rule_rig_offline_enabled'))
         self.assertNotIn('checked', _input_tag(content, 'rule_gpu_temp_enabled'))
 
+    def test_profile_explains_trigger_clear_and_rearm_rules(self):
+        response = self.client.get(reverse('accounts:profile'))
+
+        self.assertContains(response, 'How alerts work')
+        self.assertContains(response, 'Email is sent once when a rule triggers')
+        self.assertContains(response, 'does not re-arm the alert')
+        self.assertContains(response, 'There is no manual re-arm button')
+        self.assertContains(response, 'below 80 °C for an 85 °C rule')
+
     def test_save_enables_rule_and_stores_threshold(self):
         response = self._post({'rule_gpu_temp_enabled': 'on',
                                'rule_gpu_temp_threshold': '90'})

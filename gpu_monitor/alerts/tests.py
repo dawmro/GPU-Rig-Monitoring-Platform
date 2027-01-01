@@ -51,6 +51,11 @@ class RuleCatalogTests(SimpleTestCase):
                 self.assertTrue(callable(spec.extract), key)
                 self.assertIsNotNone(spec.threshold, key)
 
+    def test_every_metric_rule_sustains_five_minutes(self):
+        for key, spec in rules.RULES.items():
+            if not spec.is_status:
+                self.assertEqual(spec.duration_s, 300, key)
+
     def test_threshold_defaults_inside_bounds(self):
         for key, spec in rules.RULES.items():
             if spec.threshold is None:
@@ -217,16 +222,21 @@ class CheckAlertsCommandTests(TestCase):
         self.assertEqual(len(mail.outbox), 2)
         self.assertIn('Cleared', mail.outbox[1].body)
 
-    def test_storage_usage_duration_zero_fires_immediately(self):
+    def test_storage_usage_requires_sustained_five_minutes(self):
         self._snapshot(storage_devices_json=['/dev/sda'],
                        storage_usage_pcts_json=[95.0])
         self._set_rule(self.user, 'storage_usage')
 
         self._run()
-
         state = AlertState.objects.get(rule_key='storage_usage')
-        self.assertEqual(state.state, AlertState.State.FIRING)
+        self.assertEqual(state.state, AlertState.State.PENDING)
         self.assertEqual(state.subject, 'disk:/dev/sda')
+        self.assertEqual(len(mail.outbox), 0)
+
+        self._age_breach('storage_usage', 301)
+        self._run()
+        state.refresh_from_db()
+        self.assertEqual(state.state, AlertState.State.FIRING)
         self.assertEqual(len(mail.outbox), 1)
 
     def test_two_hot_gpus_produce_one_email_two_events(self):
@@ -246,6 +256,8 @@ class CheckAlertsCommandTests(TestCase):
         self._snapshot(storage_devices_json=['/dev/sda', '/dev/sdb'],
                        storage_usage_pcts_json=[95.0, 95.0])
         self._set_rule(self.user, 'storage_usage')
+        self._run()
+        self._age_breach('storage_usage', 301)
         self._run()
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(AlertState.objects.filter(state=AlertState.State.FIRING).count(), 2)

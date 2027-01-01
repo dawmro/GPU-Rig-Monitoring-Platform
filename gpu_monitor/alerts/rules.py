@@ -124,7 +124,7 @@ _SPECS = [
         group='storage',
         default_enabled=False,
         threshold=Threshold(default=90.0, min=50.0, max=100.0, unit='%', clear_margin=5.0),
-        duration_s=0,
+        duration_s=300,
         extract=_storage_usage,
     ),
     RuleSpec(

@@ -25,6 +25,7 @@ saved language.
 | 9 | Send failure | Catch per recipient, record on the event, retry next run, continue the batch. |
 | 10 | Language | New `User.language`; mail rendered inside `translation.override(...)`. |
 | 11 | Mail URL | New `SITE_URL` env setting; if empty, mail omits the rig link (no guessed host). |
+| 12 | Re-arm | No manual re-arm endpoint/button (would let a user re-mail an unfixed problem on demand and exhaust SMTP). A rule re-arms only when the condition clears, then breaches for `duration_s` again. Every metric rule (GPU/CPU temp, memory, disk) sustains 5 min. |
 
 **Mail wording:** a status episode's recovery mail reads **"Rig back online"** (not
 "Rig offline: Cleared"); status rules carry no Alert/Cleared suffix at all. Metric rules
@@ -181,7 +182,7 @@ RULES: dict[str, RuleSpec]        # insertion order = profile display order
 | `rig_recovered` | **True** | — | 0 | status rule: recovery mail for the episode |
 | `gpu_temp` | False | 85 °C / 50–110 / 5 | 300 s | `[(f'gpu:{i}', t) for i, t in enumerate(gpu_temps_json) if t is not None]` |
 | `cpu_temp` | False | 85 °C / 50–110 / 5 | 300 s | `[('', cpu_temp_c)]` if not None else `[]` |
-| `storage_usage` | False | 90 % / 50–100 / 5 | 0 | `zip(storage_devices_json, storage_usage_pcts_json)` → `(f'disk:{dev}', pct)` |
+| `storage_usage` | False | 90 % / 50–100 / 5 | 300 | `zip(storage_devices_json, storage_usage_pcts_json)` → `(f'disk:{dev}', pct)` |
 | `memory_usage` | False | 95 % / 50–100 / 5 | 300 s | `mem_used_bytes / mem_total_bytes * 100` if both non-zero |
 
 - `rig_recovered` has **no `AlertState` rows**; it is a flag read from `AlertRule` when
@@ -504,7 +505,11 @@ class AlertEvent(models.Model):
   deleted and disappears automatically.
 - Per user, own rigs only. Admin sees nothing extra — same rule as mail.
 - Clear = "I have seen these on the dashboard", not "stop alerting": rules and the cron
-  are untouched.
+  are untouched, and it does **not** re-arm the alert (`AlertState` is not modified).
+  No manual re-arm button is added on purpose — re-arming on demand would let a user
+  spam the same alert and exhaust the SMTP quota; re-arm happens only when the condition
+  clears and breaches again. The Profile page explains this (trigger/clear/re-arm rules
+  and the threshold − 5 clear margin) in a "How alerts work" box.
 
 ### Views / urls / templates
 - `alerts/views.py`:

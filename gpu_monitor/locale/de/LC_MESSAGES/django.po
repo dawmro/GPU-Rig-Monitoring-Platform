@@ -4152,3 +4152,23 @@ msgstr "Keine neuen Alarme."
 # Translators: alerts/_alert_bell_list.html truncation note
 msgid "Showing the newest alerts only."
 msgstr "Es werden nur die neuesten Alarme angezeigt."
+
+# Translators: accounts/profile.html alerts explanation heading
+msgid "How alerts work"
+msgstr "So funktionieren Alarme"
+
+# Translators: accounts/profile.html alerts explanation
+msgid "Email is sent once when a rule triggers and once when it clears. Temperature, memory and disk rules trigger only after the value stays above the threshold for 5 minutes. The “Rig back online” email is sent only when that rule is enabled."
+msgstr "Eine E-Mail wird einmal ausgelöst, wenn eine Regel greift, und einmal, wenn das Problem behoben ist. Temperatur-, Speicher- und Festplattenregeln lösen erst aus, wenn der Wert 5 Minuten lang über der Schwelle bleibt. Die E-Mail „Rig wieder online“ wird nur gesendet, wenn diese Regel aktiviert ist."
+
+# Translators: accounts/profile.html alerts explanation
+msgid "New events also appear in the alert bell in the navigation bar. “Clear” only marks them as seen on the dashboard — it does not re-arm the alert and does not send email."
+msgstr "Neue Ereignisse erscheinen außerdem in der Alarmglocke in der Navigationsleiste. „Zurücksetzen“ markiert sie nur im Dashboard als gesehen — es aktiviert den Alarm nicht neu und sendet keine E-Mail."
+
+# Translators: accounts/profile.html alerts explanation
+msgid "There is no manual re-arm button: an alert stays active until the problem is fixed. A metric rule re-arms only after the reading falls at least 5 below the threshold (for example below 80 °C for an 85 °C rule, below 85%% for a 90%% disk rule) and then rises above the threshold again for 5 minutes. A rig must come back online before it can trigger another offline alert."
+msgstr "Es gibt keine manuelle Schaltfläche zum erneuten Scharfschalten: Ein Alarm bleibt aktiv, bis das Problem behoben ist. Eine Metrikregel wird erst wieder scharfgeschaltet, wenn der Messwert mindestens 5 unter die Schwelle fällt (zum Beispiel unter 80 °C bei einer 85-°C-Regel, unter 85 %% bei einer 90-%%-Festplattenregel) und dann wieder 5 Minuten lang über der Schwelle liegt. Ein Rig muss wieder online sein, bevor es einen weiteren Offline-Alarm auslösen kann."
+
+# Translators: accounts/profile.html alerts explanation
+msgid "No further email is sent while the condition stays above the threshold."
+msgstr "Solange die Bedingung über der Schwelle bleibt, wird keine weitere E-Mail gesendet."

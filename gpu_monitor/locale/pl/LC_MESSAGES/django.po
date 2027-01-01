@@ -4172,3 +4172,23 @@ msgstr "Brak nowych alertów."
 # Translators: alerts/_alert_bell_list.html truncation note
 msgid "Showing the newest alerts only."
 msgstr "Wyświetlane są tylko najnowsze alerty."
+
+# Translators: accounts/profile.html alerts explanation heading
+msgid "How alerts work"
+msgstr "Jak działają alerty"
+
+# Translators: accounts/profile.html alerts explanation
+msgid "Email is sent once when a rule triggers and once when it clears. Temperature, memory and disk rules trigger only after the value stays above the threshold for 5 minutes. The “Rig back online” email is sent only when that rule is enabled."
+msgstr "E-mail jest wysyłany raz, gdy reguła zostaje wyzwolona, i raz, gdy problem ustaje. Reguły temperatury, pamięci i dysku wyzwalają się dopiero po utrzymywaniu wartości powyżej progu przez 5 minut. E-mail „Rig z powrotem online” jest wysyłany tylko wtedy, gdy ta reguła jest włączona."
+
+# Translators: accounts/profile.html alerts explanation
+msgid "New events also appear in the alert bell in the navigation bar. “Clear” only marks them as seen on the dashboard — it does not re-arm the alert and does not send email."
+msgstr "Nowe zdarzenia pojawiają się też w dzwonku alertów na pasku nawigacji. „Wyczyść” tylko oznacza je jako widziane w panelu — nie uzbraja alertu ponownie i nie wysyła e-maila."
+
+# Translators: accounts/profile.html alerts explanation
+msgid "There is no manual re-arm button: an alert stays active until the problem is fixed. A metric rule re-arms only after the reading falls at least 5 below the threshold (for example below 80 °C for an 85 °C rule, below 85%% for a 90%% disk rule) and then rises above the threshold again for 5 minutes. A rig must come back online before it can trigger another offline alert."
+msgstr "Nie ma przycisku ręcznego ponownego uzbrojenia: alert pozostaje aktywny, dopóki problem nie zostanie naprawiony. Reguła metryki uzbraja się ponownie dopiero, gdy odczyt spadnie co najmniej 5 poniżej progu (na przykład poniżej 80 °C dla reguły 85 °C, poniżej 85%% dla reguły dysku 90%%) i następnie znów przekroczy próg na 5 minut. Rig musi wrócić do stanu online, zanim może wywołać kolejny alert offline."
+
+# Translators: accounts/profile.html alerts explanation
+msgid "No further email is sent while the condition stays above the threshold."
+msgstr "Dopóki warunek pozostaje powyżej progu, nie jest wysyłany żaden kolejny e-mail."

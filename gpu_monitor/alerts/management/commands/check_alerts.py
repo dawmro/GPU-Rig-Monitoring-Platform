@@ -23,6 +23,7 @@ from django.utils.translation import override
 
 from alerts import rules as alert_rules
 from alerts.models import AlertEvent, AlertRule, AlertState
+from alerts.presentation import event_display, format_value
 from metrics_app.models import LatestSnapshot
 from rigs.models import Rig
 
@@ -33,12 +34,6 @@ RECOVERED = AlertEvent.EventType.RECOVERED
 OK = AlertState.State.OK
 PENDING = AlertState.State.PENDING
 FIRING = AlertState.State.FIRING
-
-
-def _format_value(value, unit):
-    if value is None:
-        return ''
-    return f'{round(float(value), 1):g}{unit}'
 
 
 class Command(BaseCommand):
@@ -289,8 +284,8 @@ class Command(BaseCommand):
             user=user, rule_key=spec.key, rig=rig, subject=subject,
             event_type=TRIGGERED, value=value,
             message=(
-                f'{spec.label}: {_format_value(value, unit)} >= '
-                f'{_format_value(threshold, unit)} on {rig.name}'
+                f'{spec.label}: {format_value(value, unit)} >= '
+                f'{format_value(threshold, unit)} on {rig.name}'
             ),
             delivered=False,
         )
@@ -315,7 +310,7 @@ class Command(BaseCommand):
             return None
         spec = alert_rules.RULES.get(rule_key)
         unit = spec.threshold.unit if spec and spec.threshold else ''
-        value_text = _format_value(value, unit)
+        value_text = format_value(value, unit)
         if rule_key == 'rig_offline':
             message = f'Rig back online: {rig.name}'
         else:
@@ -378,46 +373,8 @@ class Command(BaseCommand):
         items = []
         rig_names = []
         for event in events:
-            spec = alert_rules.RULES.get(event.rule_key)
             row = rule_rows.get(event.rule_key)
-            is_status = event.rule_key == 'rig_offline'
-            if is_status and event.event_type == RECOVERED:
-                # A status episode's recovery is named after what the operator
-                # sees ("Rig back online"), not "Rig offline: Cleared".
-                label = _(alert_rules.RULES['rig_recovered'].label)
-            else:
-                label = _(spec.label) if spec else event.rule_key
-            # Status rules already say what happened; no Alert/Cleared suffix.
-            kind_label = ''
-            if not is_status:
-                kind_label = _('Alert') if event.event_type == TRIGGERED else _('Cleared')
-            unit = spec.threshold.unit if spec and spec.threshold else ''
-
-            kind, subject_value = alert_rules.split_subject(event.subject)
-            if kind == 'gpu':
-                subject_label = _('GPU %(index)s') % {'index': subject_value}
-            elif kind == 'disk':
-                subject_label = _('disk %(device)s') % {'device': subject_value}
-            else:
-                subject_label = ''
-
-            value_text = _format_value(event.value, unit)
-            threshold_text = _format_value(
-                alert_rules.effective_threshold(spec, row) if spec and spec.threshold else None,
-                unit,
-            )
-
-            line = event.rig.name
-            if subject_label:
-                line += f' / {subject_label}'
-            line += f' — {label}'
-            if kind_label:
-                line += f': {kind_label}'
-            if value_text:
-                line += f' — {value_text}'
-                if threshold_text:
-                    line += f' ({_("threshold")} {threshold_text})'
-            line += f' — {event.created_at.strftime("%Y-%m-%d %H:%M UTC")}'
+            display = event_display(event, row)
 
             url = ''
             if settings.SITE_URL:
@@ -425,9 +382,9 @@ class Command(BaseCommand):
 
             items.append({
                 'rig': event.rig.name,
-                'rule': label,
-                'value_text': value_text,
-                'line': line,
+                'rule': display['label'],
+                'value_text': display['value_text'],
+                'line': display['line'],
                 'url': url,
             })
             if event.rig.name not in rig_names:

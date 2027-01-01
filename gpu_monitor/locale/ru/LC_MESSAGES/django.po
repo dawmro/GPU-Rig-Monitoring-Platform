@@ -4156,3 +4156,19 @@ msgstr "диск %(device)s"
 # Translators: alert email line; alert rule threshold
 msgid "threshold"
 msgstr "порог"
+
+# Translators: alerts/_alert_bell_badge.html bell label
+msgid "Alerts"
+msgstr "Оповещения"
+
+# Translators: alerts/_alert_bell_list.html header
+msgid "New alerts"
+msgstr "Новые оповещения"
+
+# Translators: alerts/_alert_bell_list.html empty state
+msgid "No new alerts."
+msgstr "Новых оповещений нет."
+
+# Translators: alerts/_alert_bell_list.html truncation note
+msgid "Showing the newest alerts only."
+msgstr "Показаны только самые новые оповещения."

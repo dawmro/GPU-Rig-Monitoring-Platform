@@ -1019,3 +1019,7 @@ id	source_en	context	pl	de	ru	forms	status
 1019	GPU %(index)s	check_alerts.py subject label	GPU %(index)s	GPU %(index)s	GPU %(index)s	singular	approved
 1020	disk %(device)s	check_alerts.py subject label	dysk %(device)s	Festplatte %(device)s	диск %(device)s	singular	approved
 1021	threshold	alert email line; alert rule threshold	próg	Schwelle	порог	singular	approved
+1022	Alerts	alerts/_alert_bell_badge.html bell label	Alerty	Alarme	Оповещения	singular	approved
+1023	New alerts	alerts/_alert_bell_list.html header	Nowe alerty	Neue Alarme	Новые оповещения	singular	approved
+1024	No new alerts.	alerts/_alert_bell_list.html empty state	Brak nowych alertów.	Keine neuen Alarme.	Новых оповещений нет.	singular	approved
+1025	Showing the newest alerts only.	alerts/_alert_bell_list.html truncation note	Wyświetlane są tylko najnowsze alerty.	Es werden nur die neuesten Alarme angezeigt.	Показаны только самые новые оповещения.	singular	approved

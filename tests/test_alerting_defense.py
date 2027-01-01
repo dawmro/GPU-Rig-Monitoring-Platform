@@ -181,6 +181,26 @@ def main():
         assert 'broken' in messages, 'local app without apps.py must be flagged'
     print('ok 10: sync_to_opt.sh auto-discovers all apps (incl. alerts); E004 ignores venv apps')
 
+    # 11. Dashboard alert bell (unseen events + Clear)
+    from django.urls import reverse
+    state_fields_all = {f.name for f in AlertEvent._meta.get_fields()}
+    assert 'seen_at' in state_fields_all, 'AlertEvent.seen_at missing (bell needs it)'
+    assert reverse('alerts:bell') == '/dashboard/alerts/bell/'
+    assert reverse('alerts:clear') == '/dashboard/alerts/clear/'
+    for tpl in ('alerts/_alert_bell.html', 'alerts/_alert_bell_badge.html',
+                'alerts/_alert_bell_list.html'):
+        get_template(tpl)
+    base_html = (Path(GPU_MONITOR_DIR) / 'templates' / 'base.html').read_text()
+    assert "{% url 'alerts:bell' %}" in base_html, 'base.html does not load the bell'
+    views_src = (Path(GPU_MONITOR_DIR) / 'alerts' / 'views.py').read_text()
+    assert '@require_POST' in views_src and 'seen_at=timezone.now()' in views_src, (
+        'clear endpoint must be POST-only and set seen_at'
+    )
+    assert 'AlertEvent.objects.filter(user=user, seen_at__isnull=True)' in views_src, (
+        'bell must scope unseen events to the requesting user'
+    )
+    print('ok 11: bell templates, urls, base.html include and per-user Clear wired')
+
     print('\nAll alerting defense checks passed.')
 
 

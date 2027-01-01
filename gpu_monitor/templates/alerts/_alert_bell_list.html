@@ -1,0 +1,27 @@
+{% load i18n %}{% with target_id=bell_id|default:'alert-bell' %}
+<div class="flex items-center justify-between gap-2 px-3 py-2 border-b border-gray-700">
+    <span class="text-xs uppercase tracking-wide text-gray-400">{% translate "New alerts" %}</span>
+    {% if events %}
+    <form hx-post="{% url 'alerts:clear' %}" hx-target="#{{ target_id }}" hx-swap="outerHTML">
+        {% csrf_token %}
+        <input type="hidden" name="bell_id" value="{{ target_id }}">
+        <button type="submit"
+                class="text-xs bg-gray-700 hover:bg-gray-600 border border-gray-600 rounded px-2 py-1 text-gray-200 transition-colors">{% translate "Clear" %}</button>
+    </form>
+    {% endif %}
+</div>
+{% if events %}
+<ul class="divide-y divide-gray-700">
+    {% for event in events %}
+    <li class="px-3 py-2">
+        <a href="{{ event.rig_url }}" class="block text-xs text-gray-200 hover:text-white transition-colors">{{ event.line }}</a>
+    </li>
+    {% endfor %}
+</ul>
+{% if has_more_events %}
+<p class="px-3 py-2 text-xs text-gray-500">{% translate "Showing the newest alerts only." %}</p>
+{% endif %}
+{% else %}
+<p class="px-3 py-3 text-xs text-gray-500">{% translate "No new alerts." %}</p>
+{% endif %}
+{% endwith %}

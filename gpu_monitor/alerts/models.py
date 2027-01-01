@@ -107,12 +107,16 @@ class AlertEvent(models.Model):
     delivered = models.BooleanField(default=False)
     attempts = models.PositiveSmallIntegerField(default=0)
     error = models.CharField(max_length=500, blank=True, default='')
+    # Dashboard bell: null = not yet seen in the UI. Set by the Clear action;
+    # rows are never deleted, the table stays the audit/outbox log.
+    seen_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     class Meta:
         db_table = 'alerts_alertevent'
         indexes = [
             models.Index(fields=['user', 'delivered']),
+            models.Index(fields=['user', 'seen_at']),
             models.Index(fields=['rig', '-created_at']),
         ]
 

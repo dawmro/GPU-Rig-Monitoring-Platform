@@ -270,12 +270,11 @@ Alerts use the same path:
 Email only · no admin/fleet copies · no per-rig or per-tag rule scope · no repeat
 reminders, acknowledge, quiet hours (the 3 AM rig-down mail is the point) · no
 SMART-health rule until the agent sends `smart_health` · no custom/free-form metrics ·
-no cost/idle alerts (those need aggregate evaluators, §5/§7) · no in-app bell (next
-phase, §1.9).
+no cost/idle alerts (those need aggregate evaluators, §5/§7).
 
-### 1.9 Next phase — in-app alert bell (planned, not in v1)
+### 1.9 In-app alert bell (implemented 2027-01-01)
 Mail is sent on the first occurrence of a transition, so a firing alert is otherwise
-only visible in the inbox. The dashboard should surface it too:
+only visible in the inbox. The dashboard surfaces it too:
 
 - **Bell icon in the nav bar** (authenticated users only). It **flashes** while the user
   has unseen alert events and shows a badge with the unseen count.
@@ -317,7 +316,7 @@ only visible in the inbox. The dashboard should surface it too:
    `translation.override`), `flock` cron wrapper + `/etc/cron.d` entry, documented in
    `docs/DEPLOYMENT_GUIDE.md` and Architecture §4.7.
 5. Tests listed in §1.7.
-6. Next phase (§1.9): nav bell with unseen events + Clear action — planned, not in v1.
+6. §1.9 bell: nav bell with unseen events + Clear action (implemented as follow-up).
 7. Docs + skill update, per the repo's defense rule.
 
 ### Why first

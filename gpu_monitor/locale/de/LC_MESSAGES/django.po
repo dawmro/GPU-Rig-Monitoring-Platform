@@ -4136,3 +4136,19 @@ msgstr "Festplatte %(device)s"
 # Translators: alert email line; alert rule threshold
 msgid "threshold"
 msgstr "Schwelle"
+
+# Translators: alerts/_alert_bell_badge.html bell label
+msgid "Alerts"
+msgstr "Alarme"
+
+# Translators: alerts/_alert_bell_list.html header
+msgid "New alerts"
+msgstr "Neue Alarme"
+
+# Translators: alerts/_alert_bell_list.html empty state
+msgid "No new alerts."
+msgstr "Keine neuen Alarme."
+
+# Translators: alerts/_alert_bell_list.html truncation note
+msgid "Showing the newest alerts only."
+msgstr "Es werden nur die neuesten Alarme angezeigt."

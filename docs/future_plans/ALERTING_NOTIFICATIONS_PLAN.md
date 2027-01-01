@@ -29,7 +29,7 @@ saved language.
 **Mail wording:** a status episode's recovery mail reads **"Rig back online"** (not
 "Rig offline: Cleared"); status rules carry no Alert/Cleared suffix at all. Metric rules
 keep `Rule: Alert` / `Rule: Cleared`.
-**Not in v1:** the in-app alert bell — planned in §14.
+**In-app bell (follow-up):** implemented on the same branch, see §14.
 
 ---
 
@@ -478,7 +478,7 @@ nothing.
 
 ---
 
-## 14. Follow-up (planned, not in this branch): in-app alert bell
+## 14. Follow-up — in-app alert bell (implemented 2027-01-01)
 
 Mail goes out once, on the first occurrence of a transition (no repeats). The dashboard
 has no trace of that event afterwards, so the next phase adds a **flashing bell in the

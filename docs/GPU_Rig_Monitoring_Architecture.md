@@ -525,7 +525,7 @@ debug_mode: false         # Verbose logging
 || `metrics_app` | MetricSnapshot, GPUMetric, StorageMetric, NetworkMetric, LatestDockerContainer, LatestSnapshot, RigStatusEvent | IngestView, HealthView, ChartDataView, RigMetricsView |
 | `dashboard` | — | rig_list, rig_detail, htmx_metrics, htmx_rig_status, rig_rename |
 | `audit` | AuditLog | Middleware-based request logging |
-| `alerts` | AlertRule, AlertState, AlertEvent | `check_alerts` management command (60 s cron), rule selection in Profile |
+| `alerts` | AlertRule, AlertState, AlertEvent | `check_alerts` management command (60 s cron), rule selection in Profile, dashboard bell (`/dashboard/alerts/bell/`, `clear/`) |
 | `dashboard/templatetags` | — | gpu_model_name, gpu_model_short, gpu_compact_summary_json, gpu_temp_cell_json, gpu_util_cell_json, gpu_fan_cell_json, time_since, last_seen_short filters |
 
 ### 4.2b API Key Authentication — HMAC + Argon2 Design

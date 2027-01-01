@@ -10,6 +10,7 @@ from django.core.management import call_command
 from django.db import connection
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
 from django.utils import timezone
 
 from alerts import checks, rules
@@ -477,3 +478,145 @@ class CheckAlertsCommandTests(TestCase):
         self._run()
 
         self.assertIn('You receive this email', mail.outbox[0].body)
+
+
+@override_settings(
+    EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+    SITE_URL='https://rigs.example.test',
+)
+class AlertBellTests(TestCase):
+    """Dashboard bell: unseen AlertEvent rows, per-user, Clear marks seen."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='bell@example.com', email='bell@example.com', password='test-password-1234'
+        )
+        self.rig = Rig.objects.create(owner=self.user, name='rig-a', status=Rig.Status.ONLINE)
+        self.client.force_login(self.user)
+
+    def _event(self, user=None, rig=None, rule_key='rig_offline', event_type='triggered',
+               subject='', value=None, seen_at=None):
+        return AlertEvent.objects.create(
+            user=user or self.user,
+            rig=rig or self.rig,
+            rule_key=rule_key,
+            subject=subject,
+            event_type=event_type,
+            value=value,
+            message='test',
+            delivered=True,
+            seen_at=seen_at,
+        )
+
+    def test_bell_requires_login(self):
+        from django.test import Client
+        response = Client().get(reverse('alerts:bell'))
+        self.assertEqual(response.status_code, 302)
+
+    def test_badge_counts_only_own_unseen_events(self):
+        self._event()
+        self._event()
+        self._event(seen_at=timezone.now())
+        other = User.objects.create_user(
+            username='other2@example.com', email='other2@example.com',
+            password='test-password-1234',
+        )
+        other_rig = Rig.objects.create(owner=other, name='rig-b', status=Rig.Status.OFFLINE)
+        self._event(user=other, rig=other_rig)
+
+        response = self.client.get(reverse('alerts:bell-count'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['unseen_count'], 2)
+        self.assertContains(response, 'animate-pulse')
+        self.assertContains(response, 'bg-red-600')
+
+    def test_badge_not_flashing_when_nothing_unseen(self):
+        response = self.client.get(reverse('alerts:bell-count'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['unseen_count'], 0)
+        self.assertNotContains(response, 'animate-pulse')
+        self.assertNotContains(response, 'bg-red-600')
+
+    def test_clear_marks_own_unseen_events_only(self):
+        mine = self._event()
+        mine_seen = self._event(seen_at=timezone.now())
+        other = User.objects.create_user(
+            username='other3@example.com', email='other3@example.com',
+            password='test-password-1234',
+        )
+        other_rig = Rig.objects.create(owner=other, name='rig-b', status=Rig.Status.OFFLINE)
+        theirs = self._event(user=other, rig=other_rig)
+
+        response = self.client.post(reverse('alerts:clear'))
+
+        self.assertEqual(response.status_code, 302)
+        mine.refresh_from_db()
+        theirs.refresh_from_db()
+        self.assertIsNotNone(mine.seen_at)
+        self.assertIsNone(theirs.seen_at)
+
+        # Idempotent: second clear changes nothing and does not fail.
+        response = self.client.post(reverse('alerts:clear'))
+        self.assertEqual(response.status_code, 302)
+        mine.refresh_from_db()
+        self.assertIsNotNone(mine.seen_at)
+
+    def test_clear_requires_post(self):
+        response = self.client.get(reverse('alerts:clear'))
+        self.assertEqual(response.status_code, 405)
+
+    def test_bell_list_shows_rig_back_online_for_recovered_status(self):
+        self._event(event_type='recovered')
+
+        response = self.client.get(reverse('alerts:bell-list'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Rig back online')
+        self.assertContains(response, 'rig-a')
+
+    def test_bell_list_excludes_other_users_events(self):
+        other = User.objects.create_user(
+            username='other4@example.com', email='other4@example.com',
+            password='test-password-1234',
+        )
+        other_rig = Rig.objects.create(owner=other, name='rig-hidden', status=Rig.Status.OFFLINE)
+        self._event(user=other, rig=other_rig)
+
+        response = self.client.get(reverse('alerts:bell-list'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, 'rig-hidden')
+        self.assertContains(response, 'No new alerts.')
+
+    def test_bell_list_truncates_and_says_so(self):
+        for _ in range(21):
+            self._event()
+
+        response = self.client.get(reverse('alerts:bell-list'))
+
+        self.assertEqual(response.context['unseen_count'], 21)
+        self.assertEqual(len(response.context['events']), 20)
+        self.assertTrue(response.context['has_more_events'])
+        self.assertContains(response, 'Showing the newest alerts only.')
+
+    def test_clear_htmx_returns_cleared_bell_partial(self):
+        self._event()
+
+        response = self.client.post(reverse('alerts:clear'), HTTP_HX_REQUEST='true')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'No new alerts.')
+        self.assertNotContains(response, 'animate-pulse')
+        self.assertEqual(response.context['unseen_count'], 0)
+
+    def test_bell_html_lists_events_and_clear_form(self):
+        self._event()
+
+        response = self.client.get(reverse('alerts:bell'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Rig offline')
+        self.assertContains(response, 'hx-post="/dashboard/alerts/clear/"')
+        self.assertContains(response, 'hx-trigger="every 60s"')

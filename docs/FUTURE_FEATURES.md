@@ -1,742 +1,659 @@
-# GPU Rig Monitoring Platform — Top 10 Future Feature Suggestions (v2)
+# GPU Rig Monitoring Platform — Future Features (v3)
 
-## Analysis Methodology
-- Read full architecture documentation (1568 lines, v1.8)
-- Analyzed all Django apps: accounts, audit, dashboard, metrics_app, rigs
-- Identified gaps between current state and "Non-Goals (v1)" section
-- Considered scalability path (§10.5), security boundaries (§7), and operational needs (§8)
-- Prioritized by: user value, implementation complexity, architectural fit
-- **Excluded already-implemented features** (Audit Log & Activity Feed, Log Rotation, Mobile UX, Power Consumption, PCIe Monitoring, **GPU Memory Controller Utilization**, Report Tab)
+**Audited:** 2027-01-01 against `main` @ `66613a5` (agent schema 1.23)
+**Revision 2 (2027-01-01):** §1 reworked — email only, per-user rule catalog set in Profile,
+owner-scoped with no admin copies, alert state persisted in the database.
+**Revision 3 (2027-01-01):** §1 — snapshot-only data sources spelled out, email reuses the
+password-reset template path, per-user `User.language` for mail language, send failures
+caught per recipient.
+**Deployment assumption:** single self-hosted server, one operator account per rig set, cron-driven jobs (no Celery on `main`), agents strictly read-only.
+
+This list is curated, not aspirational. Every item below either does not exist in the
+codebase or exists only as unused data. Removed items are recorded at the bottom with
+the reason, so the same ideas don't get re-proposed next quarter.
 
 ---
 
-## 1. 🔔 Alerting & Notifications System
-**Priority:** HIGH | **Complexity:** MEDIUM | **New Django App:** `alerts`
+## 1. 🔔 Alerting & Notifications (email)
+**Priority:** HIGH | **Complexity:** MEDIUM | **New app:** `alerts`
+**Status:** PLANNED — implementation plan: `docs/future_plans/ALERTING_NOTIFICATIONS_PLAN.md`
+**Decisions:** email only (password-reset template path, send failures caught per recipient) · rules are a fixed catalog toggled **per user in Profile** · status rules ON by default · owner-scoped, **no admin copies** · one email per transition, no repeats and no acknowledge · mail rendered in the user's saved language
+
+### Problem
+The platform only displays data. A GPU at 95 °C, a disk at 98 %, a rig that vanished at
+3 AM — nothing reaches the operator until someone opens the dashboard. This is the
+largest remaining gap: data is collected 24/7 and never pushed.
+
+### 1.0 How rig status actually works (checked on main @66613a5)
+- **Heartbeat:** `metrics_app/serializers.py` sets `Rig.status = ONLINE` and inserts a
+  `RigStatusEvent` only when the previous status differed from `online`.
+- **Status cron:** `update_rig_status` (via `deploy/update_rig_status.sh`, cron `*/2`)
+  moves ONLINE → **STALE** after 2 min without a heartbeat, and anything not yet
+  OFFLINE → **OFFLINE** after 10 min. So the real "rig down" edge is
+  **STALE → OFFLINE**; ONLINE → OFFLINE also happens directly if a cron run was missed.
+  Rigs already OFFLINE are skipped, so there are no duplicate transitions.
+- **`Rig.update_status()`** in `rigs/models.py` repeats the same 2/10-minute rule but has
+  no callers — it is not part of the live flow and must not be used by alerts.
+- **Consequence for rules:** alert on entering **OFFLINE** (≈10 min silence), not on
+  STALE. STALE is the 2–10 min "missed a heartbeat" window that every reboot and every
+  slow sample passes through; mailing on it would be noise. Recovery = the ingest
+  heartbeat flipping the rig back to ONLINE, which also writes a status event.
+- `check_alerts` reads `Rig.status` and does **not** re-derive timeouts, so 2 min / 10 min
+  stay defined only in `update_rig_status`. Dependency to state in the docs: if that
+  cron stops, no rig ever becomes OFFLINE and no offline mail fires.
+
+### 1.1 Rules: catalog in code, user's selection in the database
+A fixed catalog in `alerts/rules.py`, one typed evaluator per rule. The Profile page
+renders the catalog as a checkbox + one threshold input per rule; the database stores
+only the user's choices.
+
+**Why a catalog and not a free-form rule builder:** every rule needs server-side
+evaluation code against a known `LatestSnapshot` field, so an arbitrary metric name is
+either invalid or needs defensive parsing for no benefit. The catalog keeps evaluation
+typed and tested, removes the need for a rule CRUD page, and is exactly what the UI
+needs: a checkbox and a number.
+
+**Profile UI** (Accounts → Profile, next to Electricity rate):
+- Per rule: checkbox **Enabled**, label + one-line description, threshold input with
+  unit/min/max (only for numeric rules; hidden/disabled for `rig_offline`,
+  `rig_recovered`).
+- Recipient is shown read-only from `user.email` — it is the unique `USERNAME_FIELD`,
+  required, so every account has one.
+- Saving **upserts one `AlertRule` row per catalog rule** with the explicit
+  `is_enabled`. That makes "I unchecked everything" a stored decision rather than the
+  absence of rows. Rules a user has never saved fall back to the catalog default, so
+  adding a rule later does not silently rewrite saved choices.
+- Thresholds are validated server-side against the catalog min/max; out-of-range is a
+  form error, never a silent clamp.
+- Rules apply to **all rigs the user owns** in v1 (no per-rig/tag scope yet).
+
+**Catalog v1**
+
+| Rule key | Fires when | Subject | Default | Bounds | Default state | Duration | Clear condition |
+|----------|-----------|---------|---------|--------|---------------|----------|-----------------|
+| `rig_offline` | `Rig.status` becomes `offline` (stale→offline after 10 min silence) | rig | — | — | **ON** | — | status back to `online` |
+| `rig_recovered` | rig returns `online` **while an offline alert was sent** | rig | — | — | **ON** | — | — |
+| `gpu_temp` | `gpu_temps_json[i]` ≥ threshold | `gpu:<index>` | 85 °C | 50–110 | off | 5 min | below threshold − 5 °C |
+| `cpu_temp` | `cpu_temp_c` ≥ threshold | rig | 85 °C | 50–110 | off | 5 min | below threshold − 5 °C |
+| `storage_usage` | `storage_usage_pcts_json[i]` ≥ threshold | `disk:<device>` | 90 % | 50–100 | off | — | below threshold − 5 pp |
+| `memory_usage` | `mem_used_bytes / mem_total_bytes` ≥ threshold | rig | 95 % | 50–100 | off | 5 min | below threshold − 5 pp |
+
+- GPU subjects are keyed by index (`gpu:0`), disks by `storage_devices_json` device name
+  (stable across reboots; array index is not).
+- Duration and hysteresis margin are part of the rule definition, not user input: one
+  threshold field is enough to configure, and the margins are what stop flapping.
+- **No SMART-health rule in v1:** `smart_health` is declared in the model and compacted,
+  but the Linux agent only parses disk temperature from `smartctl -a` and always sends
+  `smart_health: ''` (Windows sends `'unsupported'` on some disks). A health rule needs
+  agent work first — see §4.
+- **STALE is intentionally not selectable.**
+
+**Data sources — `LatestSnapshot` only, never timeseries.** Every rule reads `Rig` (owner,
+status) and `LatestSnapshot`, nothing else. `check_alerts` never queries `MetricSnapshot`,
+`GPUMetric` or `StorageMetric` — those are the expensive tables the dashboard avoids for
+display, and a 60 s cron must not scan them. Verified field locations:
+`cpu_temp_c` exists on `LatestSnapshot` (it also exists on `MetricSnapshot` at
+`metrics_app/models.py` L20 — use the snapshot copy, not that one);
+`gpu_temps_json`, `storage_usage_pcts_json`, `storage_devices_json`, `mem_used_bytes`,
+`mem_total_bytes` are all `LatestSnapshot` columns. Covered by a query-count test: one
+`LatestSnapshot` query per evaluated user and no timeseries table in the query log.
+
+### 1.2 Owner-scoped: no admin copies
+- Rules belong to the rig owner; the recipient is `rig.owner.email`. A rule only ever
+  evaluates the rigs that user owns.
+- The admin flag (`User.is_admin`, given to the first user) grants **no** alert copy: no
+  cross-user mail, no fleet-wide "any rig offline" rule, no digest to administrators.
+  With hundreds of rigs that inbox is unreadable, and the admin dashboard is where fleet
+  state is watched. An admin who also owns rigs gets alerts for those rigs only, as an
+  owner.
+- Users and rigs are already per-owner via `Rig.owner`; no new ownership model is needed.
+
+### 1.3 A user with no rules checked is not evaluated at all
+`check_alerts` builds the active rule set from catalog + `AlertRule` rows and drops users
+with zero enabled rules **before** querying rigs or `LatestSnapshot`. Fully-disabled
+users cost nothing and can never generate mail. There is no separate master switch —
+"all unchecked" is the switch. Covered by a test that asserts zero `LatestSnapshot`
+queries for a user with every rule disabled.
+
+### 1.4 Rule status is stored in the database
+**Yes — it has to be.** `check_alerts` runs as a short-lived management command every
+~60 s, so the state machine must survive between runs and restarts; the chart cache
+(55 s TTL, per process) is neither durable nor shared. Three tables:
+
+```python
+class AlertRule:    # user, rule_key, is_enabled, threshold (null for status rules), updated_at
+                    # unique (user, rule_key)   — the user's choice
+
+class AlertState:   # user, rule_key, rig (FK), subject ('', 'gpu:0', 'disk:/dev/sda'),
+                    # state ('ok'|'pending'|'firing'), breach_since, fired_at,
+                    # last_value, resolved_at, updated_at
+                    # unique (user, rule_key, rig, subject)  — current state per subject
+
+class AlertEvent:   # user, rule_key, rig, subject, event_type ('triggered'|'recovered'
+                    # |'suppressed'), value, message, delivered (bool), attempts,
+                    # error, created_at   — outbox + audit log; one row per transition
+```
+
+- **State is per subject, not per rule:** a hot GPU 0 must not mask GPU 1, and a full
+  disk must not mask another disk. Rig-level rules use `subject = ''`. A rule's overall
+  status for UI is derived (`any state == firing`).
+- **States:** `ok → pending` (condition true, waiting out `duration`, `breach_since`
+  recorded) `→ firing` (transition queued as an `AlertEvent`) `→ ok` (clear condition
+  met).
+  **No ACKNOWLEDGED** in v1: mail is sent once per episode and never repeated, so an
+  acknowledge action would suppress nothing.
+- **Recovery gating:** `rig_recovered` fires only if the offline trigger was actually
+  delivered (`AlertEvent.delivered=True`). A 2-minute reboot that only reached STALE
+  sends nothing, and therefore no "back online" mail either.
+- **`AlertEvent` is the outbox:** a transition inserts `delivered=False`; the send pass
+  marks it `delivered=True` on success, or increments `attempts`, stores `error` and
+  leaves it for the next run. No second delivery column on the state row, no duplicate
+  mail, and a future UI reads the same table.
+- **Nothing heard, nothing resolved:** if a state clears before its `triggered` event
+  was delivered, the undelivered event is deleted and no `recovered` event is created.
+- **Concurrency:** one cron instance at a time (`flock`, same pattern as the agent
+  wrapper); state writes and event inserts for a user happen in one transaction, the
+  send pass runs after it. No overlapping run can double-send.
+- **Cleanup:** rig delete cascades `AlertState`/`AlertEvent` (add the alert models to
+  the explicit cleanup in `dashboard/views.py` `rig_delete`). If a subject disappears
+  from the snapshot (GPU removed, disk unplugged), its state resolves to `ok` with no
+  mail so removed hardware cannot stay `firing` forever.
+
+### 1.5 Evaluation — `check_alerts` (cron every 60 s, `flock`)
+1. Merge catalog + `AlertRule` rows → active rules per user; drop users with none (§1.3).
+2. Per remaining user: `Rig.objects.filter(owner=user)` and one
+   `LatestSnapshot.objects.filter(rig_uuid__in=...)` query. Metric rules skip rigs that
+   are not `online` (the snapshot may be hours old).
+3. Evaluate each rule to `(is_breaching, value, subject)`; a rule whose metric is
+   `None` is not evaluated (`null` = unknown, never "below threshold").
+4. Compare with the user's `AlertState` rows (one query), apply duration and hysteresis,
+   write state changes.
+5. **Batch per user per run:** collect all transitions for that user into one email
+   (an 8-GPU rig with every GPU hot produces one mail with eight lines, not eight
+   mails). Events are still recorded individually.
+6. Write transitions as `AlertEvent` rows (`delivered=False`); send pass then renders
+   one mail per user with all pending events and flips them to `delivered=True`.
+7. Rigs in maintenance (§6): write `event_type='suppressed'`, do not fire, do not mail.
+
+### 1.6 Email delivery — reuse the password-reset path
+Password reset already proves the mechanism in this codebase: a Django template
+(`accounts/password_reset_email.html` + `_subject.txt`), rendered through
+`{% translate %}`/`{% blocktranslate %}`, sent by Django's mail backend using the
+`EMAIL_*` environment settings (`settings.py` L225–241, SMTP when `EMAIL_HOST` is set).
+Alerts use the same path:
+
+- `templates/alerts/alert_email.txt` (+ `alert_email_subject.txt`) rendered with
+  `render_to_string` and sent with `EmailMessage(...).send()` on the default connection —
+  no new backend, no new dependency, no HTML build pipeline.
+- **Two differences from the reset view, both handled below:** the reset view runs inside
+  a request, so its active language comes from the request/cookie — `check_alerts` runs
+  from cron with no request, so the language is set explicitly around rendering (§1.6b);
+  and the reset view sends one mail per request event, while alerts send one batched mail
+  per user per run (the body template loops over `events` in context).
+- SMTP is assumed configured in production; the console fallback is a dev-side default,
+  not a condition worth a UI warning. No "SMTP not configured" banner.
+- **Every send is wrapped in its own `try/except`:**
+
+  ```python
+  try:
+      EmailMessage(subject, body, settings.DEFAULT_FROM_EMAIL, [user.email]).send()
+  except Exception as exc:          # SMTP error, malformed address, bad header
+      AlertEvent.objects.create(..., delivered=False, error=str(exc)[:500])
+      logger.exception("alert mail to user %s failed", user.pk)
+  ```
+
+  A weird address such as `ears@head.neck` fails at SMTP time (`BadHeaderError` /
+  `SMTPRecipientsRefused` / `ValueError`); the command must not crash and must not stop
+  the remaining users in the same run. One `try` per user send, never one around the
+  whole batch. The failed event stays `delivered=False` and is retried next run.
+- Subject `[GPU Rig] <rig name>: <rule> <value>`; body lists rig, rule, value vs
+  threshold, trigger/clear, timestamp, and a link to the rig page.
+- One mail per user per run listing every transition from that run — an 8-GPU rig with
+  all GPUs hot produces one mail with 8 lines, not 8 mails.
+- Password reset opens an SMTP connection per mail; at alert volume that is fine. Reuse
+  one `get_connection()` for the run only if the user count ever makes it worth it.
+
+**1.6b Mail language — persist the user's last picked language.**
+- Add `User.language = CharField(max_length=8, choices=settings.LANGUAGES, blank=True,
+  default='')`; `''` = never picked, falls back to `settings.LANGUAGE_CODE`. `LANGUAGES`
+  already defines en/pl/de/ru.
+- The nav selector already POSTs to Django's `set_language` (`/i18n/`), which sets the
+  `django_language` cookie for a year (`LANGUAGE_COOKIE_AGE`). No form or URL change.
+- Persist it with a small middleware placed after `LocaleMiddleware` and
+  `AuthenticationMiddleware`: for authenticated requests, when the language cookie is
+  present and differs from `user.language` (and is a valid `LANGUAGES` code), save the
+  field. This catches every switch without touching the selector template, and also
+  captures the cookie that existing users already have — no data migration needed.
+  Optional nicety: when no cookie exists but `user.language` is set, set the cookie on
+  that response so the account's language follows across devices.
+- Render subject + body inside
+  `with translation.override(user.language or settings.LANGUAGE_CODE):` — the templates
+  use `{% translate %}`/`{% blocktranslate %}`, so gettext picks it up.
+- Alert template strings are added to `i18n/ui_strings.tsv` and the catalogs rebuilt with
+  `python3 scripts/i18n_build_po.py && python3 scripts/i18n_catalog.py check && python3 scripts/i18n_catalog.py compile`
+  (see `docs/I18N.md`); strings in templates are extracted the same way as the reset mail.
+- Fallback for users who never picked a language is `en` today.
+
+- Email-only by decision: no Slack/Telegram/ntfy/webhook adapters, no channel field on
+  the rule. A later channel is a new sender beside this one, not a schema redesign.
+
+### 1.7 Edge cases
+- **No sensor / missing field** (`cpu_temp_c` null on some boards): skip the rule for
+  that sample, don't fire and don't clear an existing state.
+- **Offline rig with an old snapshot:** metric rules don't run; the rig is already
+  `offline`, so only status rules apply. A firing temperature alert on a rig that went
+  offline stays firing until it reports again, or resolves via subject cleanup.
+- **Same rule, several rigs:** independent `AlertState` per rig.
+- **Threshold out of bounds / non-numeric input:** Profile form error, no save.
+- **Simultaneous runs:** `flock` keeps a single instance; an event becomes
+  `delivered=True` only after a successful send, so a retry cannot duplicate mail.
+- **Rule removed from the catalog in a later release:** its rows are ignored by
+  evaluation; add a data migration to delete them and a catalog check so no orphan key
+  ships.
+- **Fleet scale:** queries are per user and per rig-set, no per-rule queries; at 100s of
+  rigs this is a handful of queries per run.
+- **Malformed / undeliverable address:** send is wrapped per user; failure is recorded on
+  `AlertEvent(delivered=False, error=...)`, the rest of the run continues, and the send is
+  retried next run. The cron command never crashes on mail errors.
+- **Language changed between runs:** the next mail uses the new `User.language`; nothing
+  is stored per event, so there is no stale-language state to migrate.
+- **Tests to write:** duration→firing, hysteresis clear, recovery gating (STALE round
+  trip sends nothing), offline→online pair, send-failure retry, no duplicate mail on
+  re-run, disabled user issues zero snapshot queries, subject removal auto-clears,
+  admin receives nothing for other users' rigs, threshold bounds validation, a bad
+  recipient address does not stop other users in the run, mail rendered in the user's
+  `language` (e.g. `pl`), middleware persists cookie→`User.language`, and the command's
+  query log contains no `metrics_metricsnapshot` / `metrics_gpumetric` /
+  `metrics_storagemetric` reads.
+
+### 1.8 Out of scope for v1
+Email only · no admin/fleet copies · no per-rig or per-tag rule scope · no repeat
+reminders, acknowledge, quiet hours (the 3 AM rig-down mail is the point) · no
+SMART-health rule until the agent sends `smart_health` · no custom/free-form metrics ·
+no cost/idle alerts (those need aggregate evaluators, §5/§7).
+
+### Implementation steps
+> File-level plan with commits, tests and deploy steps:
+> `docs/future_plans/ALERTING_NOTIFICATIONS_PLAN.md`.
+
+1. `alerts/rules.py` — catalog, evaluators, and a Django system check (every key has an
+   evaluator, defaults inside bounds, clear threshold below trigger).
+2. Models + migration + admin registration; `User.language` field + cookie→user sync
+   middleware (settings `MIDDLEWARE`), language selector untouched.
+3. Profile "Alerts" section (checkbox + threshold, validation); mail templates
+   (`alerts/alert_email.txt`, subject); all new strings into `i18n/ui_strings.tsv` for
+   en/pl/de/ru and catalogs rebuilt.
+4. `check_alerts` management command (snapshot-only reads, batched mail per user,
+   `translation.override`), `flock` cron wrapper + `/etc/cron.d` entry, documented in
+   `docs/DEPLOYMENT_GUIDE.md` and Architecture §4.7.
+5. Tests listed in §1.7.
+6. Optional (+0.5 day): read-only "active alerts" strip on Fleet Overview fed by
+   `AlertState(state='firing')` — no new page, no bell/ack UI.
+7. Docs + skill update, per the repo's defense rule.
+
+### Why first
+It turns a dashboard into a monitoring system, and the state tables it introduces are
+what §6 (maintenance suppression) and any later digest read from.
+
+---
+
+## 2. ⏱ Availability History & Downtime Log
+**Priority:** HIGH | **Complexity:** LOW–MEDIUM | **Enhancement:** `dashboard`
+**Status:** NOT STARTED — data already exists
+
+### Problem
+`RigStatusEvent` (migration `0006`) records every status transition and its docstring
+promises "historical availability charts and downtime analysis", but nothing reads it.
+Operators currently cannot answer "was this rig up 99% of last week?" or "how long was
+it down on Tuesday?".
+
+Note: the existing **Uptime** chart in Historical Charts plots OS uptime seconds
+(`MetricSnapshot.uptime_s`, reset on reboot). It is not availability — keep the naming
+distinct ("Availability", "Downtime").
+
+### Scope
+- Derive intervals from `RigStatusEvent` transitions: `online` = up, `stale`/`offline`
+  = down; interval ends at next event or `now`.
+- Per-rig availability % for 24 h / 7 d / 30 d, plus total downtime duration.
+- **Downtime log table:** start, end, duration, entry status, exit status — newest
+  first, with the rig's last `latest_errors_json` snapshot at downtime start for context.
+- **Fleet availability card** on Fleet Overview: worst rigs, total downtime today.
+- Reuse the range toggle pattern and HTMX partials from the Report tab; compute in SQL
+  (`lag()` over `timestamp` per `rig_uuid`, or a Python pass over a bounded event list).
+- Retention: `RigStatusEvent` has no cleanup command today. Add one (e.g. 90 days) as
+  part of this item, otherwise the table grows forever.
+
+### Edge cases
+- Missing transitions: a rig that is offline and then never returns has an open
+  interval — availability must be computed against `min(now, range_end)`, not dropped.
+- Heartbeat every 60 s creates no event when status stays `online`, so intervals stay
+  coarse and cheap.
+- Rig deleted → events are keyed by `rig_uuid` (no FK), so clean them up explicitly in
+  `rig_delete`, which currently deletes related timeseries rows.
+- Server restart / cron gap longer than 10 min can invent a fake downtime block if
+  `update_rig_status` didn't run. Mark gaps caused by missing status-check runs as
+  unknown, not down, if the last event is older than the cron interval.
+
+---
+
+## 3. 📊 Multi-Rig Comparison & Fleet Trends
+**Priority:** MEDIUM–HIGH | **Complexity:** MEDIUM | **Enhancement:** `dashboard` + `metrics_app`
+
+### Problem
+Charts are one rig at a time. A 4-rig owner opens four tabs to answer "which rig runs
+hotter / draws more / idles more?", and there is no fleet-level trend line at all
+(Fleet Overview is a snapshot table, not a time series).
+
+### Scope
+- **Compare page** (`/dashboard/compare/`): pick 2–5 rigs, metric, range; overlay
+  lines with a fixed palette; legend shows `rig name (GPU model)`.
+- **Fleet aggregate line**: mean and max across all (or tagged) rigs on the same chart,
+  computed in SQL over compacted buckets — no per-row Python.
+- **Normalized view** for mixed GPU models: absolute and per-GPU-average modes, since
+  a 4-GPU rig and an 8-GPU rig are not comparable by total power.
+- Reuse the existing chart-data endpoint shape; add `?rig_uuids=a,b,c` or a new
+  endpoint, whichever keeps `ChartDataView` throttle/caching intact.
+
+### Explicitly cut from the old version
+The old draft also proposed a new "Fleet Dashboard Widget" with summary cards and
+top-5 hottest rigs. That duplicates Fleet Overview (§5.2), which already shows temp,
+util, power, disk and agent columns per rig. Only the time-series comparison is new.
+
+### Edge cases
+- Rigs with different ranges: missing buckets must render as gaps, not zero.
+- 30 d range × 5 rigs on 1 h buckets is fine; 24 h × 5 rigs at 1 min is ~7k points per
+  series — cap points by using the existing compaction queries, not raw rows.
+- Rig renamed mid-range → title uses current name, note is unnecessary.
+- Per-GPU-only metrics (temp/util/power) need a rig-level rollup definition
+  (mean for temp/util, sum for power) — state it in the UI, not just the code.
+
+---
+
+## 4. 🩺 Hardware Health & Change Detection
+**Priority:** MEDIUM | **Complexity:** MEDIUM (Phase A) / MEDIUM–HIGH (Phase B)
+**Enhancement:** `dashboard` + agent schema bump
+
+### Problem
+The platform shows current readings but not degradation or physical changes. Real
+failures show up as: disk SMART health flipping to failing, NVMe wear climbing, PCIe
+link dropping from Gen4 x16 to Gen1 x1 (riser/board problem), a GPU swapped or a disk
+replaced, thermal throttling. Only the raw values are visible, and only right now.
+
+### Phase A — server-side, no agent change
+- **SMART health history:** moved to Phase B — `StorageMetric.smart_health` exists in the
+  model and is compacted, but neither agent populates it today: the Linux agent parses
+  only temperature from `smartctl -a` and sends `smart_health: ''`, the Windows agent
+  sends `'unsupported'` on some disks. `''`/`'unsupported'` must not be read as "failed".
+- **PCIe link degradation:** `LatestSnapshot.gpu_pcie_gen_json` holds current gen per
+  GPU. Compare against the GPU's max supported gen (new static field, or the max ever
+  observed for that GPU model) and flag downgrades with a "degraded since" timestamp.
+- **Identity change detection:** on ingest, compare `gpu_serials_json`,
+  `gpu_board_part_numbers_json`, `gpu_vbios_json`, `storage_serials_json`,
+  `storage_wwns_json`, and GPU count against the previous snapshot. Emit a
+  hardware-change event ("disk sda serial changed", "GPU 1 serial replaced") — this is
+  the one signal operators currently get only by reading numbers themselves.
+- **Health badge** per rig in Fleet Overview derived from these events (ok / warning /
+  critical), plus a "Hardware changes" list on the rig detail page.
+
+### Phase B — needs agent collection (schema bump)
+- GPU throttle reasons (`nvmlDeviceGetCurrentClocksThrottleReasons`), power/thermal
+  brake counters, ECC error counts, retired pages, Xid/Xid-critical errors from
+  `dmesg`/Event Log.
+- Disk health and wear: populate `smart_health` from the SMART overall-health
+  assessment line, plus NVMe `percentage_used`, media errors, unsafe shutdowns,
+  reallocated sectors — `smartctl -a`/`nvme smart-log` already runs in both agents, but
+  today only disk temperature is extracted.
+- Schema bump rules apply: whitelist keys + bump `__schema_version__` in both agents
+  and server in the same commit; add `static_fields` and `agg_fields` entries for any
+  new numeric field; add a backfill-coverage check.
+
+### Edge cases
+- Agents that don't report a field (old version, virtual disk, consumer SATA) → null
+  means unknown, never "degraded".
+- VM rigs have no real SMART/PCIe data; suppress health badges for rigs with a
+  virtualized GPU/disk rather than showing permanent warnings.
+- Serial churn on Windows virtual disks / USB enclosures can produce false "disk
+  changed" events — require the change to persist for 2 consecutive heartbeats.
+- Keep the transition logic in the ingest path cheap: comparisons only, no queries.
+
+---
+
+## 5. 💸 Idle GPU & Wasted-Cost Analysis
+**Priority:** MEDIUM | **Complexity:** MEDIUM | **Enhancement:** `metrics_app` + `dashboard`
+
+### Problem
+Owners pay for power and (often) rent hardware; idle GPUs are the largest waste and
+are invisible. No card answers "how many GPU-hours were idle this week and what did
+that cost me?" The data needed is already there: `GPUMetric.utilization_pct` and
+`power_draw_w`, per-minute and then compacted.
+
+### Scope
+- Define idle as utilization below a threshold (default 5%) with power above a floor
+  (default 20% of the GPU's limit) for at least N consecutive minutes (default 15) —
+  both configurable per user, with sane defaults.
+- Per-rig / per-GPU: idle GPU-hours, idle share of total GPU-hours, and **idle cost**
+  = idle GPU-hours × that GPU's average draw × `user.electricity_rate_kwh`.
+- Breakdown card in the Report tab ("Idle time & cost") and a fleet table ("top idle
+  rigs this week").
+- Weekly digest (see §7) includes idle cost — it's the number owners act on.
+
+### Edge cases
+- Rigs with no GPU telemetry (driver down, `nvidia-smi` missing) → excluded, not idle.
+- Idle definition must not count a rig that is offline; skip `stale`/`offline` periods
+  using `RigStatusEvent` intervals.
+- GPU indexed differently across samples (fewer GPUs after a failure) — key by index,
+  don't join on count.
+- Thresholds are user settings, so compute from stored power/util, not from precomputed
+  flags, to keep history re-computable when defaults change.
+- Cost uses average draw during the idle window, not the GPU's TDP.
+
+---
+
+## 6. 🛠 Maintenance Mode & Planned Downtime
+**Priority:** MEDIUM | **Complexity:** LOW | **Enhancement:** `rigs` + `dashboard`
+**Status:** NOT STARTED — depends on §1 for suppression, useful on its own for UI
+
+### Problem
+Reboots, GPU swaps and cable work look exactly like failures: rig goes stale/offline,
+alerts fire, availability takes a hit, and the operator learns to ignore alerts.
+
+### Scope
+- `Rig.maintenance_until` (nullable) + optional note; set from the rig detail page
+  ("Maintenance for 2h / until date").
+- While active: status badge shows `MAINTENANCE` (distinct from `OFFLINE`), Fleet
+  Overview filters/shows it, alert evaluation suppresses firing for that rig and logs
+  the skip, availability excludes the window as planned downtime (not counted as up or
+  as an SLA breach).
+- Auto-expire when `maintenance_until` passes; no cron needed — evaluate on read.
+- Audit log entries for start/end (`audit` app already logs user actions).
+
+### Edge cases
+- Maintenance overruns: auto-expire silently returns the rig to the normal state; if it
+  is still offline the alert fires then (correct behaviour, but say so in the UI).
+- A rig in maintenance still receives heartbeats and data — ingest must not clear the
+  flag (`update_rig_status` sets status; maintenance is a separate overlay field and
+  must never be overwritten by the status machine).
+- Fleet-level rule and per-rig rule both silenced; the event is recorded as
+  `suppressed` so history explains the gap.
+
+---
+
+## 7. 📧 Reports, Weekly Digest & CSV Export
+**Priority:** MEDIUM | **Complexity:** MEDIUM | **Enhancement:** `dashboard` (`reports` only if it grows)
 **Status:** NOT STARTED
 
-### Problem Statement
-Currently the platform is "blind" — it collects and displays data, but never tells the user when something is wrong. A GPU running at 95°C for hours, a rig that went offline at 3 AM, a disk at 98% capacity — the user only discovers these by manually opening the dashboard. For a monitoring platform, this is the single largest gap between "useful" and "complete."
+### Problem
+The Report tab answers questions on screen, but owners need data outside the browser:
+accounting wants CSV, and nobody wants to remember to check a tab weekly. There is no
+export endpoint anywhere in the project today (`grep` for csv/export returns nothing).
 
-### Detailed Feature Description
+### Scope (in this order)
+1. **CSV export** — Report tab and chart data as CSV, honoring the selected range and
+   rig; streamed response, same rate limiting as the report endpoint. This is the
+   cheap, high-utility piece.
+2. **Scheduled HTML digest** — daily or weekly email over existing SMTP: fleet totals
+   (rigs online/offline, downtime, avg/max temp, energy kWh, cost), top errors, worst
+   rigs, idle cost (§5), unacknowledged alerts. Inline HTML only, no attachment
+   pipeline.
+3. **Per-rule/opt-in subscriptions** (who receives, which day/hour) stored in a small
+   model; cron command `send_digest` daily at 09:00 server time.
+4. PDF export — only if requested after 1–3 ship. No PDF library exists in the
+   project yet, and HTML digest + CSV covers the accounting use case.
 
-**Threshold-based alerts** evaluate user-defined rules against incoming metric data (or against LatestSnapshot on a schedule). Each rule specifies:
-- **Metric**: Which field to check (e.g., `gpu_temp_c`, `storage_usage_pct`, `rig.status`, `cpu_utilization_pct`, `mem_used_bytes`)
-- **Condition**: `>`, `<`, `=`, `>=`, `<=`
-- **Threshold**: The numeric trigger value (e.g., 85 for temperature, 90 for disk usage)
-- **Scope**: Which rigs the rule applies to (specific rigs, all rigs, or rigs matching a tag)
-- **Cooldown**: Minimum time between repeated alerts for the same trigger (e.g., 15 minutes)
-
-**Rig status alerts** are a special case — instead of a numeric threshold, they fire on state transitions:
-- `rig.status → offline` (went offline)
-- `rig.status → online` (came back online)
-- `rig.status → stale` (not reporting in for >2 minutes, still last-seen within 10 min)
-
-**Notification channels:**
-1. **Email** — using the existing SMTP configuration already in `settings.py`. One email per alert event, with metric value, timestamp, rig name, and a link to the dashboard.
-2. **Slack** — incoming webhook URL per channel. Rich attachments with color-coded severity (green/yellow/red), metric details, and direct dashboard link.
-3. **Telegram** — bot token + chat ID. Plain text message with metric info. Lightweight, works on mobile.
-
-**Alert lifecycle state machine:**
-```
-OK ──(threshold exceeded)──→ PENDING (waiting for duration)
-PENDING ──(still exceeding after N seconds)──→ FIRING
-FIRING ──(metric drops below clear threshold)──→ OK
-FIRING ──(user clicks "Acknowledge")──→ ACKNOWLEDGED
-ACKNOWLEDGED ──(metric clears)──→ OK
-```
-
-**Anti-flapping hysteresis**: Instead of a single threshold, use two:
-- Trigger threshold: 85°C (alert fires when exceeding this)
-- Clear threshold: 80°C (alert clears only when dropping below this)
-This prevents rapid toggle when temperature oscillates around 85°C (common with GPU fans cycling).
-
-**Dashboard UI components:**
-- **Bell icon** in the nav bar (with red badge count of unacknowledged firing alerts). Clicking it opens a dropdown showing last 5 alerts with severity colors.
-- **Alert history page** (`/alerts/history/`) — paginated list with filtering by severity, date range, metric, rig. "Acknowledge All" button.
-- **Rule management page** (`/alerts/rules/`) — CRUD for alert rules. Table view with columns: Metric, Condition, Threshold, Scope, Status (active/paused), Last Triggered. "Create Rule" button opens a form.
-- **Pause/resume** individual rules (e.g., pause disk alerts during known heavy workloads).
-
-### Data Model
-```python
-class AlertRule(models.Model):
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='alert_rules')
-    name = models.CharField(max_length=100)  # e.g., "GPU Overheat"
-    metric = models.CharField(max_length=50)  # field name in LatestSnapshot or payload
-    condition = models.CharField(max_length=10)  # >, <, =, >=, <=
-    threshold = models.FloatField()
-    clear_threshold = models.FloatField(null=True)  # hysteresis (optional)
-    duration_s = models.PositiveIntegerField(default=0)  # must exceed for N seconds before firing
-    cooldown_s = models.PositiveIntegerField(default=900)  # 15 min between re-alerts
-    scope = models.CharField(max_length=20, default='all')  # 'all', 'tag:<id>', 'rig:<uuid>'
-    channels = models.JSONField(default=list)  # ['email', 'slack', 'telegram']
-    is_active = models.BooleanField(default=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-class AlertEvent(models.Model):
-    rule = models.ForeignKey(AlertRule, on_delete=models.CASCADE, related_name='events')
-    rig = models.ForeignKey(Rig, on_delete=models.CASCADE, related_name='alert_events')
-    state = models.CharField(max_length=20)  # pending, firing, acknowledged, resolved
-    metric_value = models.FloatField()  # the value that triggered it
-    message = models.TextField()  # human-readable description
-    triggered_at = models.DateTimeField(auto_now_add=True)
-    acknowledged_at = models.DateTimeField(null=True)
-    resolved_at = models.DateTimeField(null=True)
-```
-
-### Implementation Steps
-1. Create `alerts` app with models (`AlertRule`, `AlertEvent`) + migration
-2. Create management command `check_alerts.py` — queries LatestSnapshot/Rig against active rules, evaluates conditions, creates AlertEvent + sends notifications
-3. Schedule via Celery beat (every 60s, matching agent interval)
-4. Build views: rule CRUD, event history, bell dropdown
-5. Add notification backends (email, Slack, Telegram) — pluggable adapter pattern
-6. Wire into base template (bell icon in nav)
-
-### Edge Cases
-- **Flapping**: Hysteresis thresholds prevent oscillation. Duration requirement prevents single-spike triggers.
-- **Same metric, different rules**: User can have both "GPU temp > 85°C (warning)" and "GPU temp > 95°C (critical)" — each fires independently.
-- **Notification failure**: If email/Slack fails to send, log the error in errors.log and retry on next cycle. Don't lose the alert event.
-- **Rig tags as scope**: Alert rules referencing tags must re-evaluate when rigs are tagged/untagged.
-- **Time-based suppression**: Optional "quiet hours" (e.g., don't send email alerts 2 AM–7 AM unless critical severity).
-- **Large fleets**: Celery task must handle pagination (check in batches of 50 rigs) to avoid memory issues at 1000+ rigs.
-
-### Why This Is #1 Priority
-Monitoring without alerting is "look at dashboard and remember to check often." Alerting makes the platform autonomous — it watches 24/7 and reaches out only when attention is needed. This is the difference between "tool" and "solution."
+### Edge cases
+- Empty period → send "no data" digest only if it is a scheduled digest (silence would
+  look like a broken job); for manual CSV, return a header-only file.
+- Don't email secrets: no API keys, no SMTP details in the digest.
+- Large CSV (30 d × many GPUs) → streaming `StreamingHttpResponse`, not a list in memory.
+- Follow the energy/cost math already used in the Report tab (`sum(avg_power × bucket_hours) / 1000`),
+  don't re-derive it differently.
+- Timezone: server time, state it in the email footer.
 
 ---
 
-## 2. 📊 Multi-Rig Comparison & Aggregation
-**Priority:** HIGH | **Complexity:** MEDIUM | **Enhancement to:** `dashboard` + `metrics_app`
+## 8. 💵 Vast.ai Profitability (Earnings vs Measured Cost)
+**Priority:** MEDIUM | **Complexity:** MEDIUM | **Enhancement:** `vast_ai` + `rigs`
 **Status:** NOT STARTED
 
-### Problem Statement
-Current charts show data for **one rig at a time**. If a user has 4 rigs (e.g., rig-A, rig-B, rig-C, rig-D), they must open 4 separate tabs and mentally compare "rig-A averaged 72°C yesterday, rig-B averaged 68°C". Fleet owners need to answer questions like:
-- Which rigs are running hotter than the fleet average?
-- Is my new rig performing as well as my old ones?
-- What's my total fleet power draw at peak hours?
-- Which rig has the highest error rate?
+### Problem
+The Vast.ai report shows account earnings and invoices; the rig side measures power
+cost. Neither answers the actual question for a renter: **is this machine making money
+after electricity?** Both data sets already exist.
 
-These questions are impossible with single-rig charts alone.
+### Scope
+- Link a rig to a Vast machine: `Rig.vast_machine_id` (nullable, set from rig detail
+  or Vast.ai page), since `per_machine` earnings rows carry `machine_id` and rig names
+  do not match reliably.
+- Per-machine profitability for 24 h / 7 d / 30 d: gross earnings (existing reporting
+  math, `sla_earn` kept separate as today) − electricity cost (rig's measured kWh ×
+  rate) = net; per-day series and a fleet total.
+- Show "unlinked machines" explicitly instead of guessing the mapping.
+- Card on the Vast.ai report page and the rig detail page; reuse the existing
+  earnings-index builder in `vast_ai/services/reporting.py`.
 
-### Detailed Feature Description
-
-**Rig Selector UI**: A multi-select dropdown/checkbox list above the chart area. User selects 2–5 rigs. Chart updates to show all selected rigs as overlaid lines (each rig gets a distinct color from a predefined palette: blue, green, orange, red, purple).
-
-**Comparison mode — Overlay Charts:**
-- **Temperature overlay**: All selected rigs' GPU temperature lines on the same chart. Instantly visible which rigs run warmer.
-- **Utilization overlay**: GPU utilization lines compared. Spot the underutilized or overworked rig.
-- **Power overlay**: Power draw compared across rigs.
-- **Custom Y-axis**: Each chart auto-scales to accommodate all rigs. If one rig maxes at 300W and another at 150W, both lines fit.
-
-**Aggregation mode — Fleet Summary:**
-Instead of overlaying individual rigs, show **fleet-wide aggregate** metrics:
-- **Average GPU temp across all rigs** — single line showing fleet mean temperature over time.
-- **Total fleet power draw** — sum of all rigs' power, showing total electrical load.
-- **Fleet error rate** — sum of all error counts across rigs, showing if the fleet is healthy.
-- **Fleet uptime percentage** — percentage of rigs currently online vs. total.
-
-**Fleet Dashboard Widget** (new page or section on main dashboard):
-- Summary cards at top: Total Rigs, Online/Offline Count, Avg GPU Temp, Total Power, Total Errors Today.
-- Color-coded status distribution bar (e.g., green segment = online %, yellow = stale %, red = offline %).
-- Table: "Top 5 Hottest Rigs" (sorted by avg temp, clickable to drill into detail).
-- Table: "Rigs Below Average Utilization" (identify idle/underused hardware).
-
-**Implementation approach:**
-- Extend `/api/v1/rigs/<uuid>/chart-data/` to accept `?rig_uuids=uuid1,uuid2,uuid3` — returns datasets for each rig alongside each other for overlay.
-- Add new endpoint `/api/v1/charts/fleet-summary/?metric=X&range=N` — returns aggregate (mean/sum) across all user's rigs.
-- Frontend: Add rig multi-select UI, Call ChartDataView with multiple UUIDs for overlay, Add fleet summary cards widget to dashboard index page.
-
-### Edge Cases
-- **Different GPU models**: Rigs with RTX 3060 vs RTX 4090 have different temperature ranges. Chart label should include rig name + GPU model (e.g., "rig-A (RTX 3060)").
-- **Missing data**: If a rig has no data in the selected time range, show a gap in the line chart (don't connect across gaps).
-- **Large fleets (100+)**: Limit overlay comparison to 5 rigs (browser can't render more). For fleet-wide aggregation, use SQL-level aggregation (not loading all rows).
-- **Mixed uptime**: Some rigs may have been online for the full period, others only part. Chart should reflect this honestly.
-
-### Why This Matters
-The platform's target users (GPU farmers, AI researchers, small data centers) almost always have multiple rigs. Comparing rigs is not a "nice to have" — it's how users discover hardware problems, plan upgrades, and optimize power allocation.
+### Edge cases
+- Machine rented but rig offline → earnings with no cost data: show "cost unknown",
+  don't count as 100% profit.
+- Vast.ai earnings are account-level USD; cost is in the user's currency setting today
+  (only `electricity_rate_kwh` exists) — state the currency and don't convert silently.
+- Only some rigs are on Vast.ai: fleet totals must separate rented vs local rigs.
+- The Vast.ai connection is per-user and encrypted; profit page must respect the same
+  connection resolution and admin-view paths as the existing report.
 
 ---
 
-## 3. ⚡ Power Consumption & Cost Estimation
-**Status:** ✅ IMPLEMENTED | **Priority:** — | **Deployed:** 2026-06
-
-**What was implemented:**
-- Agent collects GPU power draw (nvidia-smi via pynvml) and enforced power limit
-- CPU power measured via RAPL sysfs (`/sys/class/powercap/intel-rapl:0/energy_uj`) or estimated from utilization × TDP (`8W × cores + 25W`)
-- Other components (RAM+disks+MB+fans) = flat 40W
-- PSU efficiency: 90% (user-configurable on User model)
-- Total power calculation: `(gpu + cpu + 40) / 0.90 = total AC watts`
-- `electricity_rate_kwh` on User model (default 0.33)
-- Historical power data stored in `MetricSnapshot.cpu_power_w/total_system_power_w` and `GPUMetric.power_draw_w` (PowerReading table removed in migration 0048)
-- `LatestSnapshot` stores latest values: `power_total_w`, `power_gpu_w`, `power_cpu_w`, `power_other_w`
-- **Live Metrics**: Power Consumption card with GPU/CPU/Other breakdown + cost/hr + est. daily
-- **Charts**: GPU Power Draw (multi-GPU), CPU Power, Total System Power — all in Historical Charts tab
-- **Fleet Overview**: Power [W] column (total system AC power, color-coded)
-
-**Remaining (optional):**
-- Power Breakdown stacked area chart (GPU/CPU/Other over time)
-- Dedicated cost summary widget with weekly/monthly totals
-
----
-
-## 3b. 📊 Report Tab (Rig Detail)
-**Status:** ✅ IMPLEMENTED | **Priority:** — | **Deployed:** 2026-06
-
-**What was implemented:**
-- New "Report" tab in rig detail page, placed after Errors tab
-- 24h/7d/30d time range selector with HTMX loading (no page reload)
-- Per-GPU breakdown: temperature, **Core Utilization**, **Mem Utilization**, power, VRAM, fan speed, core/memory clocks (avg + max)
-- CPU: utilization, temperature, power, frequency (avg + max)
-- Memory: used avg/max, swap avg/max
-- Disk: per-device breakdown (usage, read/write bytes, peak IOPS, utilization)
-- Network: per-interface breakdown (RX/TX/errors)
-- System: avg/max power, total kWh from per-bucket energy calculation, cost estimate, total errors
-- Energy calculation: `sum(avg_power_per_bucket × bucket_duration_hours) / 1000 = kWh`
-- Cost: `kWh × user.electricity_rate_kwh`
-
----
-
-## 4. 🔄 Agent Auto-Update System
-**Priority:** MEDIUM | **Complexity:** MEDIUM | **Enhancement to:** `agent/` + new server endpoint
-**Status:** PARTIALLY BUILT — `check_update.py` exists for both Linux and Windows agents. Server-side integration (AgentVersion model, admin UI, rollout control) NOT STARTED.
-
-### Problem Statement
-Currently updating agents across a fleet requires:
-1. SSH into each rig (or remote desktop for Windows)
-2. Download the new `run.py`
-3. Verify it works
-4. Repeat for every rig
-
-For a user with 10+ rigs, this is tedious and error-prone. And when a bug fix or new collector is released, the platform owner has no way to know which rigs are running outdated agents.
-
-### What's Already Built
-Both `agent/check_update.py` and `agent_windows/check_update.py` exist. They:
-- Fetch the latest agent source from the **monitoring server** (nginx serves at `/agent/...`)
-- Parse `__version__` from the remote file
-- Compare with local `__version__`
-- If newer: download, validate syntax, backup current, replace
-- Log update events
-- Self-update (`check_update.py` updates itself)
-- Bootstrap migration for old agents (detects GitHub URLs, fetches new from server)
-
-> **Note:** Previously fetched from GitHub raw URLs. Now fetches from server's nginx endpoints.
-
-### What's Missing
-1. **Server-side `AgentVersion` model** — tracks available versions, release channels (stable/beta), changelogs
-2. **Admin UI** — upload new agent version, view which rigs run which version, trigger rollouts
-3. **Rollout control** — canary deployment (update 10% first, monitor for errors, then roll out to all)
-4. **Update status reporting** — agents report their version on every heartbeat (already done via `agent_version` in payload), but server has no UI to display this
-5. **Scheduled rollout** — update agents during maintenance windows, not immediately
-
-### Detailed Feature Description
-
-**Server-side version tracking:**
-```python
-class AgentVersion(models.Model):
-    platform = models.CharField(max_length=10)  # 'linux' or 'windows'
-    version = models.CharField(max_length=20)  # '1.9.1' or '1.6.17-win'
-    release_date = models.DateTimeField()
-    changelog = models.TextField()
-    download_url = models.URLField()  # GitHub raw file URL
-    is_stable = models.BooleanField(default=True)
-    is_critical = models.BooleanField(default=False)  # force update for security fixes
-```
-
-**Admin UI:**
-- **Version list** (`/admin/agent-version/`) — table of all uploaded versions with platform, date, stable/critical flags.
-- **Upload new version** — admin uploads the agent file, sets changelog, marks stable/beta/critical.
-- **Rig version dashboard** — shows a table of all rigs with their current agent version. Red highlight for outdated rigs. "Update Selected" button to trigger rollout.
-- **Rollout progress** — during a rollout, show progress bar: "12/150 rigs updated (8%)".
-
-**Rollout control:**
-1. Admin selects target version + rollout strategy (all at once, or canary %).
-2. Server marks the version as "rolling out" and records which rigs have been notified.
-3. On next heartbeat, outdated rigs receive a response header `X-Agent-Update-Available: 1.9.1` with download URL.
-4. Agent's `check_update.py` sees the header and performs the update.
-5. After update, agent reports new version in next payload — server marks it as updated.
-
-**Agent-side enhancement:**
-- `check_update.py` checks both the GitHub raw file (existing) AND the server endpoint (`/api/v1/agent/latest/`) for version info.
-- If server reports a newer version, agent downloads from server (not GitHub) — allows custom/private builds.
-- Agent reports update status in payload: `agent_update_status: "current" | "failed:<error>" | "updated:<old_version>"`.
-
-### Edge Cases
-- **Failed updates**: Agent reports failure, server shows red in admin UI. Admin can retry or investigate.
-- **Version compatibility**: Server supports N-2 agent versions. If agent is too old, server returns `426 Upgrade Required` with message.
-- **Bandwidth**: Agents stagger updates (random 0–60 min delay) to avoid thundering herd hitting GitHub.
-- **Windows file lock**: If agent is running when update is attempted, skip and retry next day.
-- **Rollback**: Admin can mark a previous version as "current stable" — agents on newer versions get downgrade instruction.
-
-### Why This Matters
-Fleet management is the #1 operational burden for multi-rig deployments. Auto-update reduces "agent is running old version X" from a manual check to a dashboard glance. Critical for security patches (e.g., if a vulnerability is found in the agent's HTTP client).
-
----
-
-## 5. 📈 Custom Dashboards & Widget Layout
-**Priority:** MEDIUM | **Complexity:** HIGH | **New Django App:** `dashboards`
+## 9. 🔐 Two-Factor Authentication (2FA)
+**Priority:** MEDIUM | **Complexity:** LOW | **Enhancement:** `accounts`
 **Status:** NOT STARTED
 
-### Problem Statement
-The current dashboard is "one size fits all" — every user sees the same layout. But different users care about different things:
-- **GPU farmer**: Wants power draw, temperature, cost per hour front and center
-- **ML engineer**: Wants GPU utilization, VRAM usage, core clocks
-- **Operations/DevOps**: Wants uptime, error counts, disk usage, network traffic
-- **Researcher**: Wants custom metrics from their training jobs
+### Problem
+A single password protects rig names, locations, API keys and the ability to delete
+rigs and their history. Staff accounts have even more reach.
 
-Users currently have to scroll past irrelevant cards to find what they need.
+### Scope
+- TOTP (`pyotp`, pure Python) with QR setup, confirmation step, 10 single-use backup
+  codes (hashed, not plaintext), login challenge after password, optional forced 2FA
+  for staff via a setting.
+- API key auth (`X-API-Key` + HMAC path, `accounts/authentication.py`) is untouched —
+  agents don't speak TOTP and must keep working.
+- Disable 2FA from Django admin for recovery.
 
-### Detailed Feature Description
-
-**Custom Dashboard Page:**
-Each user can create multiple named dashboards (e.g., "Overview", "Power Monitoring", "GPU Health"). Each dashboard is a grid layout where users can add, remove, resize, and reposition widgets.
-
-**Widget types:**
-1. **Metric Card** — single large number with label and optional trend indicator (up/down arrow). Examples: "GPU Temp: 72°C ↑2°", "Total Power: 483W", "Uptime: 14d 6h".
-2. **Line Chart** — time-series chart for any metric (GPU temp, power, utilization, etc.) with configurable time range (24h/7d/30d).
-3. **Rig List** — mini table of rigs with configurable columns (name, status, temp, power). Filterable by tag.
-4. **Alert Summary** — shows count of active/pending/firing alerts with bell icon.
-5. **Fleet Summary** — aggregate stats (total rigs, online count, avg temp, total power).
-6. **Custom HTML** — free-form HTML for power users (embed external gauges, custom notes).
-
-**Layout system:**
-- Grid-based: 12-column grid, widgets span 3–12 columns.
-- Drag-and-drop: users drag widgets from a sidebar palette onto the grid.
-- Responsive: on mobile (<768px), all widgets stack vertically regardless of grid config.
-- Each widget has a config JSON: `{"type": "metric_card", "metric": "gpu_temp_c", "rig_scope": "all", "refresh_interval": 30}`.
-
-**Pre-built templates:**
-- "GPU Farmer": Power draw card, cost per hour card, GPU temp chart, fleet power total.
-- "ML Engineer": GPU utilization chart, VRAM usage chart, core clock chart, GPU processes table.
-- "Operations": Uptime card, error count card, disk usage chart, network traffic chart.
-- "Minimal": Just rig status list + one key metric.
-
-**Sharing:**
-- Users can share a dashboard with another user (read-only view).
-- Shared dashboards appear in a "Shared with Me" section.
-- Owner can revoke sharing at any time.
-
-### Data Model
-```python
-class Dashboard(models.Model):
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='dashboards')
-    name = models.CharField(max_length=100)
-    is_default = models.BooleanField(default=False)  # shown on home page
-    created_at = models.DateTimeField(auto_now_add=True)
-
-class Widget(models.Model):
-    dashboard = models.ForeignKey(Dashboard, on_delete=models.CASCADE, related_name='widgets')
-    widget_type = models.CharField(max_length=30)  # metric_card, chart, rig_list, etc.
-    config = models.JSONField(default=dict)  # metric, scope, refresh, chart options
-    position = models.PositiveSmallIntegerField()  # order in grid
-    width = models.PositiveSmallIntegerField(default=4)  # 3-12 (12-column grid)
-```
-
-### Implementation Steps
-1. Create `dashboards` app with models + migration
-2. Build dashboard editor page (drag-and-drop grid, widget palette sidebar)
-3. Build widget rendering engine (each widget type has a template + HTMX refresh)
-4. Add pre-built templates (one-click apply)
-5. Add sharing mechanism
-6. Make "default" dashboard the home page for authenticated users
-
-### Edge Cases
-- **Widget refresh intervals**: Metric cards refresh every 30s (matching live metrics poll). Charts refresh on demand (user clicks ↻). Don't overload the server with 10 widgets all polling every 30s — stagger them.
-- **Mobile responsive**: On <768px, all widgets stack at full width (12 columns). Grid config is ignored on mobile.
-- **Performance**: Cache widget data for 30s. Don't re-query for every HTMX poll — use LatestSnapshot where possible.
-- **Empty state**: If a user has no rigs, show a "Deploy your first rig" call-to-action instead of empty widgets.
-- **Permission**: Users can only see their own rigs' data in widgets. Staff can see all.
-
-### Why This Matters
-Different roles in a team need different views. Custom dashboards let each team member build their own "command center" without forcing everyone into the same layout. This is the feature that transforms the platform from "monitoring tool" into "personal dashboard."
+### Edge cases
+- Invalidating existing sessions on enable (re-login required) and on backup-code use.
+- TOTP depends on server clock — state NTP as a prerequisite in the deployment guide.
+- Backup codes consumed on use; regenerate invalidates the old set.
 
 ---
 
-## 6. 🌐 Public Status Page
-**Priority:** MEDIUM | **Complexity:** LOW | **New Django App:** `statuspage`
-**Status:** NOT STARTED
+## 10. 🌐 Public Status Page
+**Priority:** LOW | **Complexity:** LOW | **New app:** `statuspage` (or a view + model in `dashboard`)
+**Status:** NOT STARTED — trimmed from the old draft
 
-### Problem Statement
-Users want to share their fleet status with others without giving full dashboard access:
-- Share with a client: "See, all 5 rigs are online and healthy"
-- Share with a team member who doesn't have an account
-- Embed in a company internal wiki or Slack sidebar
-- Post on social media: "My 8-rig farm is running fine"
+### Problem
+Sharing "is my farm up?" with a client or colleague currently means handing over
+login credentials.
 
-Currently the only way to share is to give someone your login credentials — which is a security risk and gives access to everything.
+### Scope (trimmed)
+- One page per user at an unguessable slug (`/status/<12-char>/`), no auth, read-only:
+  fleet summary, per-rig status badge and last seen; optional GPU temp/power and
+  optional anonymized rig names.
+- Owner controls: enable/disable, regenerate slug, toggle metrics/names. No theme
+  picker, no custom HTML, no iframe-specific view in v1 — those were cosmetic bloat.
+- Rate limit per IP; no historical charts, no errors, no UUIDs on the page.
+- Only `LatestSnapshot`-level data, so it stays cheap under polling.
 
-### Detailed Feature Description
-
-**Public URL:** `https://yourserver.com/status/<random-slug>/` — no authentication required. The slug is a random 12-character string (e.g., `https://yourserver.com/status/a7k2m9x4pq3b/`). Only users who know the slug can view it.
-
-**What it shows:**
-- Fleet summary: total rigs, online count, offline count
-- Per-rig status: name, status badge (Online/Stale/Offline), last seen
-- Optional metrics: GPU temperature, power draw (if user enables it)
-- Last updated timestamp (refreshes every 30s via HTMX polling)
-
-**Customization options (set by owner):**
-- **Page title**: "My GPU Farm Status" or company name
-- **Show metrics**: toggle whether to display GPU temp/power on the public page
-- **Show rig names**: toggle whether to display actual names or generic "Rig 1", "Rig 2"
-- **Rig selection**: choose which rigs are visible (all, or specific ones)
-- **Color scheme**: light/dark theme
-
-**Security model:**
-- The random slug IS the authentication — no login needed, but unguessable (12 chars from 62-char set = 62^12 ≈ 3.2 × 10^21 combinations).
-- Owner can regenerate the slug at any time (invalidates old links).
-- Owner can disable the public page entirely.
-- No sensitive data exposed: no API keys, no email addresses, no historical charts, no error messages.
-- Rate limited: 60 requests/minute per IP to prevent scraping.
-
-**Embed code:** Optional HTML snippet users can paste into their own websites:
-```html
-<iframe src="https://yourserver.com/status/a7k2m9x4pq3b/embed/" 
-        width="400" height="300" frameborder="0"></iframe>
-```
-
-### Data Model
-```python
-class StatusPage(models.Model):
-    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='status_page')
-    slug = models.CharField(max_length=12, unique=True)  # random, URL-safe
-    title = models.CharField(max_length=100, default="Fleet Status")
-    is_active = models.BooleanField(default=True)
-    show_metrics = models.BooleanField(default=False)
-    show_rig_names = models.BooleanField(default=True)
-    show_power = models.BooleanField(default=False)
-    theme = models.CharField(max_length=10, default='dark')  # dark or light
-    created_at = models.DateTimeField(auto_now_add=True)
-```
-
-### Implementation Steps
-1. Create `statuspage` app with model + migration
-2. Generate random slug on creation
-3. Build public view (no auth) — reads from LatestSnapshot for the user's selected rigs
-4. Build owner settings page (toggle options, regenerate slug, view URL/embed code)
-5. Add HTMX polling for auto-refresh (30s)
-6. Add rate limiting middleware
-7. Add embed view (stripped-down version for iframe)
-
-### Edge Cases
-- **No rigs**: Show "No rigs configured" message instead of empty page.
-- **All offline**: Show warning banner "All rigs are currently offline."
-- **Slug collision**: Regenerate if collision occurs (extremely unlikely but handle it).
-- **User deletes account**: Cascade delete StatusPage.
-- **Abuse prevention**: Rate limit public endpoint. If slug is leaked, owner can regenerate.
-
-### Why This Matters
-This is a "shareability" feature. It doesn't add monitoring value — it adds **communication** value. Users who run GPU farms often need to prove uptime to clients, share status with investors, or just show off to friends. The public status page makes this trivial and secure.
+### Edge cases
+- All rigs offline → explicit banner, not a blank table.
+- Slug leaked → regenerate invalidates immediately; old URL returns 404.
+- User with zero rigs → "nothing to show" state.
+- Never expose rig UUIDs, IPs, tags, or error text on the public page.
 
 ---
 
-## 7. 📊 Reporting & Export
-**Priority:** MEDIUM | **Complexity:** MEDIUM | **New Django App:** `reports`
-**Status:** NOT STARTED
+## Implementation conventions (apply to every item above)
+These are the rules the codebase already enforces; a plan that skips them breaks
+existing checks.
 
-### Problem Statement
-Users need to answer questions that require looking at data across time periods and rigs:
-- "What was my average GPU temperature last week?"
-- "How much power did my fleet consume this month?"
-- "Which rig had the most errors in the last 30 days?"
-- "What's my fleet's uptime percentage for SLA reporting?"
-
-Currently users can only answer these by manually looking at charts. Reports automate this.
-
-### Detailed Feature Description
-
-**Report types:**
-1. **Fleet Summary** — overview of all rigs: count, online/offline, avg temp, total power, total errors.
-2. **Per-Rig Performance** — detailed report for one rig: temp/power/utilization trends, peak values, averages.
-3. **Uptime SLA** — percentage uptime per rig over a period. Shows total downtime duration.
-4. **Power Consumption** — total kWh consumed, cost estimate, peak power, average power.
-5. **Error Summary** — count of errors by source (kernel, nvidia, etc.) across all rigs.
-
-**Output formats:**
-- **PDF** — formatted report with header, charts, tables. Generated with WeasyPrint or ReportLab.
-- **CSV** — raw data export for spreadsheet analysis.
-- **HTML Email** — inline report sent directly to email (no download needed).
-
-**Scheduling:**
-- **Daily at 9 AM**: "Yesterday's Fleet Summary" — what happened in the last 24 hours.
-- **Weekly Monday**: "Weekly Performance Report" — last 7 days aggregated.
-- **Monthly 1st**: "Monthly Report" — last 30 days with cost estimates.
-- **Custom**: User picks date range and generates on-demand.
-
-**Report configuration:**
-```python
-class Report(models.Model):
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='reports')
-    name = models.CharField(max_length=100)
-    report_type = models.CharField(max_length=30)  # fleet_summary, per_rig, uptime, power, errors
-    schedule = models.CharField(max_length=20)  # daily, weekly, monthly, manual
-    format = models.CharField(max_length=10)  # pdf, csv, html
-    recipients = models.JSONField(default=list)  # email addresses
-    rigs = models.JSONField(default=list)  # list of rig_uuids, empty = all
-    is_active = models.BooleanField(default=True)
-```
-
-**Implementation approach:**
-1. Create `reports` app with model + migration
-2. Build report generator functions (one per report type) — query timeseries tables with SQL aggregation.
-3. Build report view (HTML preview for browser).
-4. Build export views (PDF/CSV download).
-5. Schedule with Celery beat (daily/weekly/monthly).
-6. Email delivery: generate report → attach to email → send via existing SMTP.
-
-### Edge Cases
-- **Large fleets**: Reports for 100+ rigs over 30 days involve millions of rows. Use SQL aggregation (not Python loops). Consider capping at 50 rigs per report.
-- **Data retention**: If data older than 31 days has been compacted, reports can only show hourly-granularity data for older periods. Report should note this.
-- **No data**: If no rigs reported in the report period, show "No data available" instead of empty charts.
-- **PDF generation timeout**: For large reports, generate asynchronously and notify via email when ready (don't make user wait).
-- **Timezone**: Reports should use the user's timezone (currently server timezone). Consider adding a `timezone` field to User model.
-
-### Why This Matters
-Reports turn monitoring data into **business intelligence**. They're what managers, clients, and accountants actually want to see. Without reports, the platform is "engineers look at charts." With reports, it's "management gets automated briefings."
+- **i18n:** every new UI string goes into `i18n/ui_strings.tsv` (source of truth) and
+  all four locales (en/pl/de/ru). Nav entries, badges and alert messages included.
+- **New numeric metric fields** need a `static_fields` entry when display-only and an
+  `agg_fields` entry when charted (`avg_int` = `CAST(ROUND(AVG(f)) AS INTEGER)` for int
+  columns). Missing entries silently drop data from tier-2/3 compaction.
+- **Schema changes:** bump `__schema_version__` in both agents and server in the same
+  commit; whitelist the new keys; add backfill columns and the coverage check.
+- **HTMX partials:** poll with `hx-swap="innerHTML"`, never `outerHTML`; invalidate the
+  rig cache (`invalidate_rig_cache`) after any write that changes displayed values.
+- **Tests + check defense:** each item ships tests and a Django system check for its
+  failure class (e.g. alert rule metric validity, status-event interval sanity, CSV
+  rate limits), plus the doc/skill update.
+- **No inline imports**, no local-time formatting without timezone awareness, no new
+  aggregate in Python when SQL over compacted buckets works.
 
 ---
 
-## 8. 🔌 Plugin System for Custom Metrics
-**Priority:** LOW | **Complexity:** HIGH | **New Django App:** `plugins`
-**Status:** NOT STARTED
+## Recommended order
 
-### Problem Statement
-Advanced users want to monitor metrics that the platform doesn't natively support:
-- ML training loss, epoch time, model throughput
-- Custom hardware sensors (temperature probes, fan controllers)
-- Application-specific metrics (request queue depth, GPU memory fragmentation)
-- Custom nvidia-smi fields not in the standard collector
-
-The platform can't anticipate every metric users might want. A plugin system lets users extend the agent without modifying core code.
-
-### Detailed Feature Description
-
-**Plugin API:**
-A plugin is a Python file with a `collect()` method:
-```python
-class MyPlugin:
-    name = "ml_training"  # unique identifier
-    interval = 60  # seconds between collections
-    
-    def collect(self, context):
-        """Return dict of metric_name → value."""
-        return {
-            "training_loss": get_current_loss(),
-            "epoch_time_s": get_epoch_time(),
-            "tokens_per_second": get_tps(),
-        }
-```
-
-**Server-side:**
-- `Plugin` model: user FK, name, code (Python source), is_active, collection_interval
-- Agent downloads active plugins from server on startup
-- Agent executes plugins in a sandboxed subprocess (timeout 10s, no network, limited memory)
-- Results are included in the payload under `custom_metrics: {plugin_name: {metric: value}}`
-- `CustomMetric` model stores historical data (rig_uuid, plugin_name, name, value, timestamp)
-- Dashboard shows custom metric cards and charts
-
-**Plugin marketplace:**
-- Users can share plugins (publish to a shared catalog)
-- Other users can install shared plugins with one click
-- Version tracking: plugin version + compatibility range
-
-### Data Model
-```python
-class Plugin(models.Model):
-    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='plugins')
-    name = models.CharField(max_length=100)  # unique per user
-    code = models.TextField()  # Python source
-    is_active = models.BooleanField(default=True)
-    collection_interval = models.PositiveIntegerField(default=60)
-    is_public = models.BooleanField(default=False)  # share with other users
-
-class CustomMetric(models.Model):
-    rig_uuid = models.UUIDField(db_index=True)
-    plugin = models.ForeignKey(Plugin, on_delete=models.CASCADE)
-    name = models.CharField(max_length=100)
-    value = models.FloatField()
-    timestamp = models.DateTimeField(default=timezone.now, db_index=True)
-```
-
-### Implementation Steps
-1. Create `plugins` app with models + migration
-2. Add `custom_metrics` section to IngestSerializer and payload processing
-3. Build plugin execution engine in agent (subprocess sandbox)
-4. Build plugin management UI (create, edit, activate/deactivate, share)
-5. Build custom metric display on dashboard (cards + charts)
-6. Add marketplace UI (browse public plugins, install)
-
-### Edge Cases
-- **Security**: Plugins run with the agent's permissions. A malicious plugin could:
-  - Read files from disk (API keys, passwords)
-  - Make network requests (DDoS, exfiltrate data)
-  - Consume CPU/memory (crash the agent)
-  - Mitigation: Execute in subprocess with resource limits (10s timeout, 256MB memory), no network access (iptables/nftables drop outbound from agent process), read-only filesystem.
-- **Plugin crashes**: If a plugin raises an exception, log the error and continue. Don't crash the main agent. Mark plugin as "error" in dashboard.
-- **Version compatibility**: If the plugin API changes (e.g., new context field), old plugins should still work. Use semantic versioning for the plugin API.
-- **Performance**: Plugins run in parallel (thread pool, max 4 concurrent). Total plugin execution must not exceed agent's 30s collection timeout.
-
-### Why This Is Low Priority
-The plugin system is powerful but complex to build safely. Most users' needs are already covered by the built-in collectors (GPU, CPU, memory, storage, network, Docker). Plugins are for edge cases — users with unusual hardware or custom software. It's better to focus on the higher-value features (alerting, comparison) first and add plugins later when the platform is stable.
+| Order | Feature | Effort | Reason |
+|-------|---------|--------|--------|
+| 1 | §1 Alerting & Notifications (email, per-user rules) | 2–3 days | Highest value; state tables feed §6 and any digest |
+| 2 | §6 Maintenance Mode | 0.5 day | Small; completes alerting story (no false alarms) |
+| 3 | §2 Availability History | 1–2 days | Pure server-side, data already collected |
+| 4 | §3 Multi-Rig Comparison | 1–2 days | Fleet owners' daily question; reuses chart queries |
+| 5 | §4 Hardware Health (Phase A) | 1–2 days | Uses existing serial/WWN/PCIe data; SMART health needs agent work |
+| 6 | §5 Idle GPU & Wasted Cost | 1–2 days | Actionable money number; feeds digest |
+| 7 | §7 CSV Export + Digest | 1–2 days | Closes the "get data out" gap |
+| 8 | §8 Vast.ai Profitability | 1–2 days | Unique to this deployment; needs rig↔machine link |
+| 9 | §9 2FA | 0.5 day | Cheap security win |
+| 10 | §10 Public Status Page | 1 day | Nice-to-have sharing |
 
 ---
 
-## 9. 👥 Multi-Tenancy & Team Management
-**Priority:** LOW | **Complexity:** HIGH | **Enhancement to:** `accounts`
-**Status:** NOT STARTED
+## Removed from this document (and why)
 
-### Problem Statement
-Currently the platform is single-tenant — one database, one user set, one organization. This works for individual users but breaks down when:
-- A company has multiple departments that should not see each other's rigs
-- A hosting provider wants to offer the platform as SaaS to multiple clients
-- A user wants to give a contractor access to only specific rigs
+| Old # | Feature | Verdict | Reason |
+|-------|---------|---------|--------|
+| 3 | Power Consumption & Cost Estimation | ✅ implemented | Agent collects power, `LatestSnapshot.power_*_w`, charts, fleet column, `electricity_rate_kwh` |
+| 3b | Report Tab | ✅ implemented | Per-GPU/disk/network breakdown, kWh, cost estimate, 24h/7d/30d |
+| 4 | Agent Auto-Update System | ❌ removed | Both agents already ship `check_update.py`; Fleet Overview already shows `agent_version`. Server-side canary/rollout control is fleet-SaaS machinery; unattended self-update of a privileged agent on a handful of rigs adds risk without benefit. Manual update per rig stays supported. |
+| 5 | Custom Dashboards & Widget Layout | ❌ removed | Drag-and-drop widget grids + sharing assume a multi-user org. This is a single-operator tool with a layout tuned to the data; complexity (HIGH) far exceeds value. |
+| 8 | Plugin System for Custom Metrics | ❌ removed | Would execute user-supplied Python inside a privileged, hardware-access agent. Fixed opt-in collectors are the safe way to add metrics; arbitrary code execution is not. |
+| 9 | Multi-Tenancy & Team Management | ❌ removed | Contradicts the v1 non-goals (single self-hosted VPS, no distributed deployment). Adds an FK to every model/view for a deployment shape this platform doesn't have. |
 
-### Detailed Feature Description
-
-**Organization model:**
-```python
-class Organization(models.Model):
-    name = models.CharField(max_length=100)
-    slug = models.SlugField(unique=True)
-    plan = models.CharField(max_length=20, default='free')  # free, pro, enterprise
-    created_at = models.DateTimeField(auto_now_add=True)
-```
-
-**Roles and permissions:**
-- **Owner**: Full admin (manage billing, delete org, manage members)
-- **Admin**: Manage rigs, members, alerts within the org
-- **Member**: View assigned rigs, view dashboards
-- **Viewer**: Read-only access to all org rigs
-
-**Data isolation:**
-All models get an `organization` FK:
-- `Rig.organization`, `ApiKey.organization`, `AlertRule.organization`, etc.
-- All queries filtered by `request.user.organization`
-- Database-level isolation via Django's queryset filtering (or PostgreSQL RLS for stricter isolation)
-
-**Invitation system:**
-- Admin enters email address → system sends invite link
-- Link contains signed token (expires in 7 days)
-- Recipient creates account (or logs in if exists) and joins org
-- Invitation can be revoked by admin
-
-### Implementation Steps
-1. Add `Organization` model + `organization` FK to all models
-2. Create data migration to assign existing data to a "default" organization
-3. Add middleware to set `request.organization` from user's org
-4. Update all views to filter by organization
-5. Add invitation system (model, views, email templates)
-6. Add role-based access control (decorators, mixins)
-7. Add org management UI (member list, invite, remove, change roles)
-
-### Edge Cases
-- **Existing data**: All existing rigs/users need to be assigned to an organization. Create a "Personal" org for single-tenant users.
-- **Cross-org features**: Staff (superusers) can see all organizations. Need a special `is_org_staff` flag.
-- **Performance**: Adding `organization` FK to every query requires indexes on all org FK fields.
-- **API keys**: Currently scoped to user. With orgs, API keys should be scoped to org (or inherit org from user).
-
-### Why This Is Low Priority
-Multi-tenancy is infrastructure-heavy (touches every model and every view) and the current target users (individual GPU farmers, small teams) don't need it. It becomes relevant only when the platform is offered as SaaS or deployed in enterprise environments. The effort (5-7 days) is better spent on higher-value features first.
+**Not planned (unchanged non-goals):** full log aggregation, remote command
+execution/remote terminal, public write API, Kubernetes/distributed deployment.
 
 ---
 
-## 10. 🔐 Two-Factor Authentication (2FA)
-**Priority:** MEDIUM | **Complexity:** LOW | **Enhancement to:** `accounts`
-**Status:** NOT STARTED
+## Already implemented (kept out of the list above)
 
-### Problem Statement
-Currently accounts are protected only by passwords. If a password is compromised (phishing, credential stuffing, weak password), an attacker gains full access to the dashboard — can see all rigs, manage API keys, rename/delete rigs, and transfer ownership.
-
-### Detailed Feature Description
-
-**TOTP-based 2FA:**
-- User scans a QR code with an authenticator app (Google Authenticator, Authy, 1Password, etc.)
-- During login, after entering password, user enters the 6-digit code from their app
-- TOTP codes change every 30 seconds
-
-**Setup flow:**
-1. User goes to Profile → Security → "Enable 2FA"
-2. Server generates a TOTP secret, displays QR code
-3. User scans QR code with authenticator app
-4. User enters a verification code to confirm setup
-5. Server generates 10 backup codes (one-time use) for account recovery
-
-**Login flow:**
-1. User enters email + password → server validates
-2. If 2FA enabled, server prompts for TOTP code
-3. User enters 6-digit code → server validates
-4. On success, session is created
-
-**Recovery flow:**
-- If user loses their authenticator (phone broken/lost), they can use one of the 10 backup codes
-- If all backup codes are used, user contacts admin for manual reset
-- Admin can disable 2FA for any user from Django admin
-
-**Configuration:**
-```python
-class User(AbstractUser):
-    totp_secret = models.CharField(max_length=32, blank=True)  # base32 encoded
-    is_2fa_enabled = models.BooleanField(default=False)
-```
-
-**Optional vs. mandatory:**
-- By default, 2FA is optional (users can enable voluntarily)
-- Staff/admin accounts can be forced to have 2FA (configurable via `STAFF_REQUIRE_2FA=True`)
-- API key authentication is NOT affected (uses X-API-Key header, bypasses 2FA)
-
-### Implementation Steps
-1. Add `totp_secret` and `is_2fa_enabled` fields to User model
-2. Install `pyotp` library (pure Python, no external dependencies)
-3. Build setup page (QR code display, verification)
-4. Build login flow modification (password → TOTP prompt)
-5. Build backup code generation and recovery flow
-6. Add admin controls (force 2FA for staff, disable 2FA for user)
-
-### Edge Cases
-- **Lost authenticator**: Backup codes allow recovery. If all codes used, admin intervention required.
-- **Time sync**: TOTP relies on server time. If server clock drifts, codes fail. Use NTP (already required for agent-server communication).
-- **Existing sessions**: When 2FA is enabled, existing sessions are invalidated (user must re-authenticate with 2FA).
-- **API keys**: Not affected. API key auth is separate from session auth and doesn't go through 2FA.
-- **Migration**: Existing users can enable 2FA voluntarily. No forced migration.
-
-### Why This Matters
-Security is a "you only need it when you need it" feature. A compromised account in a multi-rig setup means the attacker can:
-- See all rig names, IP addresses, and locations
-- Revoke API keys (disrupting monitoring)
-- Delete rigs and their historical data
-- Transfer rigs to their own account
-
-2FA makes all of these attacks significantly harder. It's low complexity (1 day) and high impact.
-
----
-
-## Summary Matrix
-
-|| # | Feature | Priority | Complexity | New App | Effort |
-||---|---------|----------|------------|---------|--------|
-|| 1 | Alerting & Notifications | HIGH | MEDIUM | `alerts` | 2-3 days |
-|| 2 | Multi-Rig Comparison | HIGH | MEDIUM | enhancement | 1-2 days |
-|| 3 | Power Consumption & Cost Tracking | ✅ IMPLEMENTED | — | — | — |
-|| 4 | Agent Auto-Update | MEDIUM | MEDIUM | enhancement | 1-2 days |
-|| 5 | Custom Dashboards | MEDIUM | HIGH | `dashboards` | 3-5 days |
-|| 6 | Public Status Page | MEDIUM | LOW | `statuspage` | 1 day |
-|| 7 | Reporting & Export | MEDIUM | MEDIUM | `reports` | 2-3 days |
-|| 8 | Plugin System | LOW | HIGH | `plugins` | 5-7 days |
-|| 9 | Multi-Tenancy | LOW | HIGH | `accounts` | 5-7 days |
-|| 10 | Two-Factor Authentication | MEDIUM | LOW | `accounts` | 1 day |
-
-**Recommended implementation order:** 10 → 1 → 2 → 6 → 4 → 7 → 5 → 9 → 8
-(Quick wins first, then high-value features, then complex infrastructure)
-
-**Already implemented (from previous phase):**
-- ✅ Audit Log & Activity Feed
-- ✅ Log Rotation
-- ✅ Mobile UX (Fleet Overview + Nav Bar)
-- ✅ API Key Management (create, revoke, reactivate, delete, transfer)
-- ✅ Chart Aggregation Fixes
-- ✅ Name Collision Handling for Transfers
-- ✅ Tag-based rig grouping (covers Rig Groups & Folders use case)
-- ✅ Power Consumption Tracking (agent collects power draw, user electricity rate, dashboard display)
-- ✅ PCIe Link Monitoring (agent collects, server stores, dashboard displays)
-- ✅ Report Tab (aggregated metrics table with per-GPU/disk/network breakdown, energy kWh, cost estimate)
-- ✅ Container History (1000 unique states with dedup, per-container tracking)
-- ✅ Chart & Report Caching (55s TTL, invalidated on ingest, rate limiting on chart/report endpoints)
-- ✅ GPU Memory Controller Utilization (agent collects via `nvmlDeviceGetUtilizationRates().memory`, server stores, dashboard displays in Live Metrics, Charts, Fleet Overview, Report)
+- Audit Log & Activity Feed, API key management (create/revoke/reactivate/delete/transfer)
+- Log rotation + `app.log`-unwritable fallback (check E101)
+- Mobile UX, tag-based rig grouping, chart & report caching (55 s TTL, invalidated on ingest)
+- Power consumption (agent GPU/CPU/other + PSU efficiency, cost estimate)
+- PCIe link monitoring + PCIe TX/RX throughput charts (schema 1.23, backfill check E100)
+- Report tab (per-GPU/disk/network, energy kWh, cost)
+- Container history (1000 unique states, dedup)
+- GPU memory-controller utilization
+- Vast.ai integration (connection, earnings chart/table, invoices, admin user switching)
+- i18n (en/pl/de/ru, `i18n/ui_strings.tsv`)
+- Agent version visibility in Fleet Overview; `check_update.py` in both agents

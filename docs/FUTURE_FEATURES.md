@@ -16,7 +16,7 @@ the reason, so the same ideas don't get re-proposed next quarter.
 
 ## 1. 🔔 Alerting & Notifications (email)
 **Priority:** HIGH | **Complexity:** MEDIUM | **New app:** `alerts`
-**Status:** NOT STARTED
+**Status:** PLANNED — implementation plan: `docs/future_plans/ALERTING_NOTIFICATIONS_PLAN.md`
 **Decisions:** email only (password-reset template path, send failures caught per recipient) · rules are a fixed catalog toggled **per user in Profile** · status rules ON by default · owner-scoped, **no admin copies** · one email per transition, no repeats and no acknowledge · mail rendered in the user's saved language
 
 ### Problem
@@ -126,30 +126,34 @@ class AlertRule:    # user, rule_key, is_enabled, threshold (null for status rul
 
 class AlertState:   # user, rule_key, rig (FK), subject ('', 'gpu:0', 'disk:/dev/sda'),
                     # state ('ok'|'pending'|'firing'), breach_since, fired_at,
-                    # last_value, notified_at, resolved_at, last_error, updated_at
+                    # last_value, resolved_at, updated_at
                     # unique (user, rule_key, rig, subject)  — current state per subject
 
 class AlertEvent:   # user, rule_key, rig, subject, event_type ('triggered'|'recovered'
-                    # |'suppressed'|'send_failed'), value, message, created_at,
-                    # delivered (bool), error      — append-only delivery/audit log
+                    # |'suppressed'), value, message, delivered (bool), attempts,
+                    # error, created_at   — outbox + audit log; one row per transition
 ```
 
 - **State is per subject, not per rule:** a hot GPU 0 must not mask GPU 1, and a full
   disk must not mask another disk. Rig-level rules use `subject = ''`. A rule's overall
   status for UI is derived (`any state == firing`).
 - **States:** `ok → pending` (condition true, waiting out `duration`, `breach_since`
-  recorded) `→ firing` (mail sent, `notified_at` set) `→ ok` (clear condition met).
+  recorded) `→ firing` (transition queued as an `AlertEvent`) `→ ok` (clear condition
+  met).
   **No ACKNOWLEDGED** in v1: mail is sent once per episode and never repeated, so an
   acknowledge action would suppress nothing.
-- **Recovery gating:** `rig_recovered` fires only if an offline mail was actually sent
-  (`AlertState` for `rig_offline` went to firing). A 2-minute reboot that only reached
-  STALE sends nothing, and therefore no "back online" mail either.
-- **Retry on send failure:** `notified_at` is set only after a successful `send_mail`;
-  a failure writes an `AlertEvent` with `delivered=False` + `last_error` and the next
-  run retries. No duplicate mail, because success flips the state.
+- **Recovery gating:** `rig_recovered` fires only if the offline trigger was actually
+  delivered (`AlertEvent.delivered=True`). A 2-minute reboot that only reached STALE
+  sends nothing, and therefore no "back online" mail either.
+- **`AlertEvent` is the outbox:** a transition inserts `delivered=False`; the send pass
+  marks it `delivered=True` on success, or increments `attempts`, stores `error` and
+  leaves it for the next run. No second delivery column on the state row, no duplicate
+  mail, and a future UI reads the same table.
+- **Nothing heard, nothing resolved:** if a state clears before its `triggered` event
+  was delivered, the undelivered event is deleted and no `recovered` event is created.
 - **Concurrency:** one cron instance at a time (`flock`, same pattern as the agent
-  wrapper) and `select_for_update` on the state rows before sending, so overlapping
-  runs can't double-send.
+  wrapper); state writes and event inserts for a user happen in one transaction, the
+  send pass runs after it. No overlapping run can double-send.
 - **Cleanup:** rig delete cascades `AlertState`/`AlertEvent` (add the alert models to
   the explicit cleanup in `dashboard/views.py` `rig_delete`). If a subject disappears
   from the snapshot (GPU removed, disk unplugged), its state resolves to `ok` with no
@@ -167,7 +171,8 @@ class AlertEvent:   # user, rule_key, rig, subject, event_type ('triggered'|'rec
 5. **Batch per user per run:** collect all transitions for that user into one email
    (an 8-GPU rig with every GPU hot produces one mail with eight lines, not eight
    mails). Events are still recorded individually.
-6. Send via `send_mail`, write `AlertEvent` rows, set `notified_at` on success.
+6. Write transitions as `AlertEvent` rows (`delivered=False`); send pass then renders
+   one mail per user with all pending events and flips them to `delivered=True`.
 7. Rigs in maintenance (§6): write `event_type='suppressed'`, do not fire, do not mail.
 
 ### 1.6 Email delivery — reuse the password-reset path
@@ -200,7 +205,7 @@ Alerts use the same path:
   A weird address such as `ears@head.neck` fails at SMTP time (`BadHeaderError` /
   `SMTPRecipientsRefused` / `ValueError`); the command must not crash and must not stop
   the remaining users in the same run. One `try` per user send, never one around the
-  whole batch. The failed event is retried on the next run through `notified_at`.
+  whole batch. The failed event stays `delivered=False` and is retried next run.
 - Subject `[GPU Rig] <rig name>: <rule> <value>`; body lists rig, rule, value vs
   threshold, trigger/clear, timestamp, and a link to the rig page.
 - One mail per user per run listing every transition from that run — an 8-GPU rig with
@@ -240,8 +245,8 @@ Alerts use the same path:
   offline stays firing until it reports again, or resolves via subject cleanup.
 - **Same rule, several rigs:** independent `AlertState` per rig.
 - **Threshold out of bounds / non-numeric input:** Profile form error, no save.
-- **Simultaneous runs:** `flock` + `select_for_update`; `notified_at` guard prevents a
-  second send.
+- **Simultaneous runs:** `flock` keeps a single instance; an event becomes
+  `delivered=True` only after a successful send, so a retry cannot duplicate mail.
 - **Rule removed from the catalog in a later release:** its rows are ignored by
   evaluation; add a data migration to delete them and a catalog check so no orphan key
   ships.
@@ -268,6 +273,9 @@ SMART-health rule until the agent sends `smart_health` · no custom/free-form me
 no cost/idle alerts (those need aggregate evaluators, §5/§7).
 
 ### Implementation steps
+> File-level plan with commits, tests and deploy steps:
+> `docs/future_plans/ALERTING_NOTIFICATIONS_PLAN.md`.
+
 1. `alerts/rules.py` — catalog, evaluators, and a Django system check (every key has an
    evaluator, defaults inside bounds, clear threshold below trigger).
 2. Models + migration + admin registration; `User.language` field + cookie→user sync

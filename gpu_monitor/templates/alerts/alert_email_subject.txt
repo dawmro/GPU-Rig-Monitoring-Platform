@@ -1,0 +1,1 @@
+{% if single %}[GPU Rig] {{ single.rig }}: {{ single.rule }}{% if single.value_text %} {{ single.value_text }}{% endif %}{% else %}[GPU Rig] {{ rig_summary }}{% endif %}

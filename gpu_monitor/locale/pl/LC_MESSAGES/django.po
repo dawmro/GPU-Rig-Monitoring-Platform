@@ -4128,3 +4128,31 @@ msgstr "Próg alertu dla %(rule)s musi mieścić się między %(min)s a %(max)s%
 # Translators: accounts/views.py alert rules saved
 msgid "Alert rules updated"
 msgstr "Reguły alertów zaktualizowane"
+
+# Translators: templates/alerts/alert_email.txt footer
+msgid "You receive this email because alert rules are enabled in your profile."
+msgstr "Otrzymujesz tę wiadomość, ponieważ w Twoim profilu są włączone reguły alertów."
+
+# Translators: templates/alerts/alert_email.txt link
+msgid "Dashboard: %(site_url)s"
+msgstr "Panel: %(site_url)s"
+
+# Translators: templates/alerts/alert_email.txt event kind
+msgid "Alert"
+msgstr "Alert"
+
+# Translators: templates/alerts/alert_email.txt event kind
+msgid "Cleared"
+msgstr "Ustąpione"
+
+# Translators: check_alerts.py subject label
+msgid "GPU %(index)s"
+msgstr "GPU %(index)s"
+
+# Translators: check_alerts.py subject label
+msgid "disk %(device)s"
+msgstr "dysk %(device)s"
+
+# Translators: alert email line; alert rule threshold
+msgid "threshold"
+msgstr "próg"

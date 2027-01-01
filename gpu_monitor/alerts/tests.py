@@ -1,8 +1,23 @@
+from datetime import timedelta
+from io import StringIO
 from types import SimpleNamespace
+from unittest.mock import patch
 
-from django.test import SimpleTestCase
+from django.contrib.auth import get_user_model
+from django.core import mail
+from django.core.mail import EmailMessage
+from django.core.management import call_command
+from django.db import connection
+from django.test import SimpleTestCase, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
 
 from alerts import checks, rules
+from alerts.models import AlertEvent, AlertRule, AlertState
+from metrics_app.models import LatestSnapshot
+from rigs.models import Rig
+
+User = get_user_model()
 
 
 class RuleCatalogTests(SimpleTestCase):
@@ -116,3 +131,344 @@ class SubjectTests(SimpleTestCase):
         self.assertEqual(rules.split_subject(''), (None, ''))
         self.assertEqual(rules.split_subject('gpu:0'), ('gpu', '0'))
         self.assertEqual(rules.split_subject('disk:/dev/sda'), ('disk', '/dev/sda'))
+
+
+@override_settings(
+    EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
+    SITE_URL='https://rigs.example.test',
+)
+class CheckAlertsCommandTests(TestCase):
+    """End-to-end evaluation of check_alerts."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='owner@example.com', email='owner@example.com', password='test-password-1234'
+        )
+        self.rig = Rig.objects.create(owner=self.user, name='rig-a',
+                                       status=Rig.Status.ONLINE)
+
+    def _snapshot(self, rig=None, **fields):
+        defaults = dict(
+            gpu_temps_json=[],
+            cpu_temp_c=None,
+            storage_devices_json=[],
+            storage_usage_pcts_json=[],
+            mem_used_bytes=None,
+            mem_total_bytes=None,
+        )
+        defaults.update(fields)
+        snapshot, _created = LatestSnapshot.objects.update_or_create(
+            rig_uuid=(rig or self.rig).uuid,
+            defaults={'timestamp': timezone.now(), **defaults},
+        )
+        return snapshot
+
+    def _set_rule(self, user, key, enabled=True, threshold=None):
+        AlertRule.objects.update_or_create(
+            user=user, rule_key=key,
+            defaults={'is_enabled': enabled, 'threshold': threshold},
+        )
+
+    def _run(self, *args):
+        call_command('check_alerts', *args, stdout=StringIO())
+
+    def _age_breach(self, rule_key, seconds):
+        for state in AlertState.objects.filter(rule_key=rule_key):
+            state.breach_since = timezone.now() - timedelta(seconds=seconds)
+            state.save(update_fields=['breach_since'])
+
+    # ── threshold rules ──────────────────────────────────────────────────
+
+    def test_gpu_temp_pending_then_fires_after_duration(self):
+        self._snapshot(gpu_temps_json=[90.0])
+        self._set_rule(self.user, 'gpu_temp')
+
+        self._run()
+        state = AlertState.objects.get(rule_key='gpu_temp')
+        self.assertEqual(state.state, AlertState.State.PENDING)
+        self.assertEqual(len(mail.outbox), 0)
+
+        self._age_breach('gpu_temp', 301)
+        self._run()
+        state.refresh_from_db()
+        self.assertEqual(state.state, AlertState.State.FIRING)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_hysteresis_keeps_firing_then_recovery_mail(self):
+        self._snapshot(gpu_temps_json=[90.0])
+        self._set_rule(self.user, 'gpu_temp')
+        self._run()
+        self._age_breach('gpu_temp', 301)
+        self._run()
+        self.assertEqual(len(mail.outbox), 1)
+
+        # 82 is below the 85 trigger but above the 85-5 clear threshold.
+        self._snapshot(gpu_temps_json=[82.0])
+        self._run()
+        state = AlertState.objects.get(rule_key='gpu_temp')
+        self.assertEqual(state.state, AlertState.State.FIRING)
+        self.assertEqual(len(mail.outbox), 1)
+
+        self._snapshot(gpu_temps_json=[79.0])
+        self._run()
+        state.refresh_from_db()
+        self.assertEqual(state.state, AlertState.State.OK)
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertIn('Cleared', mail.outbox[1].body)
+
+    def test_storage_usage_duration_zero_fires_immediately(self):
+        self._snapshot(storage_devices_json=['/dev/sda'],
+                       storage_usage_pcts_json=[95.0])
+        self._set_rule(self.user, 'storage_usage')
+
+        self._run()
+
+        state = AlertState.objects.get(rule_key='storage_usage')
+        self.assertEqual(state.state, AlertState.State.FIRING)
+        self.assertEqual(state.subject, 'disk:/dev/sda')
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_two_hot_gpus_produce_one_email_two_events(self):
+        self._snapshot(gpu_temps_json=[95.0, 96.0])
+        self._set_rule(self.user, 'gpu_temp')
+        self._run()
+        self._age_breach('gpu_temp', 301)
+        self._run()
+
+        self.assertEqual(AlertState.objects.filter(rule_key='gpu_temp').count(), 2)
+        self.assertEqual(AlertEvent.objects.filter(rule_key='gpu_temp').count(), 2)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('GPU 0', mail.outbox[0].body)
+        self.assertIn('GPU 1', mail.outbox[0].body)
+
+    def test_vanished_gpu_resolves_silently(self):
+        self._snapshot(storage_devices_json=['/dev/sda', '/dev/sdb'],
+                       storage_usage_pcts_json=[95.0, 95.0])
+        self._set_rule(self.user, 'storage_usage')
+        self._run()
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(AlertState.objects.filter(state=AlertState.State.FIRING).count(), 2)
+
+        self._snapshot(storage_devices_json=['/dev/sda'],
+                       storage_usage_pcts_json=[95.0])
+        self._run()
+
+        gone = AlertState.objects.get(subject='disk:/dev/sdb')
+        self.assertEqual(gone.state, AlertState.State.OK)
+        self.assertIsNotNone(gone.resolved_at)
+        self.assertEqual(len(mail.outbox), 1)  # no recovery mail for removed hardware
+
+    # ── status rules ─────────────────────────────────────────────────────
+
+    def test_online_stale_online_round_trip_sends_nothing(self):
+        self.rig.status = Rig.Status.STALE
+        self.rig.save(update_fields=['status'])
+        self._run()
+
+        self.assertEqual(len(mail.outbox), 0)
+        self.assertEqual(AlertState.objects.count(), 0)
+
+    def test_offline_alerts_once_then_recovery(self):
+        self.rig.status = Rig.Status.OFFLINE
+        self.rig.save(update_fields=['status'])
+
+        self._run()
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(AlertEvent.objects.get().event_type, AlertEvent.EventType.TRIGGERED)
+
+        self._run()
+        self.assertEqual(len(mail.outbox), 1)  # no repeat while still offline
+
+        self.rig.status = Rig.Status.ONLINE
+        self.rig.save(update_fields=['status'])
+        self._run()
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertIn('Cleared', mail.outbox[1].body)
+
+    def test_recovery_disabled_still_fires_offline_but_no_recovery_mail(self):
+        self._set_rule(self.user, 'rig_offline', True)
+        self._set_rule(self.user, 'rig_recovered', False)
+        self.rig.status = Rig.Status.OFFLINE
+        self.rig.save(update_fields=['status'])
+
+        self._run()
+        self.assertEqual(len(mail.outbox), 1)
+        self.rig.status = Rig.Status.ONLINE
+        self.rig.save(update_fields=['status'])
+        self._run()
+        self.assertEqual(len(mail.outbox), 1)
+
+    # ── outbox / failure handling ────────────────────────────────────────
+
+    def test_bad_recipient_does_not_stop_other_users(self):
+        other = User.objects.create_user(
+            username='other@example.com', email='other@example.com', password='test-password-1234'
+        )
+        Rig.objects.create(owner=other, name='rig-b', status=Rig.Status.OFFLINE)
+        self.rig.status = Rig.Status.OFFLINE
+        self.rig.save(update_fields=['status'])
+        original_send = EmailMessage.send
+
+        def fake_send(message, fail_silently=False):
+            if message.to == ['owner@example.com']:
+                raise ValueError('bad recipient')
+            return original_send(message, fail_silently=fail_silently)
+
+        with patch.object(EmailMessage, 'send', fake_send):
+            self._run()
+
+        failed = AlertEvent.objects.get(user=self.user)
+        self.assertFalse(failed.delivered)
+        self.assertEqual(failed.attempts, 1)
+        self.assertIn('bad recipient', failed.error)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [other.email])
+        self.assertTrue(AlertEvent.objects.get(user=other).delivered)
+
+    def test_failed_send_retries_next_run_without_duplicate(self):
+        self.rig.status = Rig.Status.OFFLINE
+        self.rig.save(update_fields=['status'])
+
+        def failing_send(message, fail_silently=False):
+            raise ValueError('smtp down')
+
+        with patch.object(EmailMessage, 'send', failing_send):
+            self._run()
+        event = AlertEvent.objects.get()
+        self.assertFalse(event.delivered)
+        self.assertEqual(len(mail.outbox), 0)
+
+        self._run()
+        event.refresh_from_db()
+        self.assertTrue(event.delivered)
+        self.assertEqual(event.attempts, 2)
+        self.assertEqual(len(mail.outbox), 1)
+
+        self._run()
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_undelivered_trigger_cleared_before_send_sends_nothing(self):
+        self._snapshot(gpu_temps_json=[95.0])
+        self._set_rule(self.user, 'gpu_temp')
+        self._run()
+        self._age_breach('gpu_temp', 301)
+
+        def failing_send(message, fail_silently=False):
+            raise ValueError('smtp down')
+
+        with patch.object(EmailMessage, 'send', failing_send):
+            self._run()
+        self.assertEqual(AlertEvent.objects.filter(delivered=False).count(), 1)
+
+        # Clears before the trigger was ever delivered: no recovered mail either.
+        self._snapshot(gpu_temps_json=[70.0])
+        self._run()
+
+        self.assertEqual(AlertEvent.objects.count(), 0)
+        state = AlertState.objects.get(rule_key='gpu_temp')
+        self.assertEqual(state.state, AlertState.State.OK)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_dry_run_writes_nothing_and_sends_nothing(self):
+        self.rig.status = Rig.Status.OFFLINE
+        self.rig.save(update_fields=['status'])
+
+        self._run('--dry-run')
+
+        self.assertEqual(AlertState.objects.count(), 0)
+        self.assertEqual(AlertEvent.objects.count(), 0)
+        self.assertEqual(len(mail.outbox), 0)
+
+    # ── scope / permissions ──────────────────────────────────────────────
+
+    def test_admin_gets_no_copy_of_other_users_alerts(self):
+        admin = User.objects.create_user(
+            username='admin@example.com', email='admin@example.com',
+            password='test-password-1234', is_admin=True, is_staff=True,
+        )
+        self.rig.status = Rig.Status.OFFLINE
+        self.rig.save(update_fields=['status'])
+
+        self._run()
+
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.user.email])
+        self.assertNotIn(admin.email, mail.outbox[0].to)
+
+    def test_user_with_all_rules_disabled_is_not_evaluated(self):
+        for key in rules.RULES:
+            self._set_rule(self.user, key, False)
+        self._snapshot(gpu_temps_json=[99.0])
+
+        with CaptureQueriesContext(connection) as ctx:
+            self._run()
+
+        sql = ' '.join(quote['sql'] for quote in ctx)
+        self.assertNotIn('metrics_latest_snapshot', sql)
+        self.assertEqual(AlertState.objects.count(), 0)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_command_reads_snapshot_only(self):
+        self._snapshot(gpu_temps_json=[90.0])
+        self._set_rule(self.user, 'gpu_temp')
+
+        with CaptureQueriesContext(connection) as ctx:
+            self._run()
+
+        sql = ' '.join(quote['sql'] for quote in ctx)
+        self.assertNotIn('metrics_metricsnapshot', sql)
+        self.assertNotIn('metrics_gpumetric', sql)
+        self.assertNotIn('metrics_storagemetric', sql)
+        snapshot_queries = [q for q in ctx if 'metrics_latest_snapshot' in q['sql']]
+        self.assertEqual(len(snapshot_queries), 1)
+
+    # ── mail formatting / language ───────────────────────────────────────
+
+    def test_mail_link_uses_site_url(self):
+        self.rig.status = Rig.Status.OFFLINE
+        self.rig.save(update_fields=['status'])
+
+        self._run()
+
+        self.assertIn(f'https://rigs.example.test/dashboard/rigs/{self.rig.uuid}/',
+                      mail.outbox[0].body)
+
+    def test_mail_omits_link_when_site_url_unset(self):
+        self.rig.status = Rig.Status.OFFLINE
+        self.rig.save(update_fields=['status'])
+
+        with override_settings(SITE_URL=''):
+            self._run()
+
+        self.assertNotIn('Dashboard:', mail.outbox[0].body)
+        self.assertNotIn('/dashboard/rigs/', mail.outbox[0].body)
+
+    def test_batch_subject_summarizes_rigs(self):
+        Rig.objects.create(owner=self.user, name='rig-b', status=Rig.Status.OFFLINE)
+        self.rig.status = Rig.Status.OFFLINE
+        self.rig.save(update_fields=['status'])
+
+        self._run()
+
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('rig-a', mail.outbox[0].subject)
+        self.assertIn('rig-b', mail.outbox[0].subject)
+
+    def test_mail_uses_user_language(self):
+        self.user.language = 'pl'
+        self.user.save(update_fields=['language'])
+        self.rig.status = Rig.Status.OFFLINE
+        self.rig.save(update_fields=['status'])
+
+        self._run()
+
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('Otrzymujesz tę wiadomość', mail.outbox[0].body)
+
+    def test_blank_language_falls_back_to_english(self):
+        self.rig.status = Rig.Status.OFFLINE
+        self.rig.save(update_fields=['status'])
+
+        self._run()
+
+        self.assertIn('You receive this email', mail.outbox[0].body)

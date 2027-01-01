@@ -245,6 +245,11 @@ else:
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'noreply@gpurgmonitor.local')
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
 
+# Base URL used to build absolute links in alert emails (rendered by a cron
+# command with no request, so the host cannot come from the request). Empty
+# means "omit the link" — never guess a host.
+SITE_URL = os.environ.get('SITE_URL', '').rstrip('/')
+
 # Only attach the file handler if logs/app.log is writable.
 #
 # IMPORTANT: logging.config.dictConfig() instantiates EVERY handler declared

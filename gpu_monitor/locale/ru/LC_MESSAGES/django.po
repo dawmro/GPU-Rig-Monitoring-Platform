@@ -4128,3 +4128,31 @@ msgstr "Порог оповещения для %(rule)s должен быть м
 # Translators: accounts/views.py alert rules saved
 msgid "Alert rules updated"
 msgstr "Правила оповещений обновлены"
+
+# Translators: templates/alerts/alert_email.txt footer
+msgid "You receive this email because alert rules are enabled in your profile."
+msgstr "Вы получили это письмо, потому что в вашем профиле включены правила оповещений."
+
+# Translators: templates/alerts/alert_email.txt link
+msgid "Dashboard: %(site_url)s"
+msgstr "Панель: %(site_url)s"
+
+# Translators: templates/alerts/alert_email.txt event kind
+msgid "Alert"
+msgstr "Оповещение"
+
+# Translators: templates/alerts/alert_email.txt event kind
+msgid "Cleared"
+msgstr "Устранено"
+
+# Translators: check_alerts.py subject label
+msgid "GPU %(index)s"
+msgstr "GPU %(index)s"
+
+# Translators: check_alerts.py subject label
+msgid "disk %(device)s"
+msgstr "диск %(device)s"
+
+# Translators: alert email line; alert rule threshold
+msgid "threshold"
+msgstr "порог"

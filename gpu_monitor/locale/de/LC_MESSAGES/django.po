@@ -4108,3 +4108,31 @@ msgstr "Alarmschwelle für %(rule)s muss zwischen %(min)s und %(max)s%(unit)s li
 # Translators: accounts/views.py alert rules saved
 msgid "Alert rules updated"
 msgstr "Alarmregeln aktualisiert"
+
+# Translators: templates/alerts/alert_email.txt footer
+msgid "You receive this email because alert rules are enabled in your profile."
+msgstr "Sie erhalten diese E-Mail, weil in Ihrem Profil Alarmregeln aktiviert sind."
+
+# Translators: templates/alerts/alert_email.txt link
+msgid "Dashboard: %(site_url)s"
+msgstr "Dashboard: %(site_url)s"
+
+# Translators: templates/alerts/alert_email.txt event kind
+msgid "Alert"
+msgstr "Alarm"
+
+# Translators: templates/alerts/alert_email.txt event kind
+msgid "Cleared"
+msgstr "Behoben"
+
+# Translators: check_alerts.py subject label
+msgid "GPU %(index)s"
+msgstr "GPU %(index)s"
+
+# Translators: check_alerts.py subject label
+msgid "disk %(device)s"
+msgstr "Festplatte %(device)s"
+
+# Translators: alert email line; alert rule threshold
+msgid "threshold"
+msgstr "Schwelle"

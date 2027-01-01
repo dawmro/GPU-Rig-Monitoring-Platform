@@ -1,0 +1,7 @@
+{% load i18n %}{% autoescape off %}{% for item in items %}{{ item.line }}
+{% if item.url %}{{ item.url }}
+{% endif %}{% endfor %}
+{% translate "You receive this email because alert rules are enabled in your profile." %}
+{% if site_url %}{% blocktranslate %}Dashboard: {{ site_url }}{% endblocktranslate %}{% endif %}
+{% translate "The GPU Rig Monitor team" %}
+{% endautoescape %}

@@ -15,6 +15,7 @@ import time
 from collections import Counter
 from types import SimpleNamespace
 
+from alerts.models import AlertEvent, AlertState
 from rigs.models import Rig, RigTag
 from metrics_app.models import MetricSnapshot, LatestSnapshot, GPUMetric, StorageMetric, NetworkMetric, LatestDockerContainer
 from audit.middleware import log_audit_event
@@ -851,6 +852,8 @@ def rig_delete(request, uuid):
     NetworkMetric.objects.filter(rig_uuid=uuid).delete()
     LatestDockerContainer.objects.filter(rig_uuid=uuid).delete()
     RigStatusEvent.objects.filter(rig_uuid=uuid).delete()
+    AlertState.objects.filter(rig_id=uuid).delete()
+    AlertEvent.objects.filter(rig_id=uuid).delete()
 
     rig.delete()
     # Invalidate all cached data for this rig (rig deleted, no longer exists)

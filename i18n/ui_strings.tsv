@@ -1012,3 +1012,10 @@ id	source_en	context	pl	de	ru	forms	status
 1012	Alert threshold for %(rule)s must be a number	accounts/views.py alert rules validation	Próg alertu dla %(rule)s musi być liczbą	Alarmschwelle für %(rule)s muss eine Zahl sein	Порог оповещения для %(rule)s должен быть числом	singular	approved
 1013	Alert threshold for %(rule)s must be between %(min)s and %(max)s%(unit)s	accounts/views.py alert rules validation	Próg alertu dla %(rule)s musi mieścić się między %(min)s a %(max)s%(unit)s	Alarmschwelle für %(rule)s muss zwischen %(min)s und %(max)s%(unit)s liegen	Порог оповещения для %(rule)s должен быть между %(min)s и %(max)s%(unit)s	singular	approved
 1014	Alert rules updated	accounts/views.py alert rules saved	Reguły alertów zaktualizowane	Alarmregeln aktualisiert	Правила оповещений обновлены	singular	approved
+1015	You receive this email because alert rules are enabled in your profile.	templates/alerts/alert_email.txt footer	Otrzymujesz tę wiadomość, ponieważ w Twoim profilu są włączone reguły alertów.	Sie erhalten diese E-Mail, weil in Ihrem Profil Alarmregeln aktiviert sind.	Вы получили это письмо, потому что в вашем профиле включены правила оповещений.	singular	approved
+1016	Dashboard: %(site_url)s	templates/alerts/alert_email.txt link	Panel: %(site_url)s	Dashboard: %(site_url)s	Панель: %(site_url)s	singular	approved
+1017	Alert	templates/alerts/alert_email.txt event kind	Alert	Alarm	Оповещение	singular	approved
+1018	Cleared	templates/alerts/alert_email.txt event kind	Ustąpione	Behoben	Устранено	singular	approved
+1019	GPU %(index)s	check_alerts.py subject label	GPU %(index)s	GPU %(index)s	GPU %(index)s	singular	approved
+1020	disk %(device)s	check_alerts.py subject label	dysk %(device)s	Festplatte %(device)s	диск %(device)s	singular	approved
+1021	threshold	alert email line; alert rule threshold	próg	Schwelle	порог	singular	approved

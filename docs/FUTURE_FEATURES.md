@@ -16,7 +16,7 @@ the reason, so the same ideas don't get re-proposed next quarter.
 
 ## 1. 🔔 Alerting & Notifications (email)
 **Priority:** HIGH | **Complexity:** MEDIUM | **New app:** `alerts`
-**Status:** IMPLEMENTED (2027-01-01) — awaiting merge · branch `feat/alerting-notifications` · plan: `docs/future_plans/ALERTING_NOTIFICATIONS_PLAN.md`
+**Status:** ✅ DONE — implemented, merged to `main` 2027-01-01 (PR #265, `main` @ `f1d4d38`; post-merge verification in the plan, §15). Extension plan: §16 of the plan doc.
 **Decisions:** email only (password-reset template path, send failures caught per recipient) · rules are a fixed catalog toggled **per user in Profile** · status rules ON by default · owner-scoped, **no admin copies** · one email per transition, no repeats and no acknowledge · mail rendered in the user's saved language
 
 ### Problem

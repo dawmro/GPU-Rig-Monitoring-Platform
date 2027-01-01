@@ -1,7 +1,8 @@
 # Alerting & Notifications — Implementation Plan
 
-**Branch:** `feat/alerting-notifications` (off `main` @ `2ed950e`)
-**Status:** IMPLEMENTED 2027-01-01 — awaiting merge (commits 1–5 as planned below)
+**Branch:** `feat/alerting-notifications` — **merged to `main`** via PR #265 (merge `5f10af9`; `main` @ `f1d4d38`)
+**Status:** ✅ **DONE** — implemented, merged and verified on `main` 2027-01-01 (post-merge status: §15).
+Extension planning for the next phase: **§16**.
 **Spec:** `docs/FUTURE_FEATURES.md` §1 (revision 3)
 **Scope:** per-user email alerts evaluated by a 60 s management command against
 `LatestSnapshot` only; fixed rule catalog toggled in Profile; alert state persisted in
@@ -546,3 +547,143 @@ class AlertEvent(models.Model):
 - `migrate` (applies `alerts/0002`); no new cron, no static files.
 - `sync_to_opt.sh` needs no change — the app directory is already synced, templates are
   synced, and no new script is added.
+
+---
+
+## 15. Post-merge verification — DONE on `main` (2027-01-01)
+
+Merged via PR #265 (`5f10af9` → `main` @ `f1d4d38`). Every item from §0–§14 was
+re-verified on merged `main` after pull; all checks pass. Nothing from the plan
+remains unimplemented.
+
+| Planned item | Status | Evidence on `main` |
+|---|---|---|
+| §3 `AlertRule` / `AlertState` / `AlertEvent` models | ✅ done | `alerts/models.py`; migrations `0001_initial`, `0002_alertevent_seen_at_and_more` |
+| §4 rule catalog (6 rules) | ✅ done | `alerts/rules.py` — `rig_offline`, `rig_recovered`, `gpu_temp`, `cpu_temp`, `storage_usage`, `memory_usage`; groups status/gpu/cpu_memory/storage |
+| §5 evaluation engine | ✅ done | `check_alerts` — per-user batch, one snapshot query/user, pending→firing after `duration_s`, clear at `T − clear_margin`, vanished-subject close, cancellation rule, `--dry-run` |
+| §6 email (batched, per-user language) | ✅ done | `templates/alerts/alert_email.txt` + subject; `render_to_string` inside `translation.override(user.language)`; one mail per user per run; per-recipient try/except, retry next run |
+| §7 Profile rules UI | ✅ done | Profile "Alert Notifications" section + "How alerts work" box; `update_alert_rules` action in `accounts/views.py`; threshold validation, no partial save; audit log entry |
+| §8 `User.language` + middleware | ✅ done | `accounts/models.py`, `accounts/middleware.py::SyncUserLanguageMiddleware`, `0010_user_language`; `accounts.E008` |
+| §9 checks + tests | ✅ done | `alerts.E001` (catalog), `alerts.E002` (snapshot-only guard), `accounts.E008`; 46 alerts tests + 15 accounts tests pass; `tests/test_alerting_defense.py` 11/11 |
+| §10 deploy/docs | ✅ done | `deploy/check_alerts.sh` (flock), logrotate stanza, `DEPLOYMENT_GUIDE.md` §5.9 cron + `SITE_URL` + log table, Architecture doc, i18n TSV rows (msgids 0991+) |
+| §14 in-app bell | ✅ done | `alerts/views.py` (`bell`/`bell_count`/`bell_list`/`clear_alerts` POST), `templates/alerts/_alert_bell*.html`, `base.html` desktop+mobile, 60 s HTMX poll, `animate-pulse` only when count > 0 |
+| §13 pitfalls respected | ✅ done | snapshot-only reads (`E002`), one mail per user/run, thresholds never in `AlertState`, `Rig.status` untouched by alerts, `rig_delete` cleans alert tables, i18n msgids via `gettext` |
+
+**Verified on `main` @ `f1d4d38` (empirical):**
+- `pytest gpu_monitor/alerts/tests.py` — **46 passed**
+- `pytest gpu_monitor/accounts/tests.py` — **15 passed**
+- `python tests/test_alerting_defense.py` — **11/11 ok**
+- `alerts.E001`/`E002`, `accounts.E008` registered and report no errors.
+
+v1 scope cuts that remain in force (unchanged): email only, no admin/fleet copies,
+no per-rig/per-tag rule scope, no repeat reminders / acknowledge / quiet hours, no
+SMART-health rule until an agent populates `smart_health`, no custom free-form
+metrics, no cost/idle rules.
+
+---
+
+## 16. Extension plan — what to build next (proposed, not implemented)
+
+Method: candidates were grounded in what the agents **already collect** (verified in
+`agent/run.py` and `agent_windows/run.py`) and in fields already present on
+`LatestSnapshot`/`Rig` — so most extensions need **no agent schema bump**. Proposals
+were checked against the v1 decisions (§0) so nothing re-opens a locked decision, and
+against the repo's cut-list so nothing rejected is re-proposed.
+
+### 16.1 New rules from fields the agents already send (server-only, no schema bump)
+
+| # | Rule | Data (exists today) | Why users need it |
+|---|------|--------------------|-------------------|
+| 1 | `gpu_fan` — fan stopped / below floor | `gpu_fans_json` (both agents, % speed) | A seized fan is the #1 precursor of thermal runaway; today a 0 RPM fan shows only as a number in live metrics. Fire when any fan reads ≤ threshold (default **0 %**, bounds 0–50) for 300 s. |
+| 2 | `disk_temp` — disk temperature | `storage_temps_json` (both agents) | NVMe drives routinely pass 70 °C before data loss; the v1 catalog watches usage %, not temperature. Default 65 °C, bounds 40–85, margin 5. |
+| 3 | `swap_usage` — swap pressure | `swap_used_bytes`/`swap_total_bytes` (both agents) | Sustained swap-in is the classic silent rig killer (OOM killer, frozen containers). Ratio rule like `memory_usage`: default 80 %, bounds 30–100, margin 10. |
+| 4 | `gpu_memory` — GPU VRAM usage | `gpu_mem_used_json`/`gpu_mem_total_json` (per-GPU, both agents) | VRAM exhaustion causes hard job crashes long before system memory runs out. Per-GPU ratio rule, subject `gpu:<i>`: default 95 %, bounds 50–100, margin 5. |
+| 5 | `gpu_power` — GPU power draw | `gpu_power_draws_json` (both agents) | Catches bad downclocking, PSU rail issues, and runaway mining power. Per-GPU: default 350 W, bounds 100–800, margin 25. |
+| 6 | `job_stalled` — no active workload | `has_active_job` (bool, both agents) | The renter's core question: "is my rented rig earning?" Fires when the rig is ONLINE with `has_active_job=False` for a sustained window — the GPU-rental equivalent of `rig_offline`. Requires a **low-side threshold** (fire below N), the mirror of the existing high-side logic — small engine extension, evaluator unchanged. |
+| 6b | `job_stalled` details | `has_active_job=False` (agent derives it from GPU processes + Docker state) | Default window 900 s. Explicitly **not** a quiet-hours/repeat feature (v1 cut, §0.6): one trigger per sustained idle episode; re-arm only when a job runs again. |
+
+Notes: all six read `LatestSnapshot` JSON columns only — no timeseries reads, so
+`alerts.E002` stays green. All six respect the existing `ok→pending→firing` state
+machine, `duration_s`, `clear_margin`, and per-subject hysteresis. New rule keys
+mean new `AlertRule` rows fall back to catalog defaults (the row-less default
+mechanism already handles late-added rules).
+
+**Engine change required (one, small):** rules 6/6b need an inverted comparison
+(fire when value stays **below** threshold) — add a `direction: 'below'` flag to
+`RuleSpec`; `_eval_metric` already handles duration/hysteresis symmetrically, and
+clear becomes `value > T + margin`. Rules 1–5 need no engine change at all.
+
+**Groups:** add `gpu_fan`→`gpu`, `disk_temp`→`storage`, `swap_usage`→`cpu_memory`,
+`gpu_memory`/`gpu_power`→`gpu`, `job_stalled`→`status` (or a new `jobs` group).
+
+### 16.2 Alert history page (read-only views over existing tables)
+
+`AlertEvent` is the audit log but there is **no UI to read it** beyond the last 20
+unseen events in the bell dropdown. Add:
+
+- `/dashboard/alerts/` — per-user alert history page: table of own `AlertEvent` rows
+  (newest first), pagination, filter by rig / rule / event type / seen-unseen.
+- Nav or bell "View all" link; same i18n + Tailwind-only conventions.
+- Data already exists (`AlertEvent` keeps all transitions); only views/templates are
+  new. Zero risk to the evaluation engine.
+
+### 16.3 Maintenance mode (FUTURE_FEATURES §6) — the already-planned companion
+
+The highest-value companion piece, already specced in `FUTURE_FEATURES.md` §6:
+`Rig.maintenance_until` + note; while active, alert evaluation suppresses firing
+for that rig and logs a `suppressed` event (enum value already reserved in
+`AlertEvent.EventType`). This closes the false-alarm gap during reboots/GPU swaps
+and prevents alert fatigue. The `suppressed` event type existing in the enum today
+is the hook this plugs into.
+
+### 16.4 Alert delivery hardening (SMTP reliability)
+
+- **`alert_digest`** — if `check_alerts`' send pass finds undelivered events older
+  than N hours (default 24 h) with `attempts > 0`, include a "still undelivered"
+  note in the next successful mail. (The outbox retries forever by design; this makes
+  retry failures **visible** instead of silent — matching the project's
+  silent-failure hatred.)
+- **Retry backoff cap:** give `attempts` a max value after which the event is parked
+  with a dedicated error message so logs don't grow unbounded from one bad address.
+- **SMTP health self-check**: system check `alerts.E003` — warn when
+  `settings.EMAIL_HOST` is empty while any user has enabled rules (a classic
+  "configured alerts, never configured SMTP" trap).
+
+### 16.5 Weekly-digest integration (from FUTURE_FEATURES §7)
+
+When §7 digest lands, include an "Active alerts" section driven by `AlertState
+(state='firing')` — the state rows the v1 design deliberately stored for this
+purpose. Do not duplicate delivery: the digest merely **lists** firing alerts; mail
+per transition stays the sole push channel (§0.6 unchanged).
+
+### 16.6 Explicitly not proposed (re-confirmed cuts)
+
+- **No Slack/Telegram/webhook channels** — email-only is decision §0.1; channel
+  plumbing would add per-channel state, retries and i18n for marginal value on a
+  self-hosted single-operator platform. Revisit only with a concrete user request.
+- **No per-rig / per-tag rule scoping** — §0/§1.8 cut. `AlertRule` is per-user
+  catalog toggles; a scope column would complicate Profile UI and state keys.
+- **No repeat reminders / quiet hours** — §0.6: the 3 AM mail is the point of the
+  feature. A config gap that silences the 3 AM mail is a bug, not a feature.
+- **No manual re-arm button** — deliberately absent (§14): re-arm on demand would
+  let a user re-mail an unfixed problem and exhaust SMTP quota.
+- **No SMART-health rule yet** — both agents send `smart_health: ''` today
+  (verified: `agent/run.py` L736, `agent_windows/run.py` L848/L893). Blocked on
+  FUTURE_FEATURES §4 Phase B agent collection work. A rule reading an empty
+  string as "healthy" or "failing" is wrong either way — leave it out.
+- **No cost/idle rules in `check_alerts`** — §1.8 cut; those need aggregate
+  evaluators (§5/§7 of FUTURE_FEATURES), not the 60 s snapshot scanner.
+
+### 16.7 Suggested build order
+
+| Order | Piece | Effort | Reason |
+|---|---|---|---|
+| 1 | §16.3 maintenance mode + suppression | 0.5 day | Already specced (FF §6); completes the alerting story; `suppressed` enum exists |
+| 2 | §16.1 rules 1–5 (fans, disk temp, swap, VRAM, power) | 1 day | Catalog rows + extractors only; engine untouched |
+| 3 | §16.1 rule 6 `job_stalled` (below-direction) | 0.5 day | One `direction` flag in `RuleSpec` + tests |
+| 4 | §16.2 alert history page | 0.5 day | Read-only views over existing data |
+| 5 | §16.4 delivery hardening (E003, backoff, digest note) | 0.5 day | Silent-failure visibility |
+| 6 | §16.5 digest "Active alerts" section | with FF §7 | State rows already stored for this |
+
+Each piece ships as its own branch (`feat/alerts-*`), own tests + system check +
+defense updates + i18n TSV rows + doc/skill update, per the repo's defense rule.

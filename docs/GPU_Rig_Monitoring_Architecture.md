@@ -1231,7 +1231,7 @@ bash scripts/sync_to_opt.sh
 |-----|------|--------|----------|
 | Gunicorn errors | `/opt/gpu_monitor/logs/gunicorn-error.log` | stdout | Weekly, 8 weeks |
 | Gunicorn access | `/opt/gpu_monitor/logs/gunicorn-access.log` | HTTP access | Daily, 14 days |
-| Django app | `/opt/gpu_monitor/logs/app.log` | Structured JSON | 10 MB × 4 files |
+| Django app | `/opt/gpu_monitor/logs/app.log` | Structured JSON | Daily, 14 days (logrotate) + 10 MB self-rotation (4 files) |
 | Rig status | `/opt/gpu_monitor/logs/rig_status.log` | stdout | Weekly, 4 weeks |
 | Cleanup | `/opt/gpu_monitor/logs/cleanup.log` | stdout | Weekly, 8 weeks |
 || Agent (Linux) | `/opt/monitoring-agent/var/log/agent.log` | Structured JSON | 10 MB × 4 files |
@@ -1241,7 +1241,9 @@ bash scripts/sync_to_opt.sh
 || Agent payload (Linux) | `/opt/monitoring-agent/var/log/payload.json` | Latest full JSON payload (overwritten each run) | — |
 | Agent payload (Windows) | `./logs/payload.json` (alongside agent) | Latest full JSON payload (overwritten each run) | — |
 
-**Log rotation:** Configured via `/etc/logrotate.d/gpu-monitor` (7 files). See `docs/LOG_ANALYSIS.md` for disk space analysis and `docs/LOG_ROTATION_EDGE_CASES.md` for edge case details. Without rotation, `gunicorn-access.log` alone can grow to ~3 GB/day at 1000 rigs.
+**Log rotation:** Configured via `/etc/logrotate.d/gpu-monitor` (8 files). See `docs/LOG_ANALYSIS.md` for disk space analysis and `docs/LOG_ROTATION_EDGE_CASES.md` for edge case details. Without rotation, `gunicorn-access.log` alone can grow to ~3 GB/day at 1000 rigs.
+
+**Handler fallback:** `settings.py` declares the `file` handler only when `logs/app.log` is writable by the running process; otherwise it logs to console only. A handler that is declared but detached from every logger is NOT harmless — `logging.config.dictConfig()` instantiates all declared handlers, so an orphan `file` handler crashes `django.setup()` with `Unable to configure handler 'file'` (check `metrics_app.E101` guards this). This keeps `manage.py` commands (compact/cleanup/backfill/migrate) usable by non-root users when root-run gunicorn or root cron has recreated `app.log` with another owner; fix ownership with `chown monitoring:monitoring` and let the `app.log` logrotate stanza restore it on rotation.
 
 **Activation:** After copying the config file, logrotate is automatically active (runs daily via `/etc/cron.daily/logrotate`). No additional activation command needed beyond placing the file in `/etc/logrotate.d/`:
 ```bash

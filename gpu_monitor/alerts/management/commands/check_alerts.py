@@ -316,10 +316,13 @@ class Command(BaseCommand):
         spec = alert_rules.RULES.get(rule_key)
         unit = spec.threshold.unit if spec and spec.threshold else ''
         value_text = _format_value(value, unit)
-        message = f'{rule_key} recovered'
-        if value_text:
-            message += f' ({value_text})'
-        message += f' on {rig.name}'
+        if rule_key == 'rig_offline':
+            message = f'Rig back online: {rig.name}'
+        else:
+            message = f'{rule_key} recovered'
+            if value_text:
+                message += f' ({value_text})'
+            message += f' on {rig.name}'
         AlertEvent.objects.create(
             user=user, rule_key=rule_key, rig=rig, subject=subject,
             event_type=RECOVERED, value=value, message=message, delivered=False,
@@ -377,7 +380,17 @@ class Command(BaseCommand):
         for event in events:
             spec = alert_rules.RULES.get(event.rule_key)
             row = rule_rows.get(event.rule_key)
-            label = _(spec.label) if spec else event.rule_key
+            is_status = event.rule_key == 'rig_offline'
+            if is_status and event.event_type == RECOVERED:
+                # A status episode's recovery is named after what the operator
+                # sees ("Rig back online"), not "Rig offline: Cleared".
+                label = _(alert_rules.RULES['rig_recovered'].label)
+            else:
+                label = _(spec.label) if spec else event.rule_key
+            # Status rules already say what happened; no Alert/Cleared suffix.
+            kind_label = ''
+            if not is_status:
+                kind_label = _('Alert') if event.event_type == TRIGGERED else _('Cleared')
             unit = spec.threshold.unit if spec and spec.threshold else ''
 
             kind, subject_value = alert_rules.split_subject(event.subject)
@@ -393,12 +406,13 @@ class Command(BaseCommand):
                 alert_rules.effective_threshold(spec, row) if spec and spec.threshold else None,
                 unit,
             )
-            kind_label = _('Alert') if event.event_type == TRIGGERED else _('Cleared')
 
             line = event.rig.name
             if subject_label:
                 line += f' / {subject_label}'
-            line += f' — {label}: {kind_label}'
+            line += f' — {label}'
+            if kind_label:
+                line += f': {kind_label}'
             if value_text:
                 line += f' — {value_text}'
                 if threshold_text:

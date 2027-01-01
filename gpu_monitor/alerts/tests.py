@@ -283,7 +283,12 @@ class CheckAlertsCommandTests(TestCase):
         self.rig.save(update_fields=['status'])
         self._run()
         self.assertEqual(len(mail.outbox), 2)
-        self.assertIn('Cleared', mail.outbox[1].body)
+        self.assertIn('Rig back online', mail.outbox[1].body)
+        self.assertNotIn('Cleared', mail.outbox[1].body)
+        self.assertIn('Rig back online', mail.outbox[1].subject)
+        # The first (trigger) mail says Rig offline, not "Rig offline: Alert".
+        self.assertIn('Rig offline', mail.outbox[0].body)
+        self.assertNotIn(': Alert', mail.outbox[0].body)
 
     def test_recovery_disabled_still_fires_offline_but_no_recovery_mail(self):
         self._set_rule(self.user, 'rig_offline', True)

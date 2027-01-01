@@ -80,8 +80,8 @@ class AlertEvent(models.Model):
     """One transition: the email outbox and the history log.
 
     `delivered=False` means the mail has not gone out yet (fresh transition or a
-    failed send) and the next check run retries it. `suppressed` is reserved for
-    maintenance-mode suppression (FUTURE_FEATURES §6); it is never emailed.
+    failed send) and the next check run retries it. `suppressed` is a reserved,
+    unused event type: no code path writes it and it is never emailed.
     """
 
     class EventType(models.TextChoices):

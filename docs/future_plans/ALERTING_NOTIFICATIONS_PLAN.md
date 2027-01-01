@@ -146,8 +146,9 @@ Design notes:
   — no second outbox column needed.
 - **`AlertState` carries no notification flags.** `fired_at`/`resolved_at`/`last_value`
   are for state transitions and a future UI; delivery state lives on the event.
-- **`suppressed` type is reserved for §6 maintenance**; unused now, enum present so §6
-  does not need a migration.
+- **`suppressed` type is reserved and unused**: enum present so a future suppression
+  feature would not need a migration; no code path writes it (maintenance mode was
+  rejected in the §16 review).
 - Rig delete: `rig.delete()` cascades states/events via FK, and `rig_delete` in
   `dashboard/views.py` also cleans the alert tables explicitly beside the other
   `*_objects.filter(rig_uuid=…)` calls (keeps the existing pattern and works even if
@@ -501,8 +502,8 @@ class AlertEvent(models.Model):
 
 ### Scope and meaning
 - New events = `AlertEvent.objects.filter(user=request.user, seen_at__isnull=True)`.
-  Any `event_type`: `triggered`, `recovered`; `suppressed` (§6) never emails but may
-  appear once that feature exists; an undelivered trigger cancelled by `check_alerts` is
+  Any `event_type`: `triggered`, `recovered`; `suppressed` is a reserved enum value no
+  code path writes (never emails); an undelivered trigger cancelled by `check_alerts` is
   deleted and disappears automatically.
 - Per user, own rigs only. Admin sees nothing extra — same rule as mail.
 - Clear = "I have seen these on the dashboard", not "stop alerting": rules and the cron
@@ -582,41 +583,83 @@ metrics, no cost/idle rules.
 
 ---
 
-## 16. Extension plan — what to build next (proposed, not implemented)
+## 16. Extension plan — operator-reviewed 2027-01-01 (decisions applied)
 
 Method: candidates were grounded in what the agents **already collect** (verified in
 `agent/run.py` and `agent_windows/run.py`) and in fields already present on
-`LatestSnapshot`/`Rig` — so most extensions need **no agent schema bump**. Proposals
-were checked against the v1 decisions (§0) so nothing re-opens a locked decision, and
+`LatestSnapshot` — so nothing below needs an agent schema bump. Proposals were
+checked against the v1 decisions (§0) so nothing re-opens a locked decision, and
 against the repo's cut-list so nothing rejected is re-proposed.
 
-### 16.1 New rules from fields the agents already send (server-only, no schema bump)
+### 16.0 Review outcome (2027-01-01)
 
-| # | Rule | Data (exists today) | Why users need it |
-|---|------|--------------------|-------------------|
-| 1 | `gpu_fan` — fan stopped / below floor | `gpu_fans_json` (both agents, % speed) | A seized fan is the #1 precursor of thermal runaway; today a 0 RPM fan shows only as a number in live metrics. Fire when any fan reads ≤ threshold (default **0 %**, bounds 0–50) for 300 s. |
-| 2 | `disk_temp` — disk temperature | `storage_temps_json` (both agents) | NVMe drives routinely pass 70 °C before data loss; the v1 catalog watches usage %, not temperature. Default 65 °C, bounds 40–85, margin 5. |
-| 3 | `swap_usage` — swap pressure | `swap_used_bytes`/`swap_total_bytes` (both agents) | Sustained swap-in is the classic silent rig killer (OOM killer, frozen containers). Ratio rule like `memory_usage`: default 80 %, bounds 30–100, margin 10. |
-| 4 | `gpu_memory` — GPU VRAM usage | `gpu_mem_used_json`/`gpu_mem_total_json` (per-GPU, both agents) | VRAM exhaustion causes hard job crashes long before system memory runs out. Per-GPU ratio rule, subject `gpu:<i>`: default 95 %, bounds 50–100, margin 5. |
-| 5 | `gpu_power` — GPU power draw | `gpu_power_draws_json` (both agents) | Catches bad downclocking, PSU rail issues, and runaway mining power. Per-GPU: default 350 W, bounds 100–800, margin 25. |
-| 6 | `job_stalled` — no active workload | `has_active_job` (bool, both agents) | The renter's core question: "is my rented rig earning?" Fires when the rig is ONLINE with `has_active_job=False` for a sustained window — the GPU-rental equivalent of `rig_offline`. Requires a **low-side threshold** (fire below N), the mirror of the existing high-side logic — small engine extension, evaluator unchanged. |
-| 6b | `job_stalled` details | `has_active_job=False` (agent derives it from GPU processes + Docker state) | Default window 900 s. Explicitly **not** a quiet-hours/repeat feature (v1 cut, §0.6): one trigger per sustained idle episode; re-arm only when a job runs again. |
+| Candidate | Decision |
+|---|---|
+| `gpu_fan` rule | ✅ **accepted** — standard **above** rule: fan speed above threshold → §16.1 |
+| `swap_usage` rule | ✅ **accepted** → §16.1 |
+| Alert history page | ✅ **accepted** → §16.2 |
+| `gpu_memory` (VRAM) rule | ❌ rejected → §16.5 |
+| `gpu_power` rule | ❌ rejected → §16.5 |
+| `disk_temp` rule | ❌ rejected → §16.5 |
+| `job_stalled` rule | ❌ rejected → §16.5 |
+| Maintenance mode (was §16.3 / FUTURE_FEATURES §6) | ❌ rejected — **removed from both plans** → §16.5 |
+| SMTP hardening (§16.3) | proposed — no decision yet |
+| Digest "Active alerts" (§16.4) | proposed — no decision yet (rides with FF §7) |
 
-Notes: all six read `LatestSnapshot` JSON columns only — no timeseries reads, so
-`alerts.E002` stays green. All six respect the existing `ok→pending→firing` state
-machine, `duration_s`, `clear_margin`, and per-subject hysteresis. New rule keys
-mean new `AlertRule` rows fall back to catalog defaults (the row-less default
-mechanism already handles late-added rules).
+No engine extension was accepted in this round: `direction: 'below'` is **not** added,
+and there is no engine, check, schema or migration change in §16.1.
 
-**Engine change required (one, small):** rules 6/6b need an inverted comparison
-(fire when value stays **below** threshold) — add a `direction: 'below'` flag to
-`RuleSpec`; `_eval_metric` already handles duration/hysteresis symmetrically, and
-clear becomes `value > T + margin`. Rules 1–5 need no engine change at all.
+### 16.1 Accepted rules: `gpu_fan` + `swap_usage` — standard above-threshold rules
 
-**Groups:** add `gpu_fan`→`gpu`, `disk_temp`→`storage`, `swap_usage`→`cpu_memory`,
-`gpu_memory`/`gpu_power`→`gpu`, `job_stalled`→`status` (or a new `jobs` group).
+Both are plain catalog rows exactly like the v1 six: same `RuleSpec` shape, same
+`_eval_metric` path, same `alerts.E001` bounds, same `ok → pending → firing` state
+machine (`duration_s`, `clear_margin`, per-subject hysteresis). No `AlertRule` rows
+are required (row-less default = `default_enabled=False`, so nobody gets new mail by
+surprise), Profile renders them automatically from the catalog, and both read
+`LatestSnapshot` only (`alerts.E002` stays green).
 
-### 16.2 Alert history page (read-only views over existing tables)
+**`gpu_fan` — fan speed above threshold** (group `gpu`, subject `gpu:<i>`)
+
+- Data: `gpu_fans_json` (both agents, % fan speed).
+- **Above-direction only**, the mirror of the existing six: fires when the reading
+  stays **above** the threshold for `duration_s`. Default **80 %**, bounds 40–100,
+  `clear_margin` 10 (resolves below 70 %), `duration_s` 300 (i.e. "fan above 80 %
+  for 5 minutes").
+- Why: a fan pinned at 80 %+ for 5 minutes means the cooling loop is saturated or the
+  fan control is broken — the fan is working hard to hold temperature, typically the
+  first sign of a dusty/blocked heatsink or a dead sibling fan. It is an early
+  warning: `gpu_temp` then fires at the 85 °C limit.
+- **No `below` trigger.** A "fan stopped at 0 %" rule is deliberately not supported:
+  on zero-RPM-fan GPUs the fan stops at idle, and with low-TDP loads that do not
+  raise the temperature much a low-fan rule produces constant false alarms; it would
+  need a load/temperature gate the rule engine does not have. `gpu_fan` is used only
+  with the standard above trigger.
+- Fans reporting `None` (passive-cooled / headless cards) are skipped; indexing the
+  per-GPU arrays must be index-safe.
+
+**`swap_usage` — swap pressure** (group `cpu_memory`, subject `''`)
+
+- Data: `swap_used_bytes` / `swap_total_bytes` (both agents).
+- Same extractor shape as `memory_usage`: `used / total * 100`.
+- Default 80 %, bounds 30–100, `clear_margin` 10, `duration_s` 300.
+- Edge: rigs with no swap configured send `swap_total_bytes = 0` → the extractor
+  returns no reading → the rule never fires there (correct: no swap, no swap
+  pressure). Not an error, not a warning.
+- Why: sustained swap-in is the classic silent rig killer (OOM killer, frozen
+  containers) — it shows up here *before* it turns into a `rig_offline` mail.
+
+**Changes needed (both rules only — no engine change):**
+
+- `rules.py`: two new `RuleSpec` catalog entries.
+- `checks.py`: no change (`alerts.E001` bounds already cover the defaults above).
+- `tests/test_alerting_defense.py`: `EXPECTED_RULES` += both keys; the "six catalog
+  rules" wording → eight.
+- `i18n/ui_strings.tsv`: labels + descriptions for the two rules, en/pl/de/ru.
+- Tests: `gpu_fan` boundary (80 does not fire, 81 fires after `duration_s`, resolves
+  below 70), `None` fan skipped, no-swap rig never fires, swap ratio at 80/81.
+- No migration (no new models or columns), no `RuleSpec` schema change.
+
+### 16.2 Alert history page (accepted)
 
 `AlertEvent` is the audit log but there is **no UI to read it** beyond the last 20
 unseen events in the bell dropdown. Add:
@@ -626,17 +669,11 @@ unseen events in the bell dropdown. Add:
 - Nav or bell "View all" link; same i18n + Tailwind-only conventions.
 - Data already exists (`AlertEvent` keeps all transitions); only views/templates are
   new. Zero risk to the evaluation engine.
+- Retention: `AlertEvent` is not in `cleanup_old_data`'s `CLEANUP_TABLES`. Rows are
+  written only per transition (a handful per rig per day), so it stays unbounded for
+  now; revisit if the page makes it grow.
 
-### 16.3 Maintenance mode (FUTURE_FEATURES §6) — the already-planned companion
-
-The highest-value companion piece, already specced in `FUTURE_FEATURES.md` §6:
-`Rig.maintenance_until` + note; while active, alert evaluation suppresses firing
-for that rig and logs a `suppressed` event (enum value already reserved in
-`AlertEvent.EventType`). This closes the false-alarm gap during reboots/GPU swaps
-and prevents alert fatigue. The `suppressed` event type existing in the enum today
-is the hook this plugs into.
-
-### 16.4 Alert delivery hardening (SMTP reliability)
+### 16.3 Alert delivery hardening (SMTP reliability) — proposed, no decision
 
 - **`alert_digest`** — if `check_alerts`' send pass finds undelivered events older
   than N hours (default 24 h) with `attempts > 0`, include a "still undelivered"
@@ -649,14 +686,30 @@ is the hook this plugs into.
   `settings.EMAIL_HOST` is empty while any user has enabled rules (a classic
   "configured alerts, never configured SMTP" trap).
 
-### 16.5 Weekly-digest integration (from FUTURE_FEATURES §7)
+### 16.4 Weekly-digest integration (from FUTURE_FEATURES §7) — proposed, no decision
 
 When §7 digest lands, include an "Active alerts" section driven by `AlertState
 (state='firing')` — the state rows the v1 design deliberately stored for this
 purpose. Do not duplicate delivery: the digest merely **lists** firing alerts; mail
 per transition stays the sole push channel (§0.6 unchanged).
 
-### 16.6 Explicitly not proposed (re-confirmed cuts)
+### 16.5 Will not be built (rejected in this review + re-confirmed v1 cuts)
+
+**Rejected in the 2027-01-01 review — do not re-propose:**
+
+- `gpu_memory` (VRAM) rule — rejected.
+- `gpu_power` rule — rejected.
+- `disk_temp` rule — rejected.
+- `job_stalled` rule — rejected.
+- **Maintenance mode / planned downtime** — rejected, not needed. Removed from
+  `docs/FUTURE_FEATURES.md` (former §6 replaced by a pointer, recorded in the
+  "Removed from this document" table). The `suppressed` event type stays in
+  `AlertEvent.EventType` as a reserved, unused enum value (its docstring no longer
+  references the removed §6).
+- `direction: 'below'` engine extension — dropped with `gpu_fan` becoming a standard
+  above-threshold rule (`job_stalled` was its only other user).
+
+**v1 cuts, re-confirmed:**
 
 - **No Slack/Telegram/webhook channels** — email-only is decision §0.1; channel
   plumbing would add per-channel state, retries and i18n for marginal value on a
@@ -674,16 +727,14 @@ per transition stays the sole push channel (§0.6 unchanged).
 - **No cost/idle rules in `check_alerts`** — §1.8 cut; those need aggregate
   evaluators (§5/§7 of FUTURE_FEATURES), not the 60 s snapshot scanner.
 
-### 16.7 Suggested build order
+### 16.6 Build order (accepted work)
 
 | Order | Piece | Effort | Reason |
 |---|---|---|---|
-| 1 | §16.3 maintenance mode + suppression | 0.5 day | Already specced (FF §6); completes the alerting story; `suppressed` enum exists |
-| 2 | §16.1 rules 1–5 (fans, disk temp, swap, VRAM, power) | 1 day | Catalog rows + extractors only; engine untouched |
-| 3 | §16.1 rule 6 `job_stalled` (below-direction) | 0.5 day | One `direction` flag in `RuleSpec` + tests |
-| 4 | §16.2 alert history page | 0.5 day | Read-only views over existing data |
-| 5 | §16.4 delivery hardening (E003, backoff, digest note) | 0.5 day | Silent-failure visibility |
-| 6 | §16.5 digest "Active alerts" section | with FF §7 | State rows already stored for this |
+| 1 | §16.1 `gpu_fan` + `swap_usage` (catalog rows + tests + i18n) | 0.5 day | Pure catalog additions; no engine/check/schema change |
+| 2 | §16.2 alert history page | 0.5 day | Read-only views over existing data |
+| 3 | §16.3 delivery hardening (E003, backoff, digest note) | 0.5 day | Proposed, not yet decided — silent-failure visibility |
+| 4 | §16.4 digest "Active alerts" section | with FF §7 | Proposed, not yet decided — state rows already stored |
 
 Each piece ships as its own branch (`feat/alerts-*`), own tests + system check +
 defense updates + i18n TSV rows + doc/skill update, per the repo's defense rule.

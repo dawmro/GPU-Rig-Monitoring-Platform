@@ -173,7 +173,6 @@ class AlertEvent:   # user, rule_key, rig, subject, event_type ('triggered'|'rec
    mails). Events are still recorded individually.
 6. Write transitions as `AlertEvent` rows (`delivered=False`); send pass then renders
    one mail per user with all pending events and flips them to `delivered=True`.
-7. Rigs in maintenance (§6): write `event_type='suppressed'`, do not fire, do not mail.
 
 ### 1.6 Email delivery — reuse the password-reset path
 Password reset already proves the mechanism in this codebase: a Django template
@@ -329,7 +328,7 @@ only visible in the inbox. The dashboard surfaces it too:
 
 ### Why first
 It turns a dashboard into a monitoring system, and the state tables it introduces are
-what §6 (maintenance suppression) and any later digest read from.
+what the alert history page and any later digest read from.
 
 ---
 
@@ -485,32 +484,10 @@ that cost me?" The data needed is already there: `GPUMetric.utilization_pct` and
 
 ---
 
-## 6. 🛠 Maintenance Mode & Planned Downtime
-**Priority:** MEDIUM | **Complexity:** LOW | **Enhancement:** `rigs` + `dashboard`
-**Status:** NOT STARTED — depends on §1 for suppression, useful on its own for UI
+## 6. ~~🛠 Maintenance Mode & Planned Downtime~~ (removed 2027-01-01)
 
-### Problem
-Reboots, GPU swaps and cable work look exactly like failures: rig goes stale/offline,
-alerts fire, availability takes a hit, and the operator learns to ignore alerts.
-
-### Scope
-- `Rig.maintenance_until` (nullable) + optional note; set from the rig detail page
-  ("Maintenance for 2h / until date").
-- While active: status badge shows `MAINTENANCE` (distinct from `OFFLINE`), Fleet
-  Overview filters/shows it, alert evaluation suppresses firing for that rig and logs
-  the skip, availability excludes the window as planned downtime (not counted as up or
-  as an SLA breach).
-- Auto-expire when `maintenance_until` passes; no cron needed — evaluate on read.
-- Audit log entries for start/end (`audit` app already logs user actions).
-
-### Edge cases
-- Maintenance overruns: auto-expire silently returns the rig to the normal state; if it
-  is still offline the alert fires then (correct behaviour, but say so in the UI).
-- A rig in maintenance still receives heartbeats and data — ingest must not clear the
-  flag (`update_rig_status` sets status; maintenance is a separate overlay field and
-  must never be overwritten by the status machine).
-- Fleet-level rule and per-rig rule both silenced; the event is recorded as
-  `suppressed` so history explains the gap.
+Removed by operator review on 2027-01-01 — rejected, not needed. Recorded in the
+"Removed from this document" table below; §7–§10 keep their numbers.
 
 ---
 
@@ -651,16 +628,15 @@ existing checks.
 
 | Order | Feature | Effort | Reason |
 |-------|---------|--------|--------|
-| 1 | §1 Alerting & Notifications (email, per-user rules) | 2–3 days | Highest value; state tables feed §6 and any digest |
-| 2 | §6 Maintenance Mode | 0.5 day | Small; completes alerting story (no false alarms) |
-| 3 | §2 Availability History | 1–2 days | Pure server-side, data already collected |
-| 4 | §3 Multi-Rig Comparison | 1–2 days | Fleet owners' daily question; reuses chart queries |
-| 5 | §4 Hardware Health (Phase A) | 1–2 days | Uses existing serial/WWN/PCIe data; SMART health needs agent work |
-| 6 | §5 Idle GPU & Wasted Cost | 1–2 days | Actionable money number; feeds digest |
-| 7 | §7 CSV Export + Digest | 1–2 days | Closes the "get data out" gap |
-| 8 | §8 Vast.ai Profitability | 1–2 days | Unique to this deployment; needs rig↔machine link |
-| 9 | §9 2FA | 0.5 day | Cheap security win |
-| 10 | §10 Public Status Page | 1 day | Nice-to-have sharing |
+| 1 | §1 Alerting & Notifications (email, per-user rules) | 2–3 days | Highest value; state tables feed the alert history page and any digest |
+| 2 | §2 Availability History | 1–2 days | Pure server-side, data already collected |
+| 3 | §3 Multi-Rig Comparison | 1–2 days | Fleet owners' daily question; reuses chart queries |
+| 4 | §4 Hardware Health (Phase A) | 1–2 days | Uses existing serial/WWN/PCIe data; SMART health needs agent work |
+| 5 | §5 Idle GPU & Wasted Cost | 1–2 days | Actionable money number; feeds digest |
+| 6 | §7 CSV Export + Digest | 1–2 days | Closes the "get data out" gap |
+| 7 | §8 Vast.ai Profitability | 1–2 days | Unique to this deployment; needs rig↔machine link |
+| 8 | §9 2FA | 0.5 day | Cheap security win |
+| 9 | §10 Public Status Page | 1 day | Nice-to-have sharing |
 
 ---
 
@@ -672,6 +648,7 @@ existing checks.
 | 3b | Report Tab | ✅ implemented | Per-GPU/disk/network breakdown, kWh, cost estimate, 24h/7d/30d |
 | 4 | Agent Auto-Update System | ❌ removed | Both agents already ship `check_update.py`; Fleet Overview already shows `agent_version`. Server-side canary/rollout control is fleet-SaaS machinery; unattended self-update of a privileged agent on a handful of rigs adds risk without benefit. Manual update per rig stays supported. |
 | 5 | Custom Dashboards & Widget Layout | ❌ removed | Drag-and-drop widget grids + sharing assume a multi-user org. This is a single-operator tool with a layout tuned to the data; complexity (HIGH) far exceeds value. |
+| 6 | Maintenance Mode & Planned Downtime | ❌ removed | Rejected by operator review 2027-01-01: not needed. The `suppressed` event type stays in the enum as a reserved, unused value; no code path writes it. |
 | 8 | Plugin System for Custom Metrics | ❌ removed | Would execute user-supplied Python inside a privileged, hardware-access agent. Fixed opt-in collectors are the safe way to add metrics; arbitrary code execution is not. |
 | 9 | Multi-Tenancy & Team Management | ❌ removed | Contradicts the v1 non-goals (single self-hosted VPS, no distributed deployment). Adds an FK to every model/view for a deployment shape this platform doesn't have. |
 

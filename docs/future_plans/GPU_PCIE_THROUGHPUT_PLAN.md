@@ -420,7 +420,19 @@ Environment: throwaway venv `/tmp/venv_grm` (Django 5.2 + psycopg2-binary alread
 
 ---
 
-## 10. Implementation order (final)
+## 11. Implementation notes (as built)
+
+- **Check layering across commits:** E098 covers models + LatestSnapshot + serializer in Commit 2; the chart layer (GPU_METRICS + chart-registry ids) was added to E098 in Commit 4 so every commit stays green when checked out on its own. E099 landed fully in Commit 2.
+- **Chart legend when a counter is unsupported:** if a GPU's value for the metric is `None` in the whole window (vGPU/MIG/TX-only card), `ChartDataView._handle_gpu_metric` omits that GPU's dataset from that chart entirely (grouped rows with only NULL values produce no group). Verified: rx chart showed 1 dataset when GPU 1 had `rx=None`; tx chart showed 2. Accepted behavior — nothing to plot for that card.
+- **Compaction rounding proof:** verified two ways without compacting unrelated dev rows: (a) the generated compaction SQL contains `AVG(tx_throughput)` / `AVG(rx_throughput)` and no `SUM`, (b) psql proof of the PostgreSQL assignment cast (`1.5 → 2`, `100.5 → 101`) in a throwaway temp table. `compact_data --phase tier2` was **not** run against the dev DB to avoid rewriting other rigs' rows.
+- **i18n rows:** `0988` `PCIe Throughput` (live card), `0989` `GPU PCIe TX Throughput`, `0990` `GPU PCIe RX Throughput` (chart titles); `.po`/`.mo` rebuilt (989 entries each).
+- **Docs drift found and fixed while syncing:** agent/README.md, root README.md and Architecture doc still stated `1.17.8` / `1.17.6-win` / schema `1.22`; corrected to the real baseline `1.17.15` → new `1.18.0` / `1.18.1-win`, schema `1.23`. README line claiming the Windows agent still uses deprecated `pynvml` with unstable calls was also stale (parity landed in 1.18.0-win) and corrected.
+- **Pre-existing test failure (not from this branch):** `tests/test_content_smoke.py` fails `Tier yellow text class present` on `main` too — it depends on the dev rig currently being in a warning tier. Confirmed via a clean `main` worktree.
+- **Dev DB state after verification:** migration `0065` applied; all rows created by the verification scripts were deleted (temp rig removed, `GPUMetric`/`LatestSnapshot` counts 0 for it, latest-snapshot arrays of the existing dev rig restored to `[]`).
+
+---
+
+## 12. Implementation order (final)
 
 1. Commit 1 — agents (collection + payload keys + agent version bump; schema stays `1.22`).
 2. Commit 2 — serializer + models + migration `0065` + compaction `agg_fields` (`'avg'`) + checks `E098`/`E099` + schema `1.23` in whitelist and both agents + defense test.

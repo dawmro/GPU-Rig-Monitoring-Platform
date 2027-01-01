@@ -26,7 +26,7 @@
 |--------|-------|
 | **Architecture** | Single VPS (Django + Gunicorn + Nginx + PostgreSQL) |
 | **Agents** | Linux (cron) & Windows (Task Scheduler) |
-|| **Agent version** | v1.17.8 (Linux) / v1.17.6-win (Windows) — schema 1.22 |
+|| **Agent version** | v1.18.0 (Linux) / v1.18.1-win (Windows) — schema 1.23 |
 | **Collection Interval** | 60 seconds |
 | **Scale Target** | 1,000+ rigs |
 | **Data Retention** | 31 days (3-tier compaction: 1m → 15m → 1h) |
@@ -56,7 +56,7 @@
 || **Top Processes** | Top 20 by CPU/memory (pid, name, cpu%, mem%, user, cmdline) | ✅ | ✅ |
 || **Errors** | System errors with deduplication (1000-entry rolling buffer) | ✅ | ✅ |
 
-* Windows agent still uses deprecated `pynvml` and has unstable P-states/PciInfoExt calls. Linux agent fixed (v1.17.8+) uses `nvidia-ml-py` with unstable calls removed.
+* Both agents use `nvidia-ml-py`; the unstable P-states/PciInfoExt calls were removed for stability (Linux 1.17.8+; Windows reached parity in 1.18.0-win).
 
 ### 🔐 Security & Operations
 - **Per-rig rate limiting** — 2 req/min per `rig_uuid` (burst=5)
@@ -84,7 +84,7 @@
 │  │  ┌────────────────────┐         ┌────────────────────┐                       │  │
 │  │  │ Linux Agent        │         │ Windows Agent      │                       │  │
 │  │  │ agent/run.py       │         │ agent_windows/     │                       │  │
-│  │  │ v1.17.8, schema 1.22│        │ run.py v1.17.6-win │                       │  │
+│  │  │ v1.18.0, schema 1.23│        │ run.py v1.18.1-win │                       │  │
 │  │  └─────────┬──────────┘         └─────────┬──────────┘                       │  │
 │  │            │                              │                                  │  │
 │  │            │ HTTPS POST                   │ HTTPS POST                       │  │
@@ -234,8 +234,8 @@
 ```mermaid
 flowchart LR
     subgraph Rigs["Rig machines (N rigs)"]
-        A1["agent/run.py (Linux) v1.17.8 / schema 1.22"]
-        A2["agent_windows/run.py v1.17.6-win / schema 1.22"]
+        A1["agent/run.py (Linux) v1.18.0 / schema 1.23"]
+        A2["agent_windows/run.py v1.18.1-win / schema 1.23"]
         A3["check_update.py<br/>cron ~daily<br/>fetches run.py from server<br/>self-update if newer version"]
     end
 

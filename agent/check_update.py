@@ -22,7 +22,7 @@ import logging.handlers
 import tempfile
 import subprocess
 from pathlib import Path
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 from urllib.error import URLError, HTTPError
 
 __version__ = '1.0.0'
@@ -36,6 +36,7 @@ CHECK_UPDATE_PY = AGENT_DIR / "check_update.py"
 CHECK_UPDATE_BAK = AGENT_DIR / "check_update.py.bak"
 LOG_DIR = Path("/opt/monitoring-agent/var/log")
 LOG_FILE = LOG_DIR / "update.log"
+UPDATER_USER_AGENT = "ZETOS-Monitor-Agent-Updater/1.0"
 
 # Only auto-update within same major version (1.x -> 1.y, not 1.x -> 2.x)
 MAX_MAJOR_VERSION = 1
@@ -86,16 +87,37 @@ def get_local_version(filepath):
 
 def fetch_remote_version(url, timeout=30):
     """Fetch __version__ from a remote Python file URL."""
+
+    request = Request(
+        url,
+        headers={
+            "User-Agent": UPDATER_USER_AGENT,
+            "Accept": "text/plain, */*",
+        },
+    )
+
     try:
-        with urlopen(url, timeout=timeout) as resp:
+        with urlopen(request, timeout=timeout) as resp:
             content = resp.read().decode("utf-8")
-        match = re.search(r"__version__\s*=\s*['\"]([^'\"]+)['\"]", content)
+
+        match = re.search(
+            r"__version__\s*=\s*['\"]([^'\"]+)['\"]",
+            content
+        )
+
         if match:
             ver_str = match.group(1)
             return ver_str, parse_version(ver_str), content
+
+        log.warning("Remote version declaration not found: %s", url)
         return None, None, None
+
     except (URLError, HTTPError, OSError) as e:
-        log.warning("Failed to fetch remote version from %s: %s", url, e)
+        log.warning(
+            "Failed to fetch remote version from %s: %s",
+            url,
+            e
+        )
         return None, None, None
 
 

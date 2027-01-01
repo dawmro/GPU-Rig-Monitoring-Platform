@@ -1,6 +1,6 @@
 # GPU Rig Monitoring Agent — Linux
 
-**Version:** 1.18.0 | **Schema:** 1.23
+**Version:** 1.18.1 | **Schema:** 1.23
 
 Linux agent for the GPU Rig Monitoring Platform. Collects hardware/software metrics via `psutil`, `pynvml`, and system interfaces, then POSTs them to the monitoring server every 60 seconds via cron.
 
@@ -30,6 +30,7 @@ cd workspace
 git clone https://github.com/dawmro/GPU-Rig-Monitoring-Platform.git
 cd GPU-Rig-Monitoring-Platform
 cd agent
+git pull
 ```
 
 ### 2. Run the Installer
@@ -49,118 +50,7 @@ UBUNTU 20.04
 sudo apt update && sudo apt install python3.8-venv -y && sudo rm -rf /opt/monitoring-agent/venv && sudo chmod +x install.sh && sudo ./install.sh
 ```
 
-WIP UBUNTU 24.04 TODO:
-```
-sudo -u monitoring-agent /opt/monitoring-agent/venv/bin/python -m pip uninstall pynvml
-sudo -u monitoring-agent /opt/monitoring-agent/venv/bin/pip install nvidia-ml-py
- 
-# Driver version (kernel module)
-cat /proc/driver/nvidia/version
 
-# Userspace library on disk
-ls -l /usr/lib/x86_64-linux-gnu/libnvidia-ml.so*
-
-# Python package version
-sudo -u monitoring-agent /opt/monitoring-agent/venv/bin/pip show nvidia-ml-py 
-
-sudo -u monitoring-agent /opt/monitoring-agent/venv/bin/python -m pip install nvidia-ml-py==13.595.45
-
-Option A — Pin the matching version (if a compatible one exists):
-
-# Example: if driver is 550.54
-sudo -u monitoring-agent /opt/monitoring-agent/venv/bin/pip install nvidia-ml-py==12.550.54
-
-Option B — Remove the two dangerous calls (safest, recommended):
-
-Replace the pstates and PciInfoExt blocks with nvidia-smi subprocess calls that can't segfault:
-
-# Replace the entire "2) Dynamic P-states" block with:
-gpu_pstates = None
-# P-states info is not available via safe pynvml calls on all driver versions.
-# If needed, parse: nvidia-smi --query-gpu=pstate --format=csv,noheader
-
-# Replace the "Extended PCI info (PciInfoExt)" block with:
-gpu_pci_subsystem = None
-# Already handled by the fallback below using pci_info (the safe v3 struct)
-
-And remove this block entirely:
-
-# DELETE THIS — causes segfault on version mismatch
-pci_info_ext = pynvml.nvmlPciInfoExt_v1_t()
-pci_info_ext.version = pynvml.nvmlPciInfoExt_v1
-pynvml.nvmlDeviceGetPciInfoExt(handle, pci_info_ext)
-...
-
-The fallback code right below it (pci_info.pciSubSystemId from the safe nvmlDeviceGetPciInfo call) already provides the same data.
-
-Option C — If you must keep pstates, use nvidia-smi via subprocess:
-
-def _get_pstates_subprocess():
-    try:
-        out = subprocess.run(
-            ['nvidia-smi', '--query-gpu=pstate', '--format=csv,noheader'],
-            capture_output=True, text=True, timeout=5
-        )
-        if out.returncode == 0:
-            return out.stdout.strip().split('\n')
-    except Exception:
-        pass
-    return None
-
-1. Disable Dynamic P-states collection
-
-Current code uses c_nvmlDynamicPstatesInfo_t() and calls nvmlDeviceGetDynamicPstatesInfo(). Replace the entire collection block with:
-
-# 2) Dynamic P-states
-# Disabled due to potential NVML compatibility/stability issues.
-# Keep the payload field for backwards compatibility.
-gpu_pstates = None
-
-The existing payload entry remains untouched:
-
-'gpu_pstates_util': gpu_pstates,  # dict or None
-
-This preserves the field and its existing None fallback.
-
-2. Remove the Extended PCI call, retain the existing fallback
-
-You already collect pci_info earlier using nvmlDeviceGetPciInfo(). The code even has a fallback that extracts pciSubSystemId from it.
-
-Replace the entire Extended PCI block with:
-
-# Extended PCI info - use standard PciInfo only.
-# Avoid nvmlDeviceGetPciInfoExt due to potential compatibility issues.
-gpu_pci_subsystem = None
-
-if pci_info and hasattr(pci_info, 'pciSubSystemId'):
-    subsystem_id = pci_info.pciSubSystemId
-    subsys_vendor = subsystem_id & 0xFFFF
-    subsys_device = (subsystem_id >> 16) & 0xFFFF
-
-    if subsys_vendor != 0 or subsys_device != 0:
-        gpu_pci_subsystem = f"{subsys_vendor:04x}:{subsys_device:04x}"
-
-This retains the existing gpu_pci_subsystem field and still collects the value through the standard PCI call.
-
-3. One small defensive fix
-
-Initialize pci_info before its collection attempt:
-
-# Collect PCI info for subvendor identification
-gpu_subvendor = None
-gpu_board_part = None
-pci_info = None
-
-try:
-    pci_info = pynvml.nvmlDeviceGetPciInfo(handle)
-    if pci_info and hasattr(pci_info, 'pciSubSystemId'):
-        gpu_subvendor = _get_gpu_subvendor_name(pci_info.pciSubSystemId)
-except pynvml.NVMLError:
-    pass  # PCI info not available
-
-Currently, if nvmlDeviceGetPciInfo() raises an exception, later code can reference pci_info before it has been assigned.
-
-```
 
 
 > **Note:** Must be run with `bash`, not `sh`. The script uses bash-specific features like `set -o pipefail`.

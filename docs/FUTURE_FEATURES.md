@@ -16,7 +16,7 @@ the reason, so the same ideas don't get re-proposed next quarter.
 
 ## 1. 🔔 Alerting & Notifications (email)
 **Priority:** HIGH | **Complexity:** MEDIUM | **New app:** `alerts`
-**Status:** PLANNED — implementation plan: `docs/future_plans/ALERTING_NOTIFICATIONS_PLAN.md`
+**Status:** IMPLEMENTED (2027-01-01) — awaiting merge · branch `feat/alerting-notifications` · plan: `docs/future_plans/ALERTING_NOTIFICATIONS_PLAN.md`
 **Decisions:** email only (password-reset template path, send failures caught per recipient) · rules are a fixed catalog toggled **per user in Profile** · status rules ON by default · owner-scoped, **no admin copies** · one email per transition, no repeats and no acknowledge · mail rendered in the user's saved language
 
 ### Problem
@@ -75,7 +75,7 @@ needs: a checkbox and a number.
 | `rig_recovered` | rig returns `online` **while an offline alert was sent** | rig | — | — | **ON** | — | — |
 | `gpu_temp` | `gpu_temps_json[i]` ≥ threshold | `gpu:<index>` | 85 °C | 50–110 | off | 5 min | below threshold − 5 °C |
 | `cpu_temp` | `cpu_temp_c` ≥ threshold | rig | 85 °C | 50–110 | off | 5 min | below threshold − 5 °C |
-| `storage_usage` | `storage_usage_pcts_json[i]` ≥ threshold | `disk:<device>` | 90 % | 50–100 | off | — | below threshold − 5 pp |
+| `storage_usage` | `storage_usage_pcts_json[i]` ≥ threshold | `disk:<device>` | 90 % | 50–100 | off | 5 min | below threshold − 5 pp |
 | `memory_usage` | `mem_used_bytes / mem_total_bytes` ≥ threshold | rig | 95 % | 50–100 | off | 5 min | below threshold − 5 pp |
 
 - GPU subjects are keyed by index (`gpu:0`), disks by `storage_devices_json` device name
@@ -272,6 +272,43 @@ reminders, acknowledge, quiet hours (the 3 AM rig-down mail is the point) · no
 SMART-health rule until the agent sends `smart_health` · no custom/free-form metrics ·
 no cost/idle alerts (those need aggregate evaluators, §5/§7).
 
+### 1.9 In-app alert bell (implemented 2027-01-01)
+Mail is sent on the first occurrence of a transition, so a firing alert is otherwise
+only visible in the inbox. The dashboard surfaces it too:
+
+- **Bell icon in the nav bar** (authenticated users only). It **flashes** while the user
+  has unseen alert events and shows a badge with the unseen count.
+- **New events** = this user's `AlertEvent` rows with `seen_at IS NULL` (any event type,
+  delivered or still pending; an undelivered trigger that was cancelled is deleted by
+  `check_alerts` and therefore never appears).
+- **Click → dropdown** listing those events: rig name, wording ("Rig offline",
+  "Rig back online", "GPU temperature" …), subject (GPU 0 / disk /dev/sda),
+  value/threshold, timestamp — the same facts as the mail line.
+- **Clear**: marks all the user's unseen events as seen (`seen_at = now`) and stops the
+  flashing/badge. Rows are never deleted (the table stays the audit log); clearing only
+  means "I have seen these on the dashboard" — it does not silence alerts and it does
+  **not** re-arm them. There is deliberately no manual re-arm/ack button: it would let
+  a user re-mail the same unfixed problem on demand and exhaust the SMTP quota; a rule
+  only re-arms when the condition itself clears (value below threshold − margin, or rig
+  online again) and then breaches again for the rule's duration (5 min for metric
+  rules).
+- **Explained in Profile**: the Alert Notifications section carries a short "How alerts
+  work" box stating the email-per-trigger-and-clear rule, the 5-minute sustain, what
+  dashboard Clear does, the no-re-arm-button rule and the clear margin (threshold − 5).
+- **Per-user scope**: only events of the user's own rigs; admin gets exactly the same
+  as for mail — nothing extra.
+- **HTMX**: bell is a partial polled with `hx-get` + `hx-trigger="every 60s"` and
+  `hx-swap="innerHTML"`; flashing is a Tailwind CDN animation (`animate-pulse`) applied
+  only when count > 0, so a quiet dashboard does not move — no custom CSS (project rule).
+- **Model**: add `AlertEvent.seen_at` (nullable DateTimeField) + index `(user, seen_at)`
+  — migration `alerts/0002`, no new table. Existing events start unseen (backfill null).
+- **Register/urls**: `alerts/views.py` (`alert_bell`, `clear_alerts` POST),
+  `alerts/urls.py` included from the root `urls.py`; `base.html` includes the partial in
+  the header (desktop + mobile).
+- **Tests**: badge counts only this user's unseen events; clear only touches own rows;
+  clear is idempotent; bell partial renders the flashing class only when count > 0;
+  other users'/admin's events never counted; polling URL requires login.
+
 ### Implementation steps
 > File-level plan with commits, tests and deploy steps:
 > `docs/future_plans/ALERTING_NOTIFICATIONS_PLAN.md`.
@@ -287,8 +324,7 @@ no cost/idle alerts (those need aggregate evaluators, §5/§7).
    `translation.override`), `flock` cron wrapper + `/etc/cron.d` entry, documented in
    `docs/DEPLOYMENT_GUIDE.md` and Architecture §4.7.
 5. Tests listed in §1.7.
-6. Optional (+0.5 day): read-only "active alerts" strip on Fleet Overview fed by
-   `AlertState(state='firing')` — no new page, no bell/ack UI.
+6. §1.9 bell: nav bell with unseen events + Clear action (implemented as follow-up).
 7. Docs + skill update, per the repo's defense rule.
 
 ### Why first

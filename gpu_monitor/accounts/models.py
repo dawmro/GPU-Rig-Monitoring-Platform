@@ -29,6 +29,17 @@ class User(AbstractUser):
         help_text="Electricity cost per kWh",
     )
 
+    # Last language the user picked in the nav selector. Blank means "never
+    # picked" — alert mail falls back to settings.LANGUAGE_CODE. Written by
+    # accounts.middleware.SyncUserLanguageMiddleware from the language cookie.
+    language = models.CharField(
+        max_length=8,
+        choices=settings.LANGUAGES,
+        blank=True,
+        default='',
+        help_text="Last selected UI language (used for alert emails)",
+    )
+
     USERNAME_FIELD = "email"
 
     REQUIRED_FIELDS = [

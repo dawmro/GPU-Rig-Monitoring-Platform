@@ -34,6 +34,7 @@ any checkout location.
 | `test_chart_endpoints.py` | The chart-data API returns the right datasets and bucket counts for each metric | After chart-related view or model changes |
 | `test_chart_logic.py` | View code itself: `ChartDataView` optimizations, fleet table inline-loop elimination, `power_total_kwh` derivation, compaction logic | After `metrics_app/views.py` or compaction changes |
 | `test_live_metrics.py` | The `htmx-metrics` endpoint returns the right content (CPU card, etc.) | After `_fetch_rig_metrics` changes |
+| `test_alerting_defense.py` | Alert rule catalog, state/event models, `check_alerts` snapshot-only source guard, mail templates, profile selection, `rig_delete` cleanup, i18n labels | After any change to `alerts/`, alert mail, or Profile alert section |
 
 ## History
 

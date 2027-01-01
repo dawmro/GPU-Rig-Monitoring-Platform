@@ -44,6 +44,7 @@ By the end you will have:
    - 5.6 [Dashboard Features](#56-dashboard-features)
    - 5.7 [Set Up Data Retention](#57-set-up-data-retention)
    - 5.8 [Set Up Rig Status Monitoring Cron](#58-set-up-rig-status-monitoring-cron)
+   - 5.9 [Set Up Alert Email Check Cron](#59-set-up-alert-email-check-cron)
 6. [Understanding the File Layout](#6-understanding-the-file-layout)
 7. [Troubleshooting](#7-troubleshooting)
 8. [Differences from Production](#8-differences-from-production)
@@ -241,7 +242,7 @@ API_KEY_LOOKUP_SECRET=your-64-char-hex-secret-here
 # python -c "import base64,secrets; print(base64.urlsafe_b64encode(secrets.token_bytes(32)).decode())"
 VAST_AI_ENCRYPTION_KEY=
 
-# Email configuration (optional — for password recovery)
+# Email configuration (optional — for password recovery and alert mail)
 # Leave EMAIL_HOST empty for development (emails printed to console)
 # For production with Gmail SMTP, uncomment and fill in:
 # EMAIL_HOST=smtp.gmail.com
@@ -250,6 +251,9 @@ VAST_AI_ENCRYPTION_KEY=
 # EMAIL_HOST_USER=youragent@gmail.com
 # EMAIL_HOST_PASSWORD=*** efgh ijkl mnop
 # DEFAULT_FROM_EMAIL=noreply@yourdomain.com
+
+# Base URL for the rig link in alert emails. Leave empty to omit the link.
+# SITE_URL=https://yourdomain.com
 EOF
 
 chmod 600 /opt/gpu_monitor/.env
@@ -836,6 +840,7 @@ This configures rotation for all application logs:
 | `gunicorn-error.log` | Weekly | 8 weeks |
 | `cleanup.log` | Weekly | 8 weeks |
 || `rig_status.log` | Weekly | 4 weeks |
+| `alerts.log` | Weekly | 4 weeks |
 | `agent cron.log` | Weekly | 4 weeks |
 | `agent cleanup-cron.log` | Weekly | 8 weeks |
 | `agent update.log` | Weekly | 4 weeks |
@@ -857,6 +862,56 @@ du -sh /opt/monitoring-agent/var/log/
 ```
 
 > **Note:** On a local test machine with a single rig, log growth is minimal (~100 KB/day). Log rotation becomes critical in production with 100+ rigs.
+
+---
+
+### 5.9 Set Up Alert Email Check Cron
+
+Alert rules chosen in **Profile → Alert Notifications** are evaluated by the `check_alerts` management command: it compares the rules against each rig's `LatestSnapshot` and emails pending transitions (`AlertEvent` rows). It must run once per minute. Create the wrapper script and cron job:
+
+```bash
+# Copy the wrapper script to /opt
+sudo cp gpu_monitor/deploy/check_alerts.sh /opt/gpu_monitor/deploy/check_alerts.sh
+sudo chmod +x /opt/gpu_monitor/deploy/check_alerts.sh
+
+# Create the cron job
+echo '* * * * * root bash /opt/gpu_monitor/deploy/check_alerts.sh' | sudo tee /etc/cron.d/monitoring-alerts
+
+# Restart cron to pick up the new job
+sudo systemctl restart cron
+```
+
+This runs every minute. Verify it's working:
+```bash
+cat /etc/cron.d/monitoring-alerts
+# The file must end with a newline and be owned by root, not writable by group/other
+# Wait up to 1 minute, then check the log:
+tail -f /opt/gpu_monitor/logs/alerts.log
+```
+
+You should see output like `0 transition(s); 0 mail(s) sent for 0 event(s)`. When a rule fires you will see `1 transition(s); 1 mail(s) sent for 1 event(s)`.
+
+**Dry run (no state written, no mail sent):**
+```bash
+sudo -u monitoring bash -c 'cd /opt/gpu_monitor && source venv/bin/activate && set -a && source .env && set +a && python manage.py check_alerts --dry-run'
+```
+Prints the transitions it would record and how many users would receive mail. Use it to test a threshold without waiting for a real incident.
+
+> **Important:** This job only sends mail for rules a user has enabled in Profile — the per-user selection is stored in `alerts_alertrule`. If no rules are ticked for a user, nothing is evaluated for their rigs. `rig_offline` and `rig_recovered` are ON by default; GPU/CPU temperature, disk usage and memory usage rules are OFF until ticked.
+>
+> **Requires the rig status cron (Section 5.8):** the offline rule reads `Rig.status`, which `update_rig_status` maintains. If that job is not running, rigs never become Offline and no offline mail fires.
+>
+> **Requires SMTP:** alert mail uses the same `EMAIL_*` settings as password reset (Section 4 `.env`). With `EMAIL_HOST` unset Django falls back to the console backend, so mail appears in the log instead of the inbox.
+>
+> **Rig links:** the mail includes a link to the rig page only when `SITE_URL=https://yourdomain` is set in `.env`; otherwise the link is omitted (it never guesses a host).
+>
+> **One instance at a time:** the wrapper runs `flock -n /tmp/gpu_monitor_check_alerts.lock`, so an overlapping pass is skipped instead of double-sending mail.
+>
+> **Note:** The wrapper uses `bash` explicitly because inline `source` doesn't work in cron's default `/bin/sh` shell. It sources `.env` before calling `python manage.py`; without that the DB password is empty and you see `password authentication failed` in `logs/alerts.log`.
+>
+> **Log rotation:** `deploy/logrotate.conf` contains the `alerts.log` stanza. After adding it, re-copy the config: `sudo cp /opt/gpu_monitor/deploy/logrotate.conf /etc/logrotate.d/gpu-monitor`.
+
+To stop alert mail temporarily, either comment out the line in `/etc/cron.d/monitoring-alerts` (then `sudo systemctl restart cron`) or untick every rule in Profile for the affected user — an unchecked rule set is skipped before any rig query.
 
 ---
 

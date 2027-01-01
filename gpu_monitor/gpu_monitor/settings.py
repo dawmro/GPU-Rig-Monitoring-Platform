@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     'metrics_app',
     'dashboard',
     'audit',
+    'alerts',
     'vast_ai.apps.VastAiConfig',
 ]
 
@@ -60,6 +61,9 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    # Persist the language cookie onto User.language (needs request.user, so it
+    # sits after AuthenticationMiddleware). See accounts/middleware.py.
+    'accounts.middleware.SyncUserLanguageMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     'django_htmx.middleware.HtmxMiddleware',
@@ -240,6 +244,11 @@ else:
 
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'noreply@gpurgmonitor.local')
 SERVER_EMAIL = DEFAULT_FROM_EMAIL
+
+# Base URL used to build absolute links in alert emails (rendered by a cron
+# command with no request, so the host cannot come from the request). Empty
+# means "omit the link" — never guess a host.
+SITE_URL = os.environ.get('SITE_URL', '').rstrip('/')
 
 # Only attach the file handler if logs/app.log is writable.
 #

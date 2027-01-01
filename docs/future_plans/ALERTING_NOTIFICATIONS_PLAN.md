@@ -1,7 +1,7 @@
 # Alerting & Notifications — Implementation Plan
 
-**Branch:** `feat/fleet-ops-features` (off `main` @ `66613a5`)
-**Status:** DRAFT — waiting for approval before code
+**Branch:** `feat/alerting-notifications` (off `main` @ `2ed950e`)
+**Status:** IMPLEMENTED 2027-01-01 — awaiting merge (commits 1–5 as planned below)
 **Spec:** `docs/FUTURE_FEATURES.md` §1 (revision 3)
 **Scope:** per-user email alerts evaluated by a 60 s management command against
 `LatestSnapshot` only; fixed rule catalog toggled in Profile; alert state persisted in
@@ -25,6 +25,12 @@ saved language.
 | 9 | Send failure | Catch per recipient, record on the event, retry next run, continue the batch. |
 | 10 | Language | New `User.language`; mail rendered inside `translation.override(...)`. |
 | 11 | Mail URL | New `SITE_URL` env setting; if empty, mail omits the rig link (no guessed host). |
+| 12 | Re-arm | No manual re-arm endpoint/button (would let a user re-mail an unfixed problem on demand and exhaust SMTP). A rule re-arms only when the condition clears, then breaches for `duration_s` again. Every metric rule (GPU/CPU temp, memory, disk) sustains 5 min. |
+
+**Mail wording:** a status episode's recovery mail reads **"Rig back online"** (not
+"Rig offline: Cleared"); status rules carry no Alert/Cleared suffix at all. Metric rules
+keep `Rule: Alert` / `Rule: Cleared`.
+**In-app bell (follow-up):** implemented on the same branch, see §14.
 
 ---
 
@@ -176,7 +182,7 @@ RULES: dict[str, RuleSpec]        # insertion order = profile display order
 | `rig_recovered` | **True** | — | 0 | status rule: recovery mail for the episode |
 | `gpu_temp` | False | 85 °C / 50–110 / 5 | 300 s | `[(f'gpu:{i}', t) for i, t in enumerate(gpu_temps_json) if t is not None]` |
 | `cpu_temp` | False | 85 °C / 50–110 / 5 | 300 s | `[('', cpu_temp_c)]` if not None else `[]` |
-| `storage_usage` | False | 90 % / 50–100 / 5 | 0 | `zip(storage_devices_json, storage_usage_pcts_json)` → `(f'disk:{dev}', pct)` |
+| `storage_usage` | False | 90 % / 50–100 / 5 | 300 | `zip(storage_devices_json, storage_usage_pcts_json)` → `(f'disk:{dev}', pct)` |
 | `memory_usage` | False | 95 % / 50–100 / 5 | 300 s | `mem_used_bytes / mem_total_bytes * 100` if both non-zero |
 
 - `rig_recovered` has **no `AlertState` rows**; it is a flag read from `AlertRule` when
@@ -470,3 +476,73 @@ nothing.
   `translation.override`, not `activate()` (override restores the previous language
   for the next user in the loop).
 - **No `SITE_URL` guess**: if unset, mail has no link rather than a localhost URL.
+
+---
+
+## 14. Follow-up — in-app alert bell (implemented 2027-01-01)
+
+Mail goes out once, on the first occurrence of a transition (no repeats). The dashboard
+has no trace of that event afterwards, so the next phase adds a **flashing bell in the
+nav bar** for unseen alert events, with a **Clear** action. Spec: `FUTURE_FEATURES.md`
+§1.9.
+
+### Model
+```python
+class AlertEvent(models.Model):
+    ...
+    seen_at = models.DateTimeField(null=True, blank=True)   # null = unseen in the dashboard
+    # Meta index: Index(fields=['user', 'seen_at'])
+```
+- Migration `alerts/0002_alert_event_seen_at`. Existing rows stay `seen_at=NULL`
+  (unseen) — no data migration needed.
+- `seen_at` is set only by the Clear action; rows are never deleted by it (the table
+  remains the audit log).
+
+### Scope and meaning
+- New events = `AlertEvent.objects.filter(user=request.user, seen_at__isnull=True)`.
+  Any `event_type`: `triggered`, `recovered`; `suppressed` (§6) never emails but may
+  appear once that feature exists; an undelivered trigger cancelled by `check_alerts` is
+  deleted and disappears automatically.
+- Per user, own rigs only. Admin sees nothing extra — same rule as mail.
+- Clear = "I have seen these on the dashboard", not "stop alerting": rules and the cron
+  are untouched, and it does **not** re-arm the alert (`AlertState` is not modified).
+  No manual re-arm button is added on purpose — re-arming on demand would let a user
+  spam the same alert and exhaust the SMTP quota; re-arm happens only when the condition
+  clears and breaches again. The Profile page explains this (trigger/clear/re-arm rules
+  and the threshold − 5 clear margin) in a "How alerts work" box.
+
+### Views / urls / templates
+- `alerts/views.py`:
+  - `alert_bell(request)` — `@login_required`, GET. Builds `unseen_count` and the latest
+    ~20 unseen events with the same label mapping as mail (`rig_offline` + triggered →
+    "Rig offline", `rig_offline` + recovered → "Rig back online", metric rules →
+    label + `Alert`/`Cleared`, subject `GPU 0` / `disk /dev/sda`, value, timestamp).
+    Renders `alerts/_alert_bell.html`.
+  - `clear_alerts(request)` — `@login_required` + `@require_POST`:
+    `AlertEvent.objects.filter(user=request.user, seen_at__isnull=True)
+    .update(seen_at=timezone.now())`, returns the same partial for HTMX (or redirects).
+- `alerts/urls.py`: `dashboard/alerts/bell/` (name `alerts:bell`),
+  `dashboard/alerts/clear/` (name `alerts:clear`); included from `gpu_monitor/urls.py`.
+- `templates/alerts/_alert_bell.html`: bell button with a count badge; the bell gets
+  `animate-pulse` only when `unseen_count > 0` (Tailwind CDN class — no custom CSS).
+  Dropdown lists the events and a Clear button (`hx-post`, swaps the partial).
+- `base.html`: include the partial in the nav for authenticated users. Poll with
+  `hx-get="{% url 'alerts:bell' %}" hx-trigger="every 60s" hx-swap="innerHTML"` — same
+  interval as the existing live-metrics poll, one small partial per logged-in tab.
+- Strings ("Alerts", "Clear", empty-state text) → `i18n/ui_strings.tsv` + rebuild.
+
+### Tests (to write with the feature)
+- Badge counts only this user's unseen events; another user's (or admin's) events are
+  not counted.
+- Clear sets `seen_at` on the user's rows only, is idempotent, and does not touch other
+  users.
+- Partial contains `animate-pulse` / badge only when `unseen_count > 0`.
+- `bell` and `clear` both require login; `clear` rejects GET (405).
+- Undelivered cancelled trigger disappears (no bell event left).
+- New event between polls shows up on the next poll (no cache invalidation involved —
+  the partial reads the table directly).
+
+### Deploy notes
+- `migrate` (applies `alerts/0002`); no new cron, no static files.
+- `sync_to_opt.sh` needs no change — the app directory is already synced, templates are
+  synced, and no new script is added.

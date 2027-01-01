@@ -1,6 +1,6 @@
 import secrets
 from decimal import Decimal
-from django.db import models
+from django.db import models, transaction
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import login, logout, authenticate
 from django.contrib.auth.decorators import login_required
@@ -9,6 +9,8 @@ from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from .models import ApiKey, User
+from alerts import rules as alert_rules
+from alerts.models import AlertRule
 from audit.middleware import log_audit_event
 from rigs.models import Rig, RigTag
 
@@ -305,6 +307,90 @@ def reactivate_api_key(request, key_id):
     return redirect('accounts:api-keys')
 
 
+def _alert_rule_sections(user):
+    """Group the rule catalog for the Profile page with the user's saved choices."""
+    rows = {row.rule_key: row for row in AlertRule.objects.filter(user=user)}
+    sections = []
+    for group_key, group_label in alert_rules.GROUPS:
+        group_rules = []
+        for key, spec in alert_rules.RULES.items():
+            if spec.group != group_key:
+                continue
+            row = rows.get(key)
+            item = {
+                'spec': spec,
+                'label': _(spec.label),
+                'description': _(spec.description),
+                'enabled': alert_rules.effective_enabled(spec, row),
+                'has_threshold': spec.threshold is not None,
+            }
+            if spec.threshold is not None:
+                item.update({
+                    'threshold': alert_rules.effective_threshold(spec, row),
+                    'min': spec.threshold.min,
+                    'max': spec.threshold.max,
+                    'unit': spec.threshold.unit,
+                })
+            group_rules.append(item)
+        if group_rules:
+            sections.append({'key': group_key, 'label': _(group_label), 'rules': group_rules})
+    return sections
+
+
+def _update_alert_rules(request):
+    """Validate and store the alert rule selection; nothing is saved on any error."""
+    parsed = []
+    errors = []
+    for key, spec in alert_rules.RULES.items():
+        enabled = request.POST.get(f'rule_{key}_enabled') == 'on'
+        threshold = None
+        if spec.threshold is not None:
+            raw = request.POST.get(f'rule_{key}_threshold', '').strip()
+            if raw == '':
+                threshold = spec.threshold.default
+            else:
+                try:
+                    threshold = float(raw)
+                except (TypeError, ValueError):
+                    errors.append(_(
+                        'Alert threshold for %(rule)s must be a number'
+                    ) % {'rule': _(spec.label)})
+                    continue
+                if not spec.threshold.min <= threshold <= spec.threshold.max:
+                    errors.append(_(
+                        'Alert threshold for %(rule)s must be between %(min)s and %(max)s%(unit)s'
+                    ) % {
+                        'rule': _(spec.label),
+                        'min': f'{spec.threshold.min:g}',
+                        'max': f'{spec.threshold.max:g}',
+                        'unit': spec.threshold.unit,
+                    })
+                    continue
+        parsed.append((key, enabled, threshold))
+
+    if errors:
+        for message in errors:
+            messages.error(request, message)
+        return
+
+    with transaction.atomic():
+        for key, enabled, threshold in parsed:
+            AlertRule.objects.update_or_create(
+                user=request.user,
+                rule_key=key,
+                defaults={'is_enabled': enabled, 'threshold': threshold},
+            )
+
+    log_audit_event(
+        request,
+        'alerts.rules_updated',
+        'User',
+        request.user.id,
+        {'enabled_rules': [key for key, enabled, _threshold in parsed if enabled]},
+    )
+    messages.success(request, _('Alert rules updated'))
+
+
 @login_required
 def profile_view(request):
     """User profile page — view info, change password, configure power settings, manage Vast.ai connection."""
@@ -349,6 +435,9 @@ def profile_view(request):
                     messages.success(request, _('Power settings reset to default (0.3300 $/kWh)'))
             except (ValueError, TypeError):
                 messages.error(request, _('Invalid electricity rate format — please enter a number (e.g. 0.12)'))
+
+        elif action == 'update_alert_rules':
+            _update_alert_rules(request)
 
         elif action == 'update_vast_ai_token':
             submitted_token = request.POST.get('vast_ai_token', '').strip()
@@ -433,6 +522,7 @@ def profile_view(request):
     return render(request, 'accounts/profile.html', {
         "vast_ai_state": vast_ai_state,
         "vast_ai_last_validated_at": last_validated_at,
+        "alert_rule_sections": _alert_rule_sections(request.user),
     })
 
 

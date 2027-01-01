@@ -9,5 +9,6 @@ urlpatterns = [
     path('', include('accounts.urls')),
     path('', include('metrics_app.urls')),
     path('', include('dashboard.urls')),
+    path('', include('alerts.urls')),
     path('dashboard/vast-ai/', include('vast_ai.urls')),
 ]

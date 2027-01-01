@@ -525,6 +525,7 @@ debug_mode: false         # Verbose logging
 || `metrics_app` | MetricSnapshot, GPUMetric, StorageMetric, NetworkMetric, LatestDockerContainer, LatestSnapshot, RigStatusEvent | IngestView, HealthView, ChartDataView, RigMetricsView |
 | `dashboard` | — | rig_list, rig_detail, htmx_metrics, htmx_rig_status, rig_rename |
 | `audit` | AuditLog | Middleware-based request logging |
+| `alerts` | AlertRule, AlertState, AlertEvent | `check_alerts` management command (60 s cron), rule selection in Profile, dashboard bell (`/dashboard/alerts/bell/`, `clear/`) |
 | `dashboard/templatetags` | — | gpu_model_name, gpu_model_short, gpu_compact_summary_json, gpu_temp_cell_json, gpu_util_cell_json, gpu_fan_cell_json, time_since, last_seen_short filters |
 
 ### 4.2b API Key Authentication — HMAC + Argon2 Design
@@ -863,6 +864,7 @@ On every agent heartbeat, `IngestView` sets `Rig.status = ONLINE` and `Rig.last_
 |-----|-----------|---------|
 || Linux agent | 60s | `flock` + cron |
 || Rig status update | 2 min | `gpu_monitor/deploy/update_rig_status.sh` |
+| Alert check | 60 s | `gpu_monitor/deploy/check_alerts.sh` (`flock`) |
 || Frontend (Windows) agent | 60s | Task Scheduler + `pythonw.exe` |
 || Data retention | Daily 3 AM | `gpu_monitor/deploy/data_retention.sh` |
 || Audit log cleanup | Daily 3 AM | `python manage.py cleanup_audit_log --days=90` |
@@ -1081,6 +1083,9 @@ Time window for HTMX metrics: 1 hour (not 5 minutes) to handle gaps when the age
 | `metrics_latest_docker_container` | metrics_app | Latest container snapshot (name, container_id, image, status, created, status_text; for Live Metrics) |
 || `metrics_latest_snapshot` | metrics_app | Denormalized latest snapshot per rig (fast dashboard loading). Single row per rig, updated every heartbeat. Stores all display data: cpu_model, cpu_physical_cores, cpu_logical_cores, cpu_utilization_pct, cpu_temp_c, cpu_load_avg_json, **cpu_freq_current_mhz, cpu_freq_min_mhz, cpu_freq_max_mhz, cpu_freq_per_core_json, cpu_temp_per_core_json, cpu_utilization_per_core_json**, mem_total_bytes, mem_used_bytes, mem_free_bytes, mem_cached_bytes, swap_total_bytes, swap_used_bytes, uptime_s, motherboard_json, software_json, agent_version, **17 GPU JSON arrays**, **11 storage JSON arrays**, **7 network JSON arrays**, 3 process fields (top_cpu_processes_json, top_mem_processes_json, process_count), **power fields (power_total_w, power_gpu_w, power_cpu_w, power_other_w, cpu_to_gpu_power_ratio)**, **has_active_job**. Total: ~77 fields. |
 | `metrics_rig_status_event` | metrics_app | Rig status transition log (online/stale/offline with timestamps) |
+| `alerts_alertrule` | alerts | Per-user rule choice (rule_key, is_enabled, threshold); catalog lives in `alerts/rules.py` |
+| `alerts_alertstate` | alerts | Current alert state per (user, rule, rig, subject): ok/pending/firing, breach_since, fired_at, resolved_at, last_value |
+| `alerts_alertevent` | alerts | Outbox + history: triggered/recovered/suppressed, delivered, attempts, error |
 || `audit_auditlog` | audit | Immutable audit trail |
 
 ### 6.1b Management Commands
@@ -1088,6 +1093,7 @@ Time window for HTMX metrics: 1 hour (not 5 minutes) to handle gaps when the age
 || Command | Purpose | Schedule |
 ||---|---|---|
 || `update_rig_status` | Updates rig online/stale/offline status based on last_seen | Every 2 min (cron) |
+|| `check_alerts` | Evaluates enabled alert rules against Rig + LatestSnapshot and sends pending alert mail; `--dry-run` prints without writing | Every minute (cron) |
 || `compact_data` | Aggregates old metric data into 15-min/1-hour buckets | Daily at 3 AM (cron) |
 || `cleanup_old_data` | Deletes data older than 31 days in batches of 10,000 | Daily at 3 AM (cron, after compact) |
 ||| `backfill_historical_data` | Creates test data by repeating recent data with shifted timestamps | Manual (testing only) |
@@ -1233,6 +1239,7 @@ bash scripts/sync_to_opt.sh
 | Gunicorn access | `/opt/gpu_monitor/logs/gunicorn-access.log` | HTTP access | Daily, 14 days |
 | Django app | `/opt/gpu_monitor/logs/app.log` | Structured JSON | Daily, 14 days (logrotate) + 10 MB self-rotation (4 files) |
 | Rig status | `/opt/gpu_monitor/logs/rig_status.log` | stdout | Weekly, 4 weeks |
+| Alert check | `/opt/gpu_monitor/logs/alerts.log` | stdout | Weekly, 4 weeks |
 | Cleanup | `/opt/gpu_monitor/logs/cleanup.log` | stdout | Weekly, 8 weeks |
 || Agent (Linux) | `/opt/monitoring-agent/var/log/agent.log` | Structured JSON | 10 MB × 4 files |
 || Agent cron | `/opt/monitoring-agent/var/log/cron.log` | stdout | Weekly, 4 weeks |

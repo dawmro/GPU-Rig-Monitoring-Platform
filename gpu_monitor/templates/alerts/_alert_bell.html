@@ -1,0 +1,15 @@
+{% load i18n %}{% with target_id=bell_id|default:'alert-bell' %}<div id="{{ target_id }}" class="relative">
+    <details class="relative"
+             hx-get="{% url 'alerts:bell-list' %}?bell_id={{ target_id }}"
+             hx-trigger="toggle"
+             hx-target="#alert-bell-list-{{ target_id }}"
+             hx-swap="innerHTML">
+        <summary class="list-none cursor-pointer select-none">
+            {% include 'alerts/_alert_bell_badge.html' with bell_id=target_id %}
+        </summary>
+        <div id="alert-bell-list-{{ target_id }}"
+             class="absolute right-0 mt-2 w-80 max-h-96 overflow-auto bg-gray-800 border border-gray-700 rounded-lg shadow-lg z-50">
+            {% include 'alerts/_alert_bell_list.html' with bell_id=target_id %}
+        </div>
+    </details>
+</div>{% endwith %}

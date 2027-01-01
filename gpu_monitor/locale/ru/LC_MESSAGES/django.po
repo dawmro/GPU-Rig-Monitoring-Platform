@@ -4032,3 +4032,163 @@ msgstr "Пропускная способность PCIe TX GPU"
 # Translators: dashboard/rig_detail.html chart title
 msgid "GPU PCIe RX Throughput"
 msgstr "Пропускная способность PCIe RX GPU"
+
+# Translators: accounts/profile.html alerts section
+msgid "Alert Notifications"
+msgstr "Уведомления об оповещениях"
+
+# Translators: accounts/profile.html alerts section
+msgid "Choose which problems should send you an email. Rules are checked every minute against the latest snapshot of your rigs."
+msgstr "Выберите, о каких проблемах присылать e-mail. Правила проверяются каждую минуту по последнему снапшоту ваших rigs."
+
+# Translators: accounts/profile.html alerts section
+msgid "Alerts are sent to %(email)s."
+msgstr "Оповещения отправляются на %(email)s."
+
+# Translators: accounts/profile.html alerts table header
+msgid "Enabled"
+msgstr "Включено"
+
+# Translators: accounts/profile.html alerts table header
+msgid "Rule"
+msgstr "Правило"
+
+# Translators: accounts/profile.html alerts table header; alerts/rules.py descriptions
+msgid "Threshold"
+msgstr "Порог"
+
+# Translators: accounts/profile.html alerts section button
+msgid "Save Alert Rules"
+msgstr "Сохранить правила оповещений"
+
+# Translators: alerts/rules.py rule label
+msgid "Rig offline"
+msgstr "Rig офлайн"
+
+# Translators: alerts/rules.py rule label
+msgid "Rig back online"
+msgstr "Rig снова онлайн"
+
+# Translators: alerts/rules.py rule label
+msgid "GPU temperature"
+msgstr "температура GPU"
+
+# Translators: alerts/rules.py rule label
+msgid "CPU temperature"
+msgstr "температура CPU"
+
+# Translators: alerts/rules.py rule label
+msgid "Disk usage"
+msgstr "Использование диска"
+
+# Translators: alerts/rules.py rule label
+msgid "Memory usage"
+msgstr "Использование памяти"
+
+# Translators: alerts/rules.py rule description
+msgid "Rig stopped reporting: offline after 10 minutes without a heartbeat."
+msgstr "Rig перестал отчитываться: офлайн после 10 минут без heartbeat."
+
+# Translators: alerts/rules.py rule description
+msgid "Send a recovery email when a rig that was reported offline reports again."
+msgstr "Отправить письмо о восстановлении, когда rig, считавшийся офлайн, снова начнёт отчитываться."
+
+# Translators: alerts/rules.py rule description
+msgid "Any GPU reaches the threshold temperature."
+msgstr "Любой GPU достигает пороговой температуры."
+
+# Translators: alerts/rules.py rule description
+msgid "CPU temperature reaches the threshold."
+msgstr "Температура CPU достигает порога."
+
+# Translators: alerts/rules.py rule description
+msgid "Any disk reaches the threshold usage."
+msgstr "Любой диск достигает порогового использования."
+
+# Translators: alerts/rules.py rule description
+msgid "System memory reaches the threshold usage."
+msgstr "Системная память достигает порогового использования."
+
+# Translators: alerts/rules.py group label
+msgid "Rig status"
+msgstr "Статус rig"
+
+# Translators: alerts/rules.py group label
+msgid "CPU and memory"
+msgstr "CPU и память"
+
+# Translators: accounts/views.py alert rules validation
+msgid "Alert threshold for %(rule)s must be a number"
+msgstr "Порог оповещения для %(rule)s должен быть числом"
+
+# Translators: accounts/views.py alert rules validation
+msgid "Alert threshold for %(rule)s must be between %(min)s and %(max)s%(unit)s"
+msgstr "Порог оповещения для %(rule)s должен быть между %(min)s и %(max)s%(unit)s"
+
+# Translators: accounts/views.py alert rules saved
+msgid "Alert rules updated"
+msgstr "Правила оповещений обновлены"
+
+# Translators: templates/alerts/alert_email.txt footer
+msgid "You receive this email because alert rules are enabled in your profile."
+msgstr "Вы получили это письмо, потому что в вашем профиле включены правила оповещений."
+
+# Translators: templates/alerts/alert_email.txt link
+msgid "Dashboard: %(site_url)s"
+msgstr "Панель: %(site_url)s"
+
+# Translators: templates/alerts/alert_email.txt event kind
+msgid "Alert"
+msgstr "Оповещение"
+
+# Translators: templates/alerts/alert_email.txt event kind
+msgid "Cleared"
+msgstr "Устранено"
+
+# Translators: check_alerts.py subject label
+msgid "GPU %(index)s"
+msgstr "GPU %(index)s"
+
+# Translators: check_alerts.py subject label
+msgid "disk %(device)s"
+msgstr "диск %(device)s"
+
+# Translators: alert email line; alert rule threshold
+msgid "threshold"
+msgstr "порог"
+
+# Translators: alerts/_alert_bell_badge.html bell label
+msgid "Alerts"
+msgstr "Оповещения"
+
+# Translators: alerts/_alert_bell_list.html header
+msgid "New alerts"
+msgstr "Новые оповещения"
+
+# Translators: alerts/_alert_bell_list.html empty state
+msgid "No new alerts."
+msgstr "Новых оповещений нет."
+
+# Translators: alerts/_alert_bell_list.html truncation note
+msgid "Showing the newest alerts only."
+msgstr "Показаны только самые новые оповещения."
+
+# Translators: accounts/profile.html alerts explanation heading
+msgid "How alerts work"
+msgstr "Как работают оповещения"
+
+# Translators: accounts/profile.html alerts explanation
+msgid "Email is sent once when a rule triggers and once when it clears. Temperature, memory and disk rules trigger only after the value stays above the threshold for 5 minutes. The “Rig back online” email is sent only when that rule is enabled."
+msgstr "Письмо отправляется один раз, когда правило срабатывает, и один раз, когда проблема устранена. Правила температуры, памяти и диска срабатывают только после того, как значение держится выше порога 5 минут. Письмо «Rig снова онлайн» отправляется, только если это правило включено."
+
+# Translators: accounts/profile.html alerts explanation
+msgid "New events also appear in the alert bell in the navigation bar. “Clear” only marks them as seen on the dashboard — it does not re-arm the alert and does not send email."
+msgstr "Новые события также появляются в колокольчике оповещений на панели навигации. «Очистить» лишь отмечает их как просмотренные в панели — это не перевзводит оповещение и не отправляет письмо."
+
+# Translators: accounts/profile.html alerts explanation
+msgid "There is no manual re-arm button: an alert stays active until the problem is fixed. A metric rule re-arms only after the reading falls at least 5 below the threshold (for example below 80 °C for an 85 °C rule, below 85%% for a 90%% disk rule) and then rises above the threshold again for 5 minutes. A rig must come back online before it can trigger another offline alert."
+msgstr "Кнопки ручного перевзвода нет: оповещение остаётся активным, пока проблема не устранена. Правило метрики перевзводится только после того, как показание опустится минимум на 5 ниже порога (например, ниже 80 °C для правила 85 °C, ниже 85%% для правила диска 90%%) и затем снова превысит порог на 5 минут. Rig должен снова выйти онлайн, прежде чем сможет вызвать очередное оповещение об офлайне."
+
+# Translators: accounts/profile.html alerts explanation
+msgid "No further email is sent while the condition stays above the threshold."
+msgstr "Пока условие остаётся выше порога, новые письма не отправляются."

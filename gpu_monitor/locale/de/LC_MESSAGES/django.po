@@ -4012,3 +4012,99 @@ msgstr "GPU-PCIe-TX-Durchsatz"
 # Translators: dashboard/rig_detail.html chart title
 msgid "GPU PCIe RX Throughput"
 msgstr "GPU-PCIe-RX-Durchsatz"
+
+# Translators: accounts/profile.html alerts section
+msgid "Alert Notifications"
+msgstr "Alarm-Benachrichtigungen"
+
+# Translators: accounts/profile.html alerts section
+msgid "Choose which problems should send you an email. Rules are checked every minute against the latest snapshot of your rigs."
+msgstr "Wählen Sie, bei welchen Problemen Sie eine E-Mail erhalten möchten. Regeln werden jede Minute anhand des neuesten Snapshots Ihrer Rigs geprüft."
+
+# Translators: accounts/profile.html alerts section
+msgid "Alerts are sent to %(email)s."
+msgstr "Alarme werden an %(email)s gesendet."
+
+# Translators: accounts/profile.html alerts table header
+msgid "Enabled"
+msgstr "Aktiviert"
+
+# Translators: accounts/profile.html alerts table header
+msgid "Rule"
+msgstr "Regel"
+
+# Translators: accounts/profile.html alerts table header; alerts/rules.py descriptions
+msgid "Threshold"
+msgstr "Schwelle"
+
+# Translators: accounts/profile.html alerts section button
+msgid "Save Alert Rules"
+msgstr "Alarmregeln speichern"
+
+# Translators: alerts/rules.py rule label
+msgid "Rig offline"
+msgstr "Rig offline"
+
+# Translators: alerts/rules.py rule label
+msgid "Rig back online"
+msgstr "Rig wieder online"
+
+# Translators: alerts/rules.py rule label
+msgid "GPU temperature"
+msgstr "GPU-Temperatur"
+
+# Translators: alerts/rules.py rule label
+msgid "CPU temperature"
+msgstr "CPU-Temperatur"
+
+# Translators: alerts/rules.py rule label
+msgid "Disk usage"
+msgstr "Festplattenauslastung"
+
+# Translators: alerts/rules.py rule label
+msgid "Memory usage"
+msgstr "Speicherauslastung"
+
+# Translators: alerts/rules.py rule description
+msgid "Rig stopped reporting: offline after 10 minutes without a heartbeat."
+msgstr "Rig meldet sich nicht mehr: offline nach 10 Minuten ohne Heartbeat."
+
+# Translators: alerts/rules.py rule description
+msgid "Send a recovery email when a rig that was reported offline reports again."
+msgstr "E-Mail zur Wiederherstellung senden, wenn ein als offline gemeldetes Rig wieder Daten sendet."
+
+# Translators: alerts/rules.py rule description
+msgid "Any GPU reaches the threshold temperature."
+msgstr "Irgendeine GPU erreicht die Schwellentemperatur."
+
+# Translators: alerts/rules.py rule description
+msgid "CPU temperature reaches the threshold."
+msgstr "CPU-Temperatur erreicht die Schwelle."
+
+# Translators: alerts/rules.py rule description
+msgid "Any disk reaches the threshold usage."
+msgstr "Irgendeine Festplatte erreicht die Schwellenauslastung."
+
+# Translators: alerts/rules.py rule description
+msgid "System memory reaches the threshold usage."
+msgstr "Systemspeicher erreicht die Schwellenauslastung."
+
+# Translators: alerts/rules.py group label
+msgid "Rig status"
+msgstr "Rig-Status"
+
+# Translators: alerts/rules.py group label
+msgid "CPU and memory"
+msgstr "CPU und Speicher"
+
+# Translators: accounts/views.py alert rules validation
+msgid "Alert threshold for %(rule)s must be a number"
+msgstr "Alarmschwelle für %(rule)s muss eine Zahl sein"
+
+# Translators: accounts/views.py alert rules validation
+msgid "Alert threshold for %(rule)s must be between %(min)s and %(max)s%(unit)s"
+msgstr "Alarmschwelle für %(rule)s muss zwischen %(min)s und %(max)s%(unit)s liegen"
+
+# Translators: accounts/views.py alert rules saved
+msgid "Alert rules updated"
+msgstr "Alarmregeln aktualisiert"

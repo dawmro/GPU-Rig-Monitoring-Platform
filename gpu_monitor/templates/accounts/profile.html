@@ -53,6 +53,69 @@
     </div>
 
     <section class="bg-gray-800 border border-gray-700 rounded-lg p-4 md:p-6 mb-6">
+        <h2 class="text-lg font-semibold text-white mb-1">{% translate "Alert Notifications" %}</h2>
+        <p class="text-sm text-gray-400 mb-1">
+            {% translate "Choose which problems should send you an email. Rules are checked every minute against the latest snapshot of your rigs." %}
+        </p>
+        <p class="text-sm text-gray-400 mb-4">
+            {% blocktranslate trimmed with email=user.email %}Alerts are sent to {{ email }}.{% endblocktranslate %}
+        </p>
+
+        <form method="post" action="{% url 'accounts:profile' %}" class="space-y-4">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="update_alert_rules">
+
+            {% for section in alert_rule_sections %}
+            <fieldset class="border border-gray-700 rounded-lg p-4">
+                <legend class="px-1 text-sm font-medium text-gray-200">{{ section.label }}</legend>
+                <div class="hidden md:grid md:grid-cols-12 gap-2 text-xs uppercase tracking-wide text-gray-400 border-b border-gray-700 pb-1 mb-3">
+                    <span class="col-span-2">{% translate "Enabled" %}</span>
+                    <span class="col-span-6">{% translate "Rule" %}</span>
+                    <span class="col-span-4">{% translate "Threshold" %}</span>
+                </div>
+                <div class="space-y-4 md:space-y-3">
+                    {% for rule in section.rules %}
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-start">
+                        <div class="md:col-span-2">
+                            <input type="checkbox" id="rule-{{ rule.spec.key }}-enabled"
+                                   name="rule_{{ rule.spec.key }}_enabled"
+                                   {% if rule.enabled %}checked{% endif %}
+                                   class="h-4 w-4 rounded border-gray-600 bg-gray-700">
+                        </div>
+                        <div class="md:col-span-6">
+                            <label for="rule-{{ rule.spec.key }}-enabled" class="text-sm text-gray-100">{{ rule.label }}</label>
+                            <p class="text-xs text-gray-400 mt-0.5">{{ rule.description }}</p>
+                        </div>
+                        <div class="md:col-span-4">
+                            {% if rule.has_threshold %}
+                            <label for="rule-{{ rule.spec.key }}-threshold" class="sr-only">{{ rule.label }} {% translate "Threshold" %}</label>
+                            <div class="flex items-center gap-1.5">
+                                <input type="number" id="rule-{{ rule.spec.key }}-threshold"
+                                       name="rule_{{ rule.spec.key }}_threshold"
+                                       value="{{ rule.threshold|floatformat:'-2' }}"
+                                       min="{{ rule.min|floatformat:'-2' }}"
+                                       max="{{ rule.max|floatformat:'-2' }}"
+                                       step="any"
+                                       class="w-24 bg-gray-700 border border-gray-600 rounded px-3 py-1.5 text-sm text-white">
+                                <span class="text-sm text-gray-300">{{ rule.unit }}</span>
+                            </div>
+                            {% else %}
+                            <span class="text-sm text-gray-500">—</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            {% endfor %}
+
+            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 py-2 rounded transition-colors duration-150">
+                {% translate "Save Alert Rules" %}
+            </button>
+        </form>
+    </section>
+
+    <section class="bg-gray-800 border border-gray-700 rounded-lg p-4 md:p-6 mb-6">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
                 <h2 class="text-lg font-semibold text-white">{% translate "Vast.ai Integration" %}</h2>

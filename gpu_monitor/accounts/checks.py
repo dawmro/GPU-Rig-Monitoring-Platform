@@ -82,3 +82,29 @@ def check_api_key_format(app_configs, **kwargs):
         ))
 
     return errors
+
+
+@register('accounts')
+def check_language_sync_middleware(app_configs, **kwargs):
+    """Alert mail language depends on User.language being written from the cookie.
+
+    If SyncUserLanguageMiddleware is dropped from MIDDLEWARE, `User.language` stays
+    blank forever and alert emails silently fall back to LANGUAGE_CODE. Fail the
+    deploy instead of degrading notifications without a trace.
+    """
+    errors = []
+
+    from django.conf import settings
+
+    if 'accounts.middleware.SyncUserLanguageMiddleware' not in settings.MIDDLEWARE:
+        errors.append(Error(
+            'accounts.middleware.SyncUserLanguageMiddleware is missing from MIDDLEWARE',
+            hint=(
+                'Add it after django.contrib.auth.middleware.AuthenticationMiddleware '
+                'so User.language is kept in sync with the language selector cookie'
+            ),
+            obj='settings.MIDDLEWARE',
+            id='accounts.E008',
+        ))
+
+    return errors

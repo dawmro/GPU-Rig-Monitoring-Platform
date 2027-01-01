@@ -696,9 +696,12 @@ def check_gpu_pcie_throughput_pipeline(app_configs, **kwargs):
     Layer 2: LatestSnapshot has gpu_tx_throughput_json/gpu_rx_throughput_json.
     Layer 3: serializer process_ingest writes both GPUMetric keys and both
              LatestSnapshot arrays (plain .get so an idle GPU's 0 survives).
+    Layer 4: ChartDataView.GPU_METRICS maps both chart metrics, and
+             chart-registry.js registers both chart ids.
     """
     errors = []
     from metrics_app.models import GPUMetric, LatestSnapshot
+    from metrics_app.views import ChartDataView
 
     # Layer 1 + 2: model fields exist
     for model_label, model, field_names in (
@@ -753,6 +756,34 @@ def check_gpu_pcie_throughput_pipeline(app_configs, **kwargs):
                 ))
     except Exception:
         pass  # source inspection is best-effort
+
+    # Layer 4: chart metric mapping + chart registry ids
+    gpu_metrics = getattr(ChartDataView, 'GPU_METRICS', {})
+    for metric_name, field_name in (
+        ('gpu_tx_throughput', 'tx_throughput'),
+        ('gpu_rx_throughput', 'rx_throughput'),
+    ):
+        if gpu_metrics.get(metric_name) != field_name:
+            errors.append(Error(
+                f'ChartDataView.GPU_METRICS missing {metric_name} -> {field_name}',
+                hint=f"Add '{metric_name}': '{field_name}' to ChartDataView.GPU_METRICS",
+                obj='metrics_app.views.ChartDataView',
+                id='metrics_app.E098',
+            ))
+    try:
+        from django.conf import settings
+        registry_path = settings.BASE_DIR / 'static' / 'js' / 'chart-registry.js'
+        registry_src = registry_path.read_text(encoding='utf-8')
+        for chart_id in ('chartGpuTxThroughput', 'chartGpuRxThroughput'):
+            if chart_id not in registry_src:
+                errors.append(Error(
+                    f'chart-registry.js missing {chart_id}',
+                    hint='Register the chart id via Loaders.loadChartMultiGpu in static/js/chart-registry.js',
+                    obj='gpu_monitor.static.js.chart-registry',
+                    id='metrics_app.E098',
+                ))
+    except Exception:
+        pass  # static file read is best-effort
 
     return errors
 

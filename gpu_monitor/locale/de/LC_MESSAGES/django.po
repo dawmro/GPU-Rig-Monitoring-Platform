@@ -4004,3 +4004,11 @@ msgstr "Mein Konto"
 # Translators: dashboard/_metrics_cards.html label
 msgid "PCIe Throughput"
 msgstr "PCIe-Durchsatz"
+
+# Translators: dashboard/rig_detail.html chart title
+msgid "GPU PCIe TX Throughput"
+msgstr "GPU-PCIe-TX-Durchsatz"
+
+# Translators: dashboard/rig_detail.html chart title
+msgid "GPU PCIe RX Throughput"
+msgstr "GPU-PCIe-RX-Durchsatz"

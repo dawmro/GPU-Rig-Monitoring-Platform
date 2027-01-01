@@ -4024,3 +4024,11 @@ msgstr "Moje konto"
 # Translators: dashboard/_metrics_cards.html label
 msgid "PCIe Throughput"
 msgstr "Przepustowość PCIe"
+
+# Translators: dashboard/rig_detail.html chart title
+msgid "GPU PCIe TX Throughput"
+msgstr "Przepustowość TX PCIe GPU"
+
+# Translators: dashboard/rig_detail.html chart title
+msgid "GPU PCIe RX Throughput"
+msgstr "Przepustowość RX PCIe GPU"

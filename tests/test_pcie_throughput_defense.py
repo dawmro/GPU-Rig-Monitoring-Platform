@@ -107,6 +107,27 @@ def main():
     )
     print('ok 6: system checks E098/E099 report no throughput errors')
 
+    # 7. Chart metric mapping
+    for metric_name, field_name in (('gpu_tx_throughput', 'tx_throughput'),
+                                    ('gpu_rx_throughput', 'rx_throughput')):
+        assert ChartDataView.GPU_METRICS.get(metric_name) == field_name, (
+            f'GPU_METRICS missing {metric_name} -> {field_name}'
+        )
+    print('ok 7: ChartDataView.GPU_METRICS maps gpu_tx/rx_throughput')
+
+    # 8. Chart registry + rig detail cards
+    registry = (GPU_MONITOR_DIR / 'static' / 'js' / 'chart-registry.js').read_text(encoding='utf-8')
+    rig_detail = (GPU_MONITOR_DIR / 'templates' / 'dashboard' / 'rig_detail.html').read_text(encoding='utf-8')
+    for chart_id, metric_name in (('chartGpuTxThroughput', 'gpu_tx_throughput'),
+                                  ('chartGpuRxThroughput', 'gpu_rx_throughput')):
+        assert chart_id in registry, f'chart-registry.js missing {chart_id}'
+        assert metric_name in registry, f'chart-registry.js missing metric {metric_name}'
+        assert f'canvas_id="{chart_id}"' in rig_detail, (
+            f'rig_detail.html missing chart card for {chart_id}'
+        )
+    assert ' KB/s' in registry, "chart unit must be ' KB/s' (raw NVML value, no conversion)"
+    print("ok 8: registry + rig_detail cards present, unit ' KB/s'")
+
     print('PCIE_THROUGHPUT_DEFENSE_OK')
 
 

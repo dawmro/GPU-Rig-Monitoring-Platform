@@ -214,6 +214,14 @@
             {% translate "GPU Memory Clock" as t_chartGpuMemClock %}
             {% include "partials/_chart_card.html" with canvas_id="chartGpuMemClock" title=t_chartGpuMemClock %}
 
+            <!-- GPU PCIe TX Throughput Chart (multi-GPU) -->
+            {% translate "GPU PCIe TX Throughput" as t_chartGpuTxThroughput %}
+            {% include "partials/_chart_card.html" with canvas_id="chartGpuTxThroughput" title=t_chartGpuTxThroughput %}
+
+            <!-- GPU PCIe RX Throughput Chart (multi-GPU) -->
+            {% translate "GPU PCIe RX Throughput" as t_chartGpuRxThroughput %}
+            {% include "partials/_chart_card.html" with canvas_id="chartGpuRxThroughput" title=t_chartGpuRxThroughput %}
+
             <!-- VRAM Bandwidth Saturation Index Chart (multi-GPU) -->
             {% translate "VRAM Bandwidth Saturation Index" as t_chartGpuVramSat %}
             {% include "partials/_chart_card.html" with canvas_id="chartGpuVramSat" title=t_chartGpuVramSat %}

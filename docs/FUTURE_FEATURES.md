@@ -3,6 +3,9 @@
 **Audited:** 2027-01-01 against `main` @ `66613a5` (agent schema 1.23)
 **Revision 2 (2027-01-01):** §1 reworked — email only, per-user rule catalog set in Profile,
 owner-scoped with no admin copies, alert state persisted in the database.
+**Revision 3 (2027-01-01):** §1 — snapshot-only data sources spelled out, email reuses the
+password-reset template path, per-user `User.language` for mail language, send failures
+caught per recipient.
 **Deployment assumption:** single self-hosted server, one operator account per rig set, cron-driven jobs (no Celery on `main`), agents strictly read-only.
 
 This list is curated, not aspirational. Every item below either does not exist in the
@@ -14,7 +17,7 @@ the reason, so the same ideas don't get re-proposed next quarter.
 ## 1. 🔔 Alerting & Notifications (email)
 **Priority:** HIGH | **Complexity:** MEDIUM | **New app:** `alerts`
 **Status:** NOT STARTED
-**Decisions:** email only · rules are a fixed catalog toggled **per user in Profile** · status rules ON by default · owner-scoped, **no admin copies** · one email per transition, no repeats and no acknowledge
+**Decisions:** email only (password-reset template path, send failures caught per recipient) · rules are a fixed catalog toggled **per user in Profile** · status rules ON by default · owner-scoped, **no admin copies** · one email per transition, no repeats and no acknowledge · mail rendered in the user's saved language
 
 ### Problem
 The platform only displays data. A GPU at 95 °C, a disk at 98 %, a rig that vanished at
@@ -84,6 +87,16 @@ needs: a checkbox and a number.
   `smart_health: ''` (Windows sends `'unsupported'` on some disks). A health rule needs
   agent work first — see §4.
 - **STALE is intentionally not selectable.**
+
+**Data sources — `LatestSnapshot` only, never timeseries.** Every rule reads `Rig` (owner,
+status) and `LatestSnapshot`, nothing else. `check_alerts` never queries `MetricSnapshot`,
+`GPUMetric` or `StorageMetric` — those are the expensive tables the dashboard avoids for
+display, and a 60 s cron must not scan them. Verified field locations:
+`cpu_temp_c` exists on `LatestSnapshot` (it also exists on `MetricSnapshot` at
+`metrics_app/models.py` L20 — use the snapshot copy, not that one);
+`gpu_temps_json`, `storage_usage_pcts_json`, `storage_devices_json`, `mem_used_bytes`,
+`mem_total_bytes` are all `LatestSnapshot` columns. Covered by a query-count test: one
+`LatestSnapshot` query per evaluated user and no timeseries table in the query log.
 
 ### 1.2 Owner-scoped: no admin copies
 - Rules belong to the rig owner; the recipient is `rig.owner.email`. A rule only ever
@@ -157,20 +170,67 @@ class AlertEvent:   # user, rule_key, rig, subject, event_type ('triggered'|'rec
 6. Send via `send_mail`, write `AlertEvent` rows, set `notified_at` on success.
 7. Rigs in maintenance (§6): write `event_type='suppressed'`, do not fire, do not mail.
 
-### 1.6 Email delivery
-- `django.core.mail.send_mail` using the existing `EMAIL_*` settings. When `EMAIL_HOST`
-  is empty Django falls back to the console backend and alerts only appear in the
-  Gunicorn log — so the Profile shows a clear warning when SMTP is unset and at least one
-  rule is enabled, and the command logs a warning once per run. No silent failure.
-- Subject `[GPU Rig] <rig name>: <rule> <value>`, body with rig name, rule, value vs
-  threshold, trigger/clear, timestamp, and a link to the rig page. Plain text (with a
-  simple HTML alternative if the template makes it cheap).
-- **Language:** no per-user language is stored (i18n is per-request locale,
-  `LANGUAGE_CODE='en'`), so mail goes out in the server default language in v1. Recorded
-  as a known limitation, not a bug.
+### 1.6 Email delivery — reuse the password-reset path
+Password reset already proves the mechanism in this codebase: a Django template
+(`accounts/password_reset_email.html` + `_subject.txt`), rendered through
+`{% translate %}`/`{% blocktranslate %}`, sent by Django's mail backend using the
+`EMAIL_*` environment settings (`settings.py` L225–241, SMTP when `EMAIL_HOST` is set).
+Alerts use the same path:
+
+- `templates/alerts/alert_email.txt` (+ `alert_email_subject.txt`) rendered with
+  `render_to_string` and sent with `EmailMessage(...).send()` on the default connection —
+  no new backend, no new dependency, no HTML build pipeline.
+- **Two differences from the reset view, both handled below:** the reset view runs inside
+  a request, so its active language comes from the request/cookie — `check_alerts` runs
+  from cron with no request, so the language is set explicitly around rendering (§1.6b);
+  and the reset view sends one mail per request event, while alerts send one batched mail
+  per user per run (the body template loops over `events` in context).
+- SMTP is assumed configured in production; the console fallback is a dev-side default,
+  not a condition worth a UI warning. No "SMTP not configured" banner.
+- **Every send is wrapped in its own `try/except`:**
+
+  ```python
+  try:
+      EmailMessage(subject, body, settings.DEFAULT_FROM_EMAIL, [user.email]).send()
+  except Exception as exc:          # SMTP error, malformed address, bad header
+      AlertEvent.objects.create(..., delivered=False, error=str(exc)[:500])
+      logger.exception("alert mail to user %s failed", user.pk)
+  ```
+
+  A weird address such as `ears@head.neck` fails at SMTP time (`BadHeaderError` /
+  `SMTPRecipientsRefused` / `ValueError`); the command must not crash and must not stop
+  the remaining users in the same run. One `try` per user send, never one around the
+  whole batch. The failed event is retried on the next run through `notified_at`.
+- Subject `[GPU Rig] <rig name>: <rule> <value>`; body lists rig, rule, value vs
+  threshold, trigger/clear, timestamp, and a link to the rig page.
+- One mail per user per run listing every transition from that run — an 8-GPU rig with
+  all GPUs hot produces one mail with 8 lines, not 8 mails.
+- Password reset opens an SMTP connection per mail; at alert volume that is fine. Reuse
+  one `get_connection()` for the run only if the user count ever makes it worth it.
+
+**1.6b Mail language — persist the user's last picked language.**
+- Add `User.language = CharField(max_length=8, choices=settings.LANGUAGES, blank=True,
+  default='')`; `''` = never picked, falls back to `settings.LANGUAGE_CODE`. `LANGUAGES`
+  already defines en/pl/de/ru.
+- The nav selector already POSTs to Django's `set_language` (`/i18n/`), which sets the
+  `django_language` cookie for a year (`LANGUAGE_COOKIE_AGE`). No form or URL change.
+- Persist it with a small middleware placed after `LocaleMiddleware` and
+  `AuthenticationMiddleware`: for authenticated requests, when the language cookie is
+  present and differs from `user.language` (and is a valid `LANGUAGES` code), save the
+  field. This catches every switch without touching the selector template, and also
+  captures the cookie that existing users already have — no data migration needed.
+  Optional nicety: when no cookie exists but `user.language` is set, set the cookie on
+  that response so the account's language follows across devices.
+- Render subject + body inside
+  `with translation.override(user.language or settings.LANGUAGE_CODE):` — the templates
+  use `{% translate %}`/`{% blocktranslate %}`, so gettext picks it up.
+- Alert template strings are added to `i18n/ui_strings.tsv` and the catalogs rebuilt with
+  `python3 scripts/i18n_build_po.py && python3 scripts/i18n_catalog.py check && python3 scripts/i18n_catalog.py compile`
+  (see `docs/I18N.md`); strings in templates are extracted the same way as the reset mail.
+- Fallback for users who never picked a language is `en` today.
+
 - Email-only by decision: no Slack/Telegram/ntfy/webhook adapters, no channel field on
-  the rule. Adding a channel later is a new sender beside `send_mail`, not a schema
-  redesign.
+  the rule. A later channel is a new sender beside this one, not a schema redesign.
 
 ### 1.7 Edge cases
 - **No sensor / missing field** (`cpu_temp_c` null on some boards): skip the rule for
@@ -187,10 +247,19 @@ class AlertEvent:   # user, rule_key, rig, subject, event_type ('triggered'|'rec
   ships.
 - **Fleet scale:** queries are per user and per rig-set, no per-rule queries; at 100s of
   rigs this is a handful of queries per run.
+- **Malformed / undeliverable address:** send is wrapped per user; failure is recorded on
+  `AlertEvent(delivered=False, error=...)`, the rest of the run continues, and the send is
+  retried next run. The cron command never crashes on mail errors.
+- **Language changed between runs:** the next mail uses the new `User.language`; nothing
+  is stored per event, so there is no stale-language state to migrate.
 - **Tests to write:** duration→firing, hysteresis clear, recovery gating (STALE round
   trip sends nothing), offline→online pair, send-failure retry, no duplicate mail on
   re-run, disabled user issues zero snapshot queries, subject removal auto-clears,
-  admin receives nothing for other users' rigs, threshold bounds validation.
+  admin receives nothing for other users' rigs, threshold bounds validation, a bad
+  recipient address does not stop other users in the run, mail rendered in the user's
+  `language` (e.g. `pl`), middleware persists cookie→`User.language`, and the command's
+  query log contains no `metrics_metricsnapshot` / `metrics_gpumetric` /
+  `metrics_storagemetric` reads.
 
 ### 1.8 Out of scope for v1
 Email only · no admin/fleet copies · no per-rig or per-tag rule scope · no repeat
@@ -201,11 +270,14 @@ no cost/idle alerts (those need aggregate evaluators, §5/§7).
 ### Implementation steps
 1. `alerts/rules.py` — catalog, evaluators, and a Django system check (every key has an
    evaluator, defaults inside bounds, clear threshold below trigger).
-2. Models + migration + admin registration.
-3. Profile "Alerts" section (checkbox + threshold, validation, SMTP warning); all new
-   strings into `i18n/ui_strings.tsv` for en/pl/de/ru.
-4. `check_alerts` management command, `flock` cron wrapper + `/etc/cron.d` entry,
-   documented in `docs/DEPLOYMENT_GUIDE.md` and Architecture §4.7.
+2. Models + migration + admin registration; `User.language` field + cookie→user sync
+   middleware (settings `MIDDLEWARE`), language selector untouched.
+3. Profile "Alerts" section (checkbox + threshold, validation); mail templates
+   (`alerts/alert_email.txt`, subject); all new strings into `i18n/ui_strings.tsv` for
+   en/pl/de/ru and catalogs rebuilt.
+4. `check_alerts` management command (snapshot-only reads, batched mail per user,
+   `translation.override`), `flock` cron wrapper + `/etc/cron.d` entry, documented in
+   `docs/DEPLOYMENT_GUIDE.md` and Architecture §4.7.
 5. Tests listed in §1.7.
 6. Optional (+0.5 day): read-only "active alerts" strip on Fleet Overview fed by
    `AlertState(state='firing')` — no new page, no bell/ack UI.
@@ -214,8 +286,6 @@ no cost/idle alerts (those need aggregate evaluators, §5/§7).
 ### Why first
 It turns a dashboard into a monitoring system, and the state tables it introduces are
 what §6 (maintenance suppression) and any later digest read from.
-
----
 
 ---
 

@@ -26,7 +26,7 @@ saved language.
 | 9 | Send failure | Catch per recipient, record on the event, retry next run, continue the batch. |
 | 10 | Language | New `User.language`; mail rendered inside `translation.override(...)`. |
 | 11 | Mail URL | New `SITE_URL` env setting; if empty, mail omits the rig link (no guessed host). |
-| 12 | Re-arm | No manual re-arm endpoint/button (would let a user re-mail an unfixed problem on demand and exhaust SMTP). A rule re-arms only when the condition clears, then breaches for `duration_s` again. Every metric rule (GPU/CPU temp, memory, disk) sustains 5 min. |
+| 12 | Re-arm | No manual re-arm endpoint/button (would let a user re-mail an unfixed problem on demand and exhaust SMTP). A rule re-arms only when the condition clears, then breaches for `duration_s` again. Every metric rule sustains 10 min. |
 
 **Mail wording:** a status episode's recovery mail reads **"Rig back online"** (not
 "Rig offline: Cleared"); status rules carry no Alert/Cleared suffix at all. Metric rules
@@ -182,10 +182,10 @@ RULES: dict[str, RuleSpec]        # insertion order = profile display order
 |-----|-------------------|----------------------------------------|----------|-------------------------------|
 | `rig_offline` | **True** | — | 0 | status rule: `Rig.status == 'offline'` |
 | `rig_recovered` | **True** | — | 0 | status rule: recovery mail for the episode |
-| `gpu_temp` | False | 85 °C / 50–110 / 5 | 300 s | `[(f'gpu:{i}', t) for i, t in enumerate(gpu_temps_json) if t is not None]` |
-| `cpu_temp` | False | 85 °C / 50–110 / 5 | 300 s | `[('', cpu_temp_c)]` if not None else `[]` |
-| `storage_usage` | False | 90 % / 50–100 / 5 | 300 | `zip(storage_devices_json, storage_usage_pcts_json)` → `(f'disk:{dev}', pct)` |
-| `memory_usage` | False | 95 % / 50–100 / 5 | 300 s | `mem_used_bytes / mem_total_bytes * 100` if both non-zero |
+| `gpu_temp` | False | 85 °C / 50–110 / 5 | 600 s | `[(f'gpu:{i}', t) for i, t in enumerate(gpu_temps_json) if t is not None]` |
+| `cpu_temp` | False | 85 °C / 50–110 / 5 | 600 s | `[('', cpu_temp_c)]` if not None else `[]` |
+| `storage_usage` | False | 90 % / 50–100 / 5 | 600 | `zip(storage_devices_json, storage_usage_pcts_json)` → `(f'disk:{dev}', pct)` |
+| `memory_usage` | False | 95 % / 50–100 / 5 | 600 s | `mem_used_bytes / mem_total_bytes * 100` if both non-zero |
 
 - `rig_recovered` has **no `AlertState` rows**; it is a flag read from `AlertRule` when
   deciding whether a `rig_offline` resolution mails. State rows exist only for rules
@@ -465,7 +465,7 @@ nothing.
 
 - **Never touch timeseries.** If a future rule needs history (idle cost, §5), it gets
   its own aggregator; `check_alerts` must stay snapshot-only. `alerts.E002` guards it.
-- **`duration` is sampled, not integrated**: 5 min means observed by five 60 s runs;
+- **`duration` is sampled, not integrated**: 10 min means observed by ten 60 s runs;
   a metric that spikes between runs is missed by design (cheap and predictable).
 - **Do not store thresholds in `AlertState`** — a user changing the threshold must
   re-evaluate existing state on the next run (state holds only the machine state).
@@ -623,9 +623,9 @@ surprise), Profile renders them automatically from the catalog, and both read
 - Data: `gpu_fans_json` (both agents, % fan speed).
 - **Above-direction only**, the mirror of the existing six: fires when the reading
   stays **above** the threshold for `duration_s`. Default **80 %**, bounds 40–100,
-  `clear_margin` 10 (resolves below 70 %), `duration_s` 300 (i.e. "fan above 80 %
-  for 5 minutes").
-- Why: a fan pinned at 80 %+ for 5 minutes means the cooling loop is saturated or the
+  `clear_margin` 10 (resolves below 70 %), `duration_s` 600 (i.e. "fan above 80 %
+  for 10 minutes").
+- Why: a fan pinned at 80 %+ for 10 minutes means the cooling loop is saturated or the
   fan control is broken — the fan is working hard to hold temperature, typically the
   first sign of a dusty/blocked heatsink or a dead sibling fan. It is an early
   warning: `gpu_temp` then fires at the 85 °C limit.
@@ -641,7 +641,7 @@ surprise), Profile renders them automatically from the catalog, and both read
 
 - Data: `swap_used_bytes` / `swap_total_bytes` (both agents).
 - Same extractor shape as `memory_usage`: `used / total * 100`.
-- Default 80 %, bounds 30–100, `clear_margin` 10, `duration_s` 300.
+- Default 80 %, bounds 30–100, `clear_margin` 10, `duration_s` 600.
 - Edge: rigs with no swap configured send `swap_total_bytes = 0` → the extractor
   returns no reading → the rule never fires there (correct: no swap, no swap
   pressure). Not an error, not a warning.
@@ -649,6 +649,7 @@ surprise), Profile renders them automatically from the catalog, and both read
   containers) — it shows up here *before* it turns into a `rig_offline` mail.
 
 **Status:** ✅ implemented 2027-01-01 (both rules only — no engine change).
+Metric-rule sustain raised 5 → 10 minutes on 2027-01-01 (all six metric rules).
 
 **Changes:**
 

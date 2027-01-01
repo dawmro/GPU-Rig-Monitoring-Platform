@@ -73,10 +73,12 @@ needs: a checkbox and a number.
 |----------|-----------|---------|---------|--------|---------------|----------|-----------------|
 | `rig_offline` | `Rig.status` becomes `offline` (stale→offline after 10 min silence) | rig | — | — | **ON** | — | status back to `online` |
 | `rig_recovered` | rig returns `online` **while an offline alert was sent** | rig | — | — | **ON** | — | — |
-| `gpu_temp` | `gpu_temps_json[i]` ≥ threshold | `gpu:<index>` | 85 °C | 50–110 | off | 5 min | below threshold − 5 °C |
-| `cpu_temp` | `cpu_temp_c` ≥ threshold | rig | 85 °C | 50–110 | off | 5 min | below threshold − 5 °C |
-| `storage_usage` | `storage_usage_pcts_json[i]` ≥ threshold | `disk:<device>` | 90 % | 50–100 | off | 5 min | below threshold − 5 pp |
-| `memory_usage` | `mem_used_bytes / mem_total_bytes` ≥ threshold | rig | 95 % | 50–100 | off | 5 min | below threshold − 5 pp |
+| `gpu_temp` | `gpu_temps_json[i]` ≥ threshold | `gpu:<index>` | 85 °C | 50–110 | off | 10 min | below threshold − 5 °C |
+| `cpu_temp` | `cpu_temp_c` ≥ threshold | rig | 85 °C | 50–110 | off | 10 min | below threshold − 5 °C |
+| `storage_usage` | `storage_usage_pcts_json[i]` ≥ threshold | `disk:<device>` | 90 % | 50–100 | off | 10 min | below threshold − 5 pp |
+| `memory_usage` | `mem_used_bytes / mem_total_bytes` ≥ threshold | rig | 95 % | 50–100 | off | 10 min | below threshold − 5 pp |
+| `gpu_fan` | `gpu_fans_json[i]` ≥ threshold | `gpu:<index>` | 80 % | 40–100 | off | 10 min | below threshold − 10 pp |
+| `swap_usage` | `swap_used_bytes / swap_total_bytes` ≥ threshold | rig | 80 % | 30–100 | off | 10 min | below threshold − 10 pp |
 
 - GPU subjects are keyed by index (`gpu:0`), disks by `storage_devices_json` device name
   (stable across reboots; array index is not).
@@ -289,10 +291,10 @@ only visible in the inbox. The dashboard surfaces it too:
   **not** re-arm them. There is deliberately no manual re-arm/ack button: it would let
   a user re-mail the same unfixed problem on demand and exhaust the SMTP quota; a rule
   only re-arms when the condition itself clears (value below threshold − margin, or rig
-  online again) and then breaches again for the rule's duration (5 min for metric
+  online again) and then breaches again for the rule's duration (10 min for metric
   rules).
 - **Explained in Profile**: the Alert Notifications section carries a short "How alerts
-  work" box stating the email-per-trigger-and-clear rule, the 5-minute sustain, what
+  work" box stating the email-per-trigger-and-clear rule, the 10-minute sustain, what
   dashboard Clear does, the no-re-arm-button rule and the clear margin (threshold − 5).
 - **Per-user scope**: only events of the user's own rigs; admin gets exactly the same
   as for mail — nothing extra.

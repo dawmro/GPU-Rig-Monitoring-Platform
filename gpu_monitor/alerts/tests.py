@@ -51,10 +51,10 @@ class RuleCatalogTests(SimpleTestCase):
                 self.assertTrue(callable(spec.extract), key)
                 self.assertIsNotNone(spec.threshold, key)
 
-    def test_every_metric_rule_sustains_five_minutes(self):
+    def test_every_metric_rule_sustains_ten_minutes(self):
         for key, spec in rules.RULES.items():
             if not spec.is_status:
-                self.assertEqual(spec.duration_s, 300, key)
+                self.assertEqual(spec.duration_s, 600, key)
 
     def test_threshold_defaults_inside_bounds(self):
         for key, spec in rules.RULES.items():
@@ -213,7 +213,7 @@ class CheckAlertsCommandTests(TestCase):
         self.assertEqual(state.state, AlertState.State.PENDING)
         self.assertEqual(len(mail.outbox), 0)
 
-        self._age_breach('gpu_temp', 301)
+        self._age_breach('gpu_temp', 601)
         self._run()
         state.refresh_from_db()
         self.assertEqual(state.state, AlertState.State.FIRING)
@@ -223,7 +223,7 @@ class CheckAlertsCommandTests(TestCase):
         self._snapshot(gpu_temps_json=[90.0])
         self._set_rule(self.user, 'gpu_temp')
         self._run()
-        self._age_breach('gpu_temp', 301)
+        self._age_breach('gpu_temp', 601)
         self._run()
         self.assertEqual(len(mail.outbox), 1)
 
@@ -241,7 +241,7 @@ class CheckAlertsCommandTests(TestCase):
         self.assertEqual(len(mail.outbox), 2)
         self.assertIn('Cleared', mail.outbox[1].body)
 
-    def test_storage_usage_requires_sustained_five_minutes(self):
+    def test_storage_usage_requires_sustained_ten_minutes(self):
         self._snapshot(storage_devices_json=['/dev/sda'],
                        storage_usage_pcts_json=[95.0])
         self._set_rule(self.user, 'storage_usage')
@@ -252,7 +252,7 @@ class CheckAlertsCommandTests(TestCase):
         self.assertEqual(state.subject, 'disk:/dev/sda')
         self.assertEqual(len(mail.outbox), 0)
 
-        self._age_breach('storage_usage', 301)
+        self._age_breach('storage_usage', 601)
         self._run()
         state.refresh_from_db()
         self.assertEqual(state.state, AlertState.State.FIRING)
@@ -262,7 +262,7 @@ class CheckAlertsCommandTests(TestCase):
         self._snapshot(gpu_temps_json=[95.0, 96.0])
         self._set_rule(self.user, 'gpu_temp')
         self._run()
-        self._age_breach('gpu_temp', 301)
+        self._age_breach('gpu_temp', 601)
         self._run()
 
         self.assertEqual(AlertState.objects.filter(rule_key='gpu_temp').count(), 2)
@@ -276,7 +276,7 @@ class CheckAlertsCommandTests(TestCase):
                        storage_usage_pcts_json=[95.0, 95.0])
         self._set_rule(self.user, 'storage_usage')
         self._run()
-        self._age_breach('storage_usage', 301)
+        self._age_breach('storage_usage', 601)
         self._run()
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(AlertState.objects.filter(state=AlertState.State.FIRING).count(), 2)
@@ -301,7 +301,7 @@ class CheckAlertsCommandTests(TestCase):
                          .state, AlertState.State.PENDING)
         self.assertEqual(len(mail.outbox), 0)
 
-        self._age_breach('gpu_fan', 301)
+        self._age_breach('gpu_fan', 601)
         self._run()
         state.refresh_from_db()
         self.assertEqual(state.state, AlertState.State.FIRING)
@@ -316,7 +316,7 @@ class CheckAlertsCommandTests(TestCase):
         self._set_rule(self.user, 'gpu_fan')
 
         self._run()
-        self._age_breach('gpu_fan', 301)
+        self._age_breach('gpu_fan', 601)
         self._run()
         self.assertEqual(AlertState.objects.filter(rule_key='gpu_fan').count(), 0)
         self.assertEqual(len(mail.outbox), 0)
@@ -340,7 +340,7 @@ class CheckAlertsCommandTests(TestCase):
         state = AlertState.objects.get(rule_key='swap_usage')
         self.assertEqual(state.state, AlertState.State.PENDING)
 
-        self._age_breach('swap_usage', 301)
+        self._age_breach('swap_usage', 601)
         self._run()
         state.refresh_from_db()
         self.assertEqual(state.state, AlertState.State.FIRING)
@@ -352,7 +352,7 @@ class CheckAlertsCommandTests(TestCase):
         self._set_rule(self.user, 'swap_usage')
 
         self._run()
-        self._age_breach('swap_usage', 301)
+        self._age_breach('swap_usage', 601)
         self._run()
 
         self.assertEqual(AlertState.objects.filter(rule_key='swap_usage').count(), 0)
@@ -456,7 +456,7 @@ class CheckAlertsCommandTests(TestCase):
         self._snapshot(gpu_temps_json=[95.0])
         self._set_rule(self.user, 'gpu_temp')
         self._run()
-        self._age_breach('gpu_temp', 301)
+        self._age_breach('gpu_temp', 601)
 
         def failing_send(message, fail_silently=False):
             raise ValueError('smtp down')

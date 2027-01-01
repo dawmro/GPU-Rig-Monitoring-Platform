@@ -120,7 +120,7 @@ _SPECS = [
         group='gpu',
         default_enabled=False,
         threshold=Threshold(default=85.0, min=50.0, max=110.0, unit='°C', clear_margin=5.0),
-        duration_s=300,
+        duration_s=600,
         extract=_gpu_temps,
     ),
     RuleSpec(
@@ -130,7 +130,7 @@ _SPECS = [
         group='gpu',
         default_enabled=False,
         threshold=Threshold(default=80.0, min=40.0, max=100.0, unit='%', clear_margin=10.0),
-        duration_s=300,
+        duration_s=600,
         extract=_gpu_fans,
     ),
     RuleSpec(
@@ -140,7 +140,7 @@ _SPECS = [
         group='cpu_memory',
         default_enabled=False,
         threshold=Threshold(default=85.0, min=50.0, max=110.0, unit='°C', clear_margin=5.0),
-        duration_s=300,
+        duration_s=600,
         extract=_cpu_temp,
     ),
     RuleSpec(
@@ -150,7 +150,7 @@ _SPECS = [
         group='storage',
         default_enabled=False,
         threshold=Threshold(default=90.0, min=50.0, max=100.0, unit='%', clear_margin=5.0),
-        duration_s=300,
+        duration_s=600,
         extract=_storage_usage,
     ),
     RuleSpec(
@@ -160,7 +160,7 @@ _SPECS = [
         group='cpu_memory',
         default_enabled=False,
         threshold=Threshold(default=95.0, min=50.0, max=100.0, unit='%', clear_margin=5.0),
-        duration_s=300,
+        duration_s=600,
         extract=_memory_usage,
     ),
     RuleSpec(
@@ -170,7 +170,7 @@ _SPECS = [
         group='cpu_memory',
         default_enabled=False,
         threshold=Threshold(default=80.0, min=30.0, max=100.0, unit='%', clear_margin=10.0),
-        duration_s=300,
+        duration_s=600,
         extract=_swap_usage,
     ),
 ]

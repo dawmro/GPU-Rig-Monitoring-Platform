@@ -21,11 +21,14 @@
 
                 <div class="bg-gray-900 border border-gray-700 rounded p-3 font-mono text-sm relative mb-3">
                     <button class="copy-btn absolute top-2 right-2 text-xs text-blue-400 hover:text-blue-300 bg-gray-800 px-2 py-1 rounded">{% translate "Copy" %}</button>
-                    <pre class="text-green-300 overflow-x-auto"><code>cd ~
-mkdir -p workspace
-cd workspace
-git clone https://github.com/dawmro/GPU-Rig-Monitoring-Platform.git
-cd GPU-Rig-Monitoring-Platform/agent</code></pre>
+                    <pre class="text-green-300 overflow-x-auto"><code>
+                        cd ~
+                        mkdir -p workspace
+                        cd workspace
+                        git clone https://github.com/dawmro/GPU-Rig-Monitoring-Platform.git
+                        cd GPU-Rig-Monitoring-Platform/agent
+                        git pull
+                    </code></pre>
                 </div>
 
                 <p class="text-gray-500 text-xs">{% blocktranslate trimmed %}Suggested path: <code class="font-mono">~/workspace/GPU-Rig-Monitoring-Platform/agent</code>{% endblocktranslate %}</p>

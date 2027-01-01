@@ -1,6 +1,8 @@
 # GPU Rig Monitoring Platform — Future Features (v3)
 
 **Audited:** 2027-01-01 against `main` @ `66613a5` (agent schema 1.23)
+**Revision 2 (2027-01-01):** §1 reworked — email only, per-user rule catalog set in Profile,
+owner-scoped with no admin copies, alert state persisted in the database.
 **Deployment assumption:** single self-hosted server, one operator account per rig set, cron-driven jobs (no Celery on `main`), agents strictly read-only.
 
 This list is curated, not aspirational. Every item below either does not exist in the
@@ -9,65 +11,211 @@ the reason, so the same ideas don't get re-proposed next quarter.
 
 ---
 
-## 1. 🔔 Alerting & Notifications
+## 1. 🔔 Alerting & Notifications (email)
 **Priority:** HIGH | **Complexity:** MEDIUM | **New app:** `alerts`
 **Status:** NOT STARTED
+**Decisions:** email only · rules are a fixed catalog toggled **per user in Profile** · status rules ON by default · owner-scoped, **no admin copies** · one email per transition, no repeats and no acknowledge
 
 ### Problem
-The platform only *displays*. An overheated GPU, a dead disk, a rig that vanished at
-3 AM — nothing tells the operator until someone opens the dashboard. For a monitoring
-tool this is the biggest remaining gap: data is collected 24/7 but never pushed.
+The platform only displays data. A GPU at 95 °C, a disk at 98 %, a rig that vanished at
+3 AM — nothing reaches the operator until someone opens the dashboard. This is the
+largest remaining gap: data is collected 24/7 and never pushed.
 
-### Scope
-- **Metric rules:** pick a metric already stored (`gpu_temp_c`, `gpu_util_pct`,
-  `storage_usage_pct`, `cpu_temp_c`, `mem_used_bytes`, `power_total_w`,
-  `storage_smart_health`, or the new daily cost/availability values), a comparison
-  (`>`, `<`, `>=`, `<=`, `=`), a threshold, and a scope (`all`, a tag, one rig, or a
-  single GPU index).
-- **Status rules:** fire on `online → stale`, `online → offline`, `* → online`
-  (recovered). Stale/offline thresholds stay in `update_rig_status` (2 / 10 min) —
-  don't duplicate them in alert config.
-- **State machine with hysteresis:** `OK → PENDING (duration) → FIRING → ACKNOWLEDGED
-  → OK`. Trigger and clear thresholds are separate so fan cycling at 85 °C doesn't
-  flap. `duration_s` filters one-sample spikes; `cooldown_s` limits repeat sends.
-- **Channels:** email (SMTP already in `settings.py`), `ntfy` (single HTTP POST, works
-  on phones without a bot), Discord/Slack incoming webhook, and one generic JSON
-  webhook. All adapters share one `send(event)` interface and log failures instead of
-  dropping the event.
-- **Delivery log:** every attempt stored (channel, HTTP status, error) so "why didn't
-  I get the alert" is answerable.
-- **UI:** bell in `base.html` nav with unacknowledged count; alert history page with
-  filters (severity, rig, metric, range) and Acknowledge; rules CRUD table with
-  pause/resume and last-triggered.
-- **Evaluation:** management command `check_alerts` on a 60 s cron, reading
-  `LatestSnapshot` per active rule (never scanning timeseries). Batching not needed at
-  this fleet size, but keep the loop per-rig so it doesn't grow a query per rule.
-- **Quiet hours / maintenance:** per-rule `quiet_hours` optional; maintenance mode
-  (§6) suppresses firing and marks the event as suppressed rather than resolving it.
+### 1.0 How rig status actually works (checked on main @66613a5)
+- **Heartbeat:** `metrics_app/serializers.py` sets `Rig.status = ONLINE` and inserts a
+  `RigStatusEvent` only when the previous status differed from `online`.
+- **Status cron:** `update_rig_status` (via `deploy/update_rig_status.sh`, cron `*/2`)
+  moves ONLINE → **STALE** after 2 min without a heartbeat, and anything not yet
+  OFFLINE → **OFFLINE** after 10 min. So the real "rig down" edge is
+  **STALE → OFFLINE**; ONLINE → OFFLINE also happens directly if a cron run was missed.
+  Rigs already OFFLINE are skipped, so there are no duplicate transitions.
+- **`Rig.update_status()`** in `rigs/models.py` repeats the same 2/10-minute rule but has
+  no callers — it is not part of the live flow and must not be used by alerts.
+- **Consequence for rules:** alert on entering **OFFLINE** (≈10 min silence), not on
+  STALE. STALE is the 2–10 min "missed a heartbeat" window that every reboot and every
+  slow sample passes through; mailing on it would be noise. Recovery = the ingest
+  heartbeat flipping the rig back to ONLINE, which also writes a status event.
+- `check_alerts` reads `Rig.status` and does **not** re-derive timeouts, so 2 min / 10 min
+  stay defined only in `update_rig_status`. Dependency to state in the docs: if that
+  cron stops, no rig ever becomes OFFLINE and no offline mail fires.
 
-### Data model (sketch)
+### 1.1 Rules: catalog in code, user's selection in the database
+A fixed catalog in `alerts/rules.py`, one typed evaluator per rule. The Profile page
+renders the catalog as a checkbox + one threshold input per rule; the database stores
+only the user's choices.
+
+**Why a catalog and not a free-form rule builder:** every rule needs server-side
+evaluation code against a known `LatestSnapshot` field, so an arbitrary metric name is
+either invalid or needs defensive parsing for no benefit. The catalog keeps evaluation
+typed and tested, removes the need for a rule CRUD page, and is exactly what the UI
+needs: a checkbox and a number.
+
+**Profile UI** (Accounts → Profile, next to Electricity rate):
+- Per rule: checkbox **Enabled**, label + one-line description, threshold input with
+  unit/min/max (only for numeric rules; hidden/disabled for `rig_offline`,
+  `rig_recovered`).
+- Recipient is shown read-only from `user.email` — it is the unique `USERNAME_FIELD`,
+  required, so every account has one.
+- Saving **upserts one `AlertRule` row per catalog rule** with the explicit
+  `is_enabled`. That makes "I unchecked everything" a stored decision rather than the
+  absence of rows. Rules a user has never saved fall back to the catalog default, so
+  adding a rule later does not silently rewrite saved choices.
+- Thresholds are validated server-side against the catalog min/max; out-of-range is a
+  form error, never a silent clamp.
+- Rules apply to **all rigs the user owns** in v1 (no per-rig/tag scope yet).
+
+**Catalog v1**
+
+| Rule key | Fires when | Subject | Default | Bounds | Default state | Duration | Clear condition |
+|----------|-----------|---------|---------|--------|---------------|----------|-----------------|
+| `rig_offline` | `Rig.status` becomes `offline` (stale→offline after 10 min silence) | rig | — | — | **ON** | — | status back to `online` |
+| `rig_recovered` | rig returns `online` **while an offline alert was sent** | rig | — | — | **ON** | — | — |
+| `gpu_temp` | `gpu_temps_json[i]` ≥ threshold | `gpu:<index>` | 85 °C | 50–110 | off | 5 min | below threshold − 5 °C |
+| `cpu_temp` | `cpu_temp_c` ≥ threshold | rig | 85 °C | 50–110 | off | 5 min | below threshold − 5 °C |
+| `storage_usage` | `storage_usage_pcts_json[i]` ≥ threshold | `disk:<device>` | 90 % | 50–100 | off | — | below threshold − 5 pp |
+| `memory_usage` | `mem_used_bytes / mem_total_bytes` ≥ threshold | rig | 95 % | 50–100 | off | 5 min | below threshold − 5 pp |
+
+- GPU subjects are keyed by index (`gpu:0`), disks by `storage_devices_json` device name
+  (stable across reboots; array index is not).
+- Duration and hysteresis margin are part of the rule definition, not user input: one
+  threshold field is enough to configure, and the margins are what stop flapping.
+- **No SMART-health rule in v1:** `smart_health` is declared in the model and compacted,
+  but the Linux agent only parses disk temperature from `smartctl -a` and always sends
+  `smart_health: ''` (Windows sends `'unsupported'` on some disks). A health rule needs
+  agent work first — see §4.
+- **STALE is intentionally not selectable.**
+
+### 1.2 Owner-scoped: no admin copies
+- Rules belong to the rig owner; the recipient is `rig.owner.email`. A rule only ever
+  evaluates the rigs that user owns.
+- The admin flag (`User.is_admin`, given to the first user) grants **no** alert copy: no
+  cross-user mail, no fleet-wide "any rig offline" rule, no digest to administrators.
+  With hundreds of rigs that inbox is unreadable, and the admin dashboard is where fleet
+  state is watched. An admin who also owns rigs gets alerts for those rigs only, as an
+  owner.
+- Users and rigs are already per-owner via `Rig.owner`; no new ownership model is needed.
+
+### 1.3 A user with no rules checked is not evaluated at all
+`check_alerts` builds the active rule set from catalog + `AlertRule` rows and drops users
+with zero enabled rules **before** querying rigs or `LatestSnapshot`. Fully-disabled
+users cost nothing and can never generate mail. There is no separate master switch —
+"all unchecked" is the switch. Covered by a test that asserts zero `LatestSnapshot`
+queries for a user with every rule disabled.
+
+### 1.4 Rule status is stored in the database
+**Yes — it has to be.** `check_alerts` runs as a short-lived management command every
+~60 s, so the state machine must survive between runs and restarts; the chart cache
+(55 s TTL, per process) is neither durable nor shared. Three tables:
+
 ```python
-class AlertRule:      # user, name, metric|status_rule, condition, threshold, clear_threshold,
-                      # duration_s, cooldown_s, severity, scope(kind,key), channels,
-                      # quiet_hours_json, is_active, last_triggered_at
-class AlertEvent:     # rule, rig, state, metric_value, message, triggered_at,
-                      # acknowledged_at, resolved_at
-class AlertDelivery:  # event, channel, ok, status_code, error, sent_at
+class AlertRule:    # user, rule_key, is_enabled, threshold (null for status rules), updated_at
+                    # unique (user, rule_key)   — the user's choice
+
+class AlertState:   # user, rule_key, rig (FK), subject ('', 'gpu:0', 'disk:/dev/sda'),
+                    # state ('ok'|'pending'|'firing'), breach_since, fired_at,
+                    # last_value, notified_at, resolved_at, last_error, updated_at
+                    # unique (user, rule_key, rig, subject)  — current state per subject
+
+class AlertEvent:   # user, rule_key, rig, subject, event_type ('triggered'|'recovered'
+                    # |'suppressed'|'send_failed'), value, message, created_at,
+                    # delivered (bool), error      — append-only delivery/audit log
 ```
 
-### Edge cases
-- Rule deleted mid-episode → cascade events, keep delivery log rows.
-- Metric missing/null in `LatestSnapshot` (e.g. `cpu_temp_c` on a rig without the
-  sensor) must not fire `< threshold` rules. Treat null as "no data".
-- One rig, two rules on the same metric (85 warning / 95 critical) are independent.
-- Scope by tag must re-evaluate when tags change; store tag name, not ids, or resolve
-  at evaluation time.
-- Agent offline means no fresh values: only status rules should fire, not "GPU temp
-  < 5 °C" from stale data. Skip metric rules for non-ONLINE rigs.
+- **State is per subject, not per rule:** a hot GPU 0 must not mask GPU 1, and a full
+  disk must not mask another disk. Rig-level rules use `subject = ''`. A rule's overall
+  status for UI is derived (`any state == firing`).
+- **States:** `ok → pending` (condition true, waiting out `duration`, `breach_since`
+  recorded) `→ firing` (mail sent, `notified_at` set) `→ ok` (clear condition met).
+  **No ACKNOWLEDGED** in v1: mail is sent once per episode and never repeated, so an
+  acknowledge action would suppress nothing.
+- **Recovery gating:** `rig_recovered` fires only if an offline mail was actually sent
+  (`AlertState` for `rig_offline` went to firing). A 2-minute reboot that only reached
+  STALE sends nothing, and therefore no "back online" mail either.
+- **Retry on send failure:** `notified_at` is set only after a successful `send_mail`;
+  a failure writes an `AlertEvent` with `delivered=False` + `last_error` and the next
+  run retries. No duplicate mail, because success flips the state.
+- **Concurrency:** one cron instance at a time (`flock`, same pattern as the agent
+  wrapper) and `select_for_update` on the state rows before sending, so overlapping
+  runs can't double-send.
+- **Cleanup:** rig delete cascades `AlertState`/`AlertEvent` (add the alert models to
+  the explicit cleanup in `dashboard/views.py` `rig_delete`). If a subject disappears
+  from the snapshot (GPU removed, disk unplugged), its state resolves to `ok` with no
+  mail so removed hardware cannot stay `firing` forever.
+
+### 1.5 Evaluation — `check_alerts` (cron every 60 s, `flock`)
+1. Merge catalog + `AlertRule` rows → active rules per user; drop users with none (§1.3).
+2. Per remaining user: `Rig.objects.filter(owner=user)` and one
+   `LatestSnapshot.objects.filter(rig_uuid__in=...)` query. Metric rules skip rigs that
+   are not `online` (the snapshot may be hours old).
+3. Evaluate each rule to `(is_breaching, value, subject)`; a rule whose metric is
+   `None` is not evaluated (`null` = unknown, never "below threshold").
+4. Compare with the user's `AlertState` rows (one query), apply duration and hysteresis,
+   write state changes.
+5. **Batch per user per run:** collect all transitions for that user into one email
+   (an 8-GPU rig with every GPU hot produces one mail with eight lines, not eight
+   mails). Events are still recorded individually.
+6. Send via `send_mail`, write `AlertEvent` rows, set `notified_at` on success.
+7. Rigs in maintenance (§6): write `event_type='suppressed'`, do not fire, do not mail.
+
+### 1.6 Email delivery
+- `django.core.mail.send_mail` using the existing `EMAIL_*` settings. When `EMAIL_HOST`
+  is empty Django falls back to the console backend and alerts only appear in the
+  Gunicorn log — so the Profile shows a clear warning when SMTP is unset and at least one
+  rule is enabled, and the command logs a warning once per run. No silent failure.
+- Subject `[GPU Rig] <rig name>: <rule> <value>`, body with rig name, rule, value vs
+  threshold, trigger/clear, timestamp, and a link to the rig page. Plain text (with a
+  simple HTML alternative if the template makes it cheap).
+- **Language:** no per-user language is stored (i18n is per-request locale,
+  `LANGUAGE_CODE='en'`), so mail goes out in the server default language in v1. Recorded
+  as a known limitation, not a bug.
+- Email-only by decision: no Slack/Telegram/ntfy/webhook adapters, no channel field on
+  the rule. Adding a channel later is a new sender beside `send_mail`, not a schema
+  redesign.
+
+### 1.7 Edge cases
+- **No sensor / missing field** (`cpu_temp_c` null on some boards): skip the rule for
+  that sample, don't fire and don't clear an existing state.
+- **Offline rig with an old snapshot:** metric rules don't run; the rig is already
+  `offline`, so only status rules apply. A firing temperature alert on a rig that went
+  offline stays firing until it reports again, or resolves via subject cleanup.
+- **Same rule, several rigs:** independent `AlertState` per rig.
+- **Threshold out of bounds / non-numeric input:** Profile form error, no save.
+- **Simultaneous runs:** `flock` + `select_for_update`; `notified_at` guard prevents a
+  second send.
+- **Rule removed from the catalog in a later release:** its rows are ignored by
+  evaluation; add a data migration to delete them and a catalog check so no orphan key
+  ships.
+- **Fleet scale:** queries are per user and per rig-set, no per-rule queries; at 100s of
+  rigs this is a handful of queries per run.
+- **Tests to write:** duration→firing, hysteresis clear, recovery gating (STALE round
+  trip sends nothing), offline→online pair, send-failure retry, no duplicate mail on
+  re-run, disabled user issues zero snapshot queries, subject removal auto-clears,
+  admin receives nothing for other users' rigs, threshold bounds validation.
+
+### 1.8 Out of scope for v1
+Email only · no admin/fleet copies · no per-rig or per-tag rule scope · no repeat
+reminders, acknowledge, quiet hours (the 3 AM rig-down mail is the point) · no
+SMART-health rule until the agent sends `smart_health` · no custom/free-form metrics ·
+no cost/idle alerts (those need aggregate evaluators, §5/§7).
+
+### Implementation steps
+1. `alerts/rules.py` — catalog, evaluators, and a Django system check (every key has an
+   evaluator, defaults inside bounds, clear threshold below trigger).
+2. Models + migration + admin registration.
+3. Profile "Alerts" section (checkbox + threshold, validation, SMTP warning); all new
+   strings into `i18n/ui_strings.tsv` for en/pl/de/ru.
+4. `check_alerts` management command, `flock` cron wrapper + `/etc/cron.d` entry,
+   documented in `docs/DEPLOYMENT_GUIDE.md` and Architecture §4.7.
+5. Tests listed in §1.7.
+6. Optional (+0.5 day): read-only "active alerts" strip on Fleet Overview fed by
+   `AlertState(state='firing')` — no new page, no bell/ack UI.
+7. Docs + skill update, per the repo's defense rule.
 
 ### Why first
-It converts a dashboard into a monitoring system. Everything else in this list is
-cheaper to trust once alerts exist.
+It turns a dashboard into a monitoring system, and the state tables it introduces are
+what §6 (maintenance suppression) and any later digest read from.
+
+---
 
 ---
 
@@ -154,9 +302,10 @@ link dropping from Gen4 x16 to Gen1 x1 (riser/board problem), a GPU swapped or a
 replaced, thermal throttling. Only the raw values are visible, and only right now.
 
 ### Phase A — server-side, no agent change
-- **SMART health history:** `StorageMetric.smart_health` is stored per sample but only
-  shown as a current value; show transitions (`PASSED → FAILED`) as events and a
-  per-disk timeline.
+- **SMART health history:** moved to Phase B — `StorageMetric.smart_health` exists in the
+  model and is compacted, but neither agent populates it today: the Linux agent parses
+  only temperature from `smartctl -a` and sends `smart_health: ''`, the Windows agent
+  sends `'unsupported'` on some disks. `''`/`'unsupported'` must not be read as "failed".
 - **PCIe link degradation:** `LatestSnapshot.gpu_pcie_gen_json` holds current gen per
   GPU. Compare against the GPU's max supported gen (new static field, or the max ever
   observed for that GPU model) and flag downgrades with a "degraded since" timestamp.
@@ -172,9 +321,10 @@ replaced, thermal throttling. Only the raw values are visible, and only right no
 - GPU throttle reasons (`nvmlDeviceGetCurrentClocksThrottleReasons`), power/thermal
   brake counters, ECC error counts, retired pages, Xid/Xid-critical errors from
   `dmesg`/Event Log.
-- NVMe `percentage_used`, media errors, unsafe shutdowns, reallocated sectors —
-  `smartctl -a`/`nvme smart-log` already runs in the agent, but only temp/health are
-  extracted today.
+- Disk health and wear: populate `smart_health` from the SMART overall-health
+  assessment line, plus NVMe `percentage_used`, media errors, unsafe shutdowns,
+  reallocated sectors — `smartctl -a`/`nvme smart-log` already runs in both agents, but
+  today only disk temperature is extracted.
 - Schema bump rules apply: whitelist keys + bump `__schema_version__` in both agents
   and server in the same commit; add `static_fields` and `agg_fields` entries for any
   new numeric field; add a backfill-coverage check.
@@ -387,11 +537,11 @@ existing checks.
 
 | Order | Feature | Effort | Reason |
 |-------|---------|--------|--------|
-| 1 | §1 Alerting & Notifications | 2–3 days | Highest value; every later feature plugs into it |
+| 1 | §1 Alerting & Notifications (email, per-user rules) | 2–3 days | Highest value; state tables feed §6 and any digest |
 | 2 | §6 Maintenance Mode | 0.5 day | Small; completes alerting story (no false alarms) |
 | 3 | §2 Availability History | 1–2 days | Pure server-side, data already collected |
 | 4 | §3 Multi-Rig Comparison | 1–2 days | Fleet owners' daily question; reuses chart queries |
-| 5 | §4 Hardware Health (Phase A) | 1–2 days | Uses existing serial/WWN/PCIe/SMART data |
+| 5 | §4 Hardware Health (Phase A) | 1–2 days | Uses existing serial/WWN/PCIe data; SMART health needs agent work |
 | 6 | §5 Idle GPU & Wasted Cost | 1–2 days | Actionable money number; feeds digest |
 | 7 | §7 CSV Export + Digest | 1–2 days | Closes the "get data out" gap |
 | 8 | §8 Vast.ai Profitability | 1–2 days | Unique to this deployment; needs rig↔machine link |

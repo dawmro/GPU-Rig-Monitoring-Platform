@@ -131,6 +131,27 @@ def main():
         assert spec.description in tsv, f'{key} description missing from ui_strings.tsv'
     print('ok 9: rule labels and descriptions present in i18n/ui_strings.tsv')
 
+    # 10. Deploy sync copies every app (2027-01-01 ModuleNotFoundError: alerts.models)
+    from django.apps import apps as django_apps
+    from dashboard.checks import check_sync_script_covers_apps
+
+    base_dir = Path(settings.BASE_DIR).resolve()
+    discovered = []
+    for config in django_apps.get_app_configs():
+        app_path = Path(config.path).resolve()
+        if base_dir not in app_path.parents:
+            continue
+        assert (app_path / 'apps.py').is_file(), f'{config.label} has no apps.py'
+        discovered.append(config.label)
+    assert 'alerts' in discovered, 'alerts app not in local installed apps'
+    blocking = [e for e in check_sync_script_covers_apps(None) if e.id == 'dashboard.E004']
+    assert not blocking, 'dashboard.E004: ' + '; '.join(e.msg for e in blocking)
+    sync_script = (PROJECT_ROOT / 'scripts' / 'sync_to_opt.sh').read_text()
+    assert 'apps.py' in sync_script and 'APPS+=' in sync_script, (
+        'sync_to_opt.sh must auto-discover apps with apps.py (not a hardcoded list)'
+    )
+    print('ok 10: sync_to_opt.sh auto-discovers all local apps (incl. alerts); dashboard.E004 clean')
+
     print('\nAll alerting defense checks passed.')
 
 

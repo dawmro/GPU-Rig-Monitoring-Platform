@@ -37,15 +37,16 @@ echo "=== Syncing $WORKSPACE -> $OPT ==="
 # ── Step 1: Copy Django source code ─────────────────────────────────
 # Copy BEFORE generating migrations so makemigrations sees the latest models.
 echo "--- Django apps ---"
+# Discover every Django app automatically: the settings package plus every
+# directory under gpu_monitor/ that has an apps.py. A hardcoded list silently
+# missed new apps (deploy failed with ModuleNotFoundError for alerts).
 APPS=(
     "gpu_monitor/gpu_monitor"
-    "gpu_monitor/accounts"
-    "gpu_monitor/rigs"
-    "gpu_monitor/metrics_app"
-    "gpu_monitor/dashboard"
-    "gpu_monitor/audit"
-    "gpu_monitor/vast_ai"
 )
+for app_dir in "$WORKSPACE"/gpu_monitor/*/; do
+    [ -f "${app_dir}apps.py" ] || continue
+    APPS+=("gpu_monitor/$(basename "$app_dir")")
+done
 
 for app in "${APPS[@]}"; do
     SRC="$WORKSPACE/$app"

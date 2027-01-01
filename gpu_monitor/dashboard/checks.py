@@ -22,6 +22,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Iterable
 
+from django.apps import apps
 from django.conf import settings
 from django.core.checks import Error, Warning, register
 
@@ -379,3 +380,45 @@ def check_templates_reference_js_files(app_configs, **kwargs) -> list:
             )
         )
     return warnings
+
+@register("dashboard")
+def check_sync_script_covers_apps(app_configs, **kwargs):
+    """Guard: a new Django app must actually be copied by scripts/sync_to_opt.sh.
+
+    The script used to hardcode its app list; adding an app to INSTALLED_APPS but
+    not to that list deployed a tree that crashed at django.setup()
+    (ModuleNotFoundError: alerts.models). The script now discovers every app under
+    gpu_monitor/ that has an apps.py. This fails the dev checkout if someone
+    reverts it to a hardcoded list, or if an installed project app has no apps.py
+    for the discovery to find. Skipped where the script is absent (/opt tree).
+    """
+    errors = []
+
+    project_dir = Path(settings.BASE_DIR).resolve()
+    for config in apps.get_app_configs():
+        app_path = Path(config.path).resolve()
+        if project_dir not in app_path.parents:
+            continue  # django.contrib.* and other third-party apps
+        if not (app_path / "apps.py").is_file():
+            errors.append(Error(
+                f"App '{config.label}' ({app_path.name}) has no apps.py, so "
+                f"scripts/sync_to_opt.sh will not copy it",
+                hint="Add an apps.py (AppConfig) to the app package",
+                id="dashboard.E004",
+            ))
+
+    sync_script = project_dir.parent / "scripts" / "sync_to_opt.sh"
+    if sync_script.is_file():
+        content = sync_script.read_text(encoding="utf-8")
+        if "apps.py" not in content or "APPS+=" not in content:
+            errors.append(Error(
+                "scripts/sync_to_opt.sh no longer auto-discovers Django apps",
+                hint=(
+                    "Keep the loop that adds every gpu_monitor/*/ directory with an "
+                    "apps.py to APPS; a hardcoded list silently skips new apps"
+                ),
+                obj=str(sync_script),
+                id="dashboard.E004",
+            ))
+
+    return errors

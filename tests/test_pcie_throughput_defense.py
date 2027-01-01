@@ -10,6 +10,11 @@ Checks:
   4. Neither chart metric is in SUM_METRICS.
   5. serializer process_ingest maps both payload keys + both snapshot arrays.
   6. System checks E098 / E099 return no errors for the throughput fields.
+  7. ChartDataView.GPU_METRICS maps both chart metrics.
+  8. chart-registry.js registers both chart ids + rig_detail.html has the cards.
+  9. backfill_historical_data.py carries both fields in its explicit column lists
+     (SELECT, value tuple, INSERT list) and E100 reports no gaps.
+ 10. cleanup_old_data.py cleans metrics_gpumetric by timestamp (field-agnostic).
 
 Standalone script (Django setup, no DB writes):
     DB_PASSWORD=... DJANGO_ALLOWED_HOSTS='*' python3 tests/test_pcie_throughput_defense.py
@@ -127,6 +132,33 @@ def main():
         )
     assert ' KB/s' in registry, "chart unit must be ' KB/s' (raw NVML value, no conversion)"
     print("ok 8: registry + rig_detail cards present, unit ' KB/s'")
+
+    # 9. backfill_historical_data.py: explicit column lists carry both fields
+    backfill_src = (GPU_MONITOR_DIR / 'metrics_app' / 'management' / 'commands'
+                    / 'backfill_historical_data.py').read_text(encoding='utf-8')
+    for field_name in FIELDS:
+        assert f'row.get(\'{field_name}\')' in backfill_src, (
+            f'backfill _insert_child_rows value tuple missing {field_name}'
+        )
+        assert f'{field_name},' in backfill_src, (
+            f'backfill SELECT/INSERT column list missing {field_name}'
+        )
+    errors100 = [e for e in metrics_checks.check_gpu_backfill_column_coverage(None)
+                 if e.id == 'metrics_app.E100']
+    assert not errors100, (
+        'E100 backfill column coverage errors: '
+        + '; '.join(e.msg for e in errors100)
+    )
+    print('ok 9: backfill_historical_data carries tx/rx throughput (E100 clean)')
+
+    # 10. cleanup_old_data.py: field-agnostic timestamp cleanup covers the table
+    from metrics_app.management.commands.cleanup_old_data import CLEANUP_TABLES
+    gpu_cleanup = next(c for c in CLEANUP_TABLES if c['table'] == 'metrics_gpumetric')
+    assert gpu_cleanup['has_ts'] is True, (
+        'cleanup_old_data must delete metrics_gpumetric rows by timestamp '
+        '(no per-column list, so new columns need no registration)'
+    )
+    print('ok 10: cleanup_old_data deletes metrics_gpumetric by timestamp (field-agnostic)')
 
     print('PCIE_THROUGHPUT_DEFENSE_OK')
 

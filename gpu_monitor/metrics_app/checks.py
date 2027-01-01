@@ -851,3 +851,70 @@ def check_gpu_pcie_throughput_compaction(app_configs, **kwargs):
         pass  # compaction structure read is best-effort
 
     return errors
+
+
+@register('metrics_app')
+def check_gpu_backfill_column_coverage(app_configs, **kwargs):
+    """Defense in depth: backfill_historical_data must carry every GPUMetric column.
+
+    backfill_historical_data.py copies rows with explicit column lists:
+      - SELECT in _read_source
+      - value tuple + INSERT column list in _insert_child_rows (table == 'gpu')
+    A column added to GPUMetric but not added there is NULL after a backfill
+    (the INSERT list is fixed, so there is no SQL error — the value is just
+    dropped). This check compares the model columns against all three places.
+    """
+    errors = []
+    import inspect
+    from metrics_app.models import GPUMetric
+    from metrics_app.management.commands.backfill_historical_data import Command
+
+    def _block(src, start_marker, end_marker):
+        try:
+            i = src.index(start_marker)
+            j = src.index(end_marker, i)
+            return src[i:j]
+        except ValueError:
+            return ''
+
+    try:
+        read_src = inspect.getsource(Command._read_source)
+        insert_src = inspect.getsource(Command._insert_child_rows)
+    except Exception:
+        return errors  # source inspection is best-effort
+
+    select_block = _block(read_src, 'GPUMetric', 'FROM metrics_gpumetric')
+    list_block = _block(insert_src, 'INSERT INTO metrics_gpumetric', 'VALUES %s')
+    tuple_block = _block(insert_src, "if table == 'gpu':", "elif table == 'disk':")
+
+    # Columns whose tuple value is not read from the row dict:
+    #   id is the auto PK, snapshot_id comes from id_map, timestamp is shifted.
+    tuple_special = {'id', 'snapshot_id', 'timestamp'}
+
+    for field in GPUMetric._meta.concrete_fields:
+        col = field.column
+        if col not in select_block:
+            errors.append(Error(
+                f'backfill _read_source GPUMetric SELECT missing {col}',
+                hint=f'Add {col} to the GPUMetric SELECT in backfill_historical_data',
+                obj='metrics_app.management.commands.backfill_historical_data',
+                id='metrics_app.E100',
+            ))
+        if col not in list_block:
+            errors.append(Error(
+                f'backfill metrics_gpumetric INSERT column list missing {col}',
+                hint=f'Add {col} to the INSERT column list in _insert_child_rows (table == gpu)',
+                obj='metrics_app.management.commands.backfill_historical_data',
+                id='metrics_app.E100',
+            ))
+        if col in tuple_special:
+            continue
+        if f"row.get('{col}')" not in tuple_block and f"row['{col}']" not in tuple_block:
+            errors.append(Error(
+                f'backfill GPU value tuple missing {col}',
+                hint=f"Append row.get('{col}') to the 'gpu' value tuple in _insert_child_rows",
+                obj='metrics_app.management.commands.backfill_historical_data',
+                id='metrics_app.E100',
+            ))
+
+    return errors

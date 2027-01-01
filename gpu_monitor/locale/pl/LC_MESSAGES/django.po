@@ -4020,3 +4020,7 @@ msgstr "Wybierz użytkownika z podłączonym kluczem API Vast.ai, aby wyświetli
 # Translators: vast_ai/report.html admin selector
 msgid "My account"
 msgstr "Moje konto"
+
+# Translators: dashboard/_metrics_cards.html label
+msgid "PCIe Throughput"
+msgstr "Przepustowość PCIe"

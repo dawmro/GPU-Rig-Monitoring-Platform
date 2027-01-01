@@ -306,6 +306,26 @@ def format_throughput_mb(value):
 
 
 @register.filter
+def kbs_to_mbs(value):
+    """Format a KB/s throughput value as MB/s with 1 decimal.
+
+    NVML nvmlDeviceGetPcieThroughput reports KB/s (not bytes/s): 1 MB/s =
+    1024 KB/s. x1024 converts to bytes/s, which format_throughput_mb divides
+    by 1024^2 — net effect is exactly /1024. Reuses the existing formatter so
+    PCIe (KB/s) and disk (bytes/s) throughputs print identically.
+
+    Note: number_format truncates rather than rounds, so anything below
+    1024 KB/s prints as 0.0 MB/s.
+    """
+    if value is None:
+        return '—'
+    try:
+        return format_throughput_mb(float(value) * 1024)
+    except (ValueError, TypeError):
+        return '—'
+
+
+@register.filter
 def max_disk_util(values):
     """Return the maximum utilization value from a list of disk utilization percentages.
 

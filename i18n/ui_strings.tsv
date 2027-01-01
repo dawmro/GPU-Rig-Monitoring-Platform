@@ -985,3 +985,4 @@ id	source_en	context	pl	de	ru	forms	status
 0985	Back to my account	vast_ai/report.html admin banner	Wróć do mojego konta	Zurück zu meinem Konto	Вернуться к моему аккаунту	singular	approved
 0986	Select a user with a connected Vast.ai API key to view their dashboard.	vast_ai/report.html admin empty state	Wybierz użytkownika z podłączonym kluczem API Vast.ai, aby wyświetlić jego pulpit.	Wähle einen Benutzer mit verbundenem Vast.ai-API-Schlüssel aus, um dessen Dashboard anzuzeigen.	Выберите пользователя с подключённым API-ключом Vast.ai, чтобы открыть его панель.	singular	approved
 0987	My account	vast_ai/report.html admin selector	Moje konto	Mein Konto	Мой аккаунт	singular	approved
+0988	PCIe Throughput	dashboard/_metrics_cards.html label	Przepustowość PCIe	PCIe-Durchsatz	Пропускная способность PCIe	singular	approved

@@ -4020,3 +4020,7 @@ msgstr "Выберите пользователя с подключённым AP
 # Translators: vast_ai/report.html admin selector
 msgid "My account"
 msgstr "Мой аккаунт"
+
+# Translators: dashboard/_metrics_cards.html label
+msgid "PCIe Throughput"
+msgstr "Пропускная способность PCIe"

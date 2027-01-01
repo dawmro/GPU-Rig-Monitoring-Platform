@@ -270,7 +270,37 @@ Alerts use the same path:
 Email only · no admin/fleet copies · no per-rig or per-tag rule scope · no repeat
 reminders, acknowledge, quiet hours (the 3 AM rig-down mail is the point) · no
 SMART-health rule until the agent sends `smart_health` · no custom/free-form metrics ·
-no cost/idle alerts (those need aggregate evaluators, §5/§7).
+no cost/idle alerts (those need aggregate evaluators, §5/§7) · no in-app bell (next
+phase, §1.9).
+
+### 1.9 Next phase — in-app alert bell (planned, not in v1)
+Mail is sent on the first occurrence of a transition, so a firing alert is otherwise
+only visible in the inbox. The dashboard should surface it too:
+
+- **Bell icon in the nav bar** (authenticated users only). It **flashes** while the user
+  has unseen alert events and shows a badge with the unseen count.
+- **New events** = this user's `AlertEvent` rows with `seen_at IS NULL` (any event type,
+  delivered or still pending; an undelivered trigger that was cancelled is deleted by
+  `check_alerts` and therefore never appears).
+- **Click → dropdown** listing those events: rig name, wording ("Rig offline",
+  "Rig back online", "GPU temperature" …), subject (GPU 0 / disk /dev/sda),
+  value/threshold, timestamp — the same facts as the mail line.
+- **Clear**: marks all the user's unseen events as seen (`seen_at = now`) and stops the
+  flashing/badge. Rows are never deleted (the table stays the audit log); clearing only
+  means "I have seen these on the dashboard", not "silence alerts".
+- **Per-user scope**: only events of the user's own rigs; admin gets exactly the same
+  as for mail — nothing extra.
+- **HTMX**: bell is a partial polled with `hx-get` + `hx-trigger="every 60s"` and
+  `hx-swap="innerHTML"`; flashing is a Tailwind CDN animation (`animate-pulse`) applied
+  only when count > 0, so a quiet dashboard does not move — no custom CSS (project rule).
+- **Model**: add `AlertEvent.seen_at` (nullable DateTimeField) + index `(user, seen_at)`
+  — migration `alerts/0002`, no new table. Existing events start unseen (backfill null).
+- **Register/urls**: `alerts/views.py` (`alert_bell`, `clear_alerts` POST),
+  `alerts/urls.py` included from the root `urls.py`; `base.html` includes the partial in
+  the header (desktop + mobile).
+- **Tests**: badge counts only this user's unseen events; clear only touches own rows;
+  clear is idempotent; bell partial renders the flashing class only when count > 0;
+  other users'/admin's events never counted; polling URL requires login.
 
 ### Implementation steps
 > File-level plan with commits, tests and deploy steps:
@@ -287,8 +317,7 @@ no cost/idle alerts (those need aggregate evaluators, §5/§7).
    `translation.override`), `flock` cron wrapper + `/etc/cron.d` entry, documented in
    `docs/DEPLOYMENT_GUIDE.md` and Architecture §4.7.
 5. Tests listed in §1.7.
-6. Optional (+0.5 day): read-only "active alerts" strip on Fleet Overview fed by
-   `AlertState(state='firing')` — no new page, no bell/ack UI.
+6. Next phase (§1.9): nav bell with unseen events + Clear action — planned, not in v1.
 7. Docs + skill update, per the repo's defense rule.
 
 ### Why first

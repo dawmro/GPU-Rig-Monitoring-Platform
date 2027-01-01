@@ -26,6 +26,11 @@ saved language.
 | 10 | Language | New `User.language`; mail rendered inside `translation.override(...)`. |
 | 11 | Mail URL | New `SITE_URL` env setting; if empty, mail omits the rig link (no guessed host). |
 
+**Mail wording:** a status episode's recovery mail reads **"Rig back online"** (not
+"Rig offline: Cleared"); status rules carry no Alert/Cleared suffix at all. Metric rules
+keep `Rule: Alert` / `Rule: Cleared`.
+**Not in v1:** the in-app alert bell — planned in §14.
+
 ---
 
 ## 1. Verified current state (`main` @ `66613a5`)
@@ -470,3 +475,69 @@ nothing.
   `translation.override`, not `activate()` (override restores the previous language
   for the next user in the loop).
 - **No `SITE_URL` guess**: if unset, mail has no link rather than a localhost URL.
+
+---
+
+## 14. Follow-up (planned, not in this branch): in-app alert bell
+
+Mail goes out once, on the first occurrence of a transition (no repeats). The dashboard
+has no trace of that event afterwards, so the next phase adds a **flashing bell in the
+nav bar** for unseen alert events, with a **Clear** action. Spec: `FUTURE_FEATURES.md`
+§1.9.
+
+### Model
+```python
+class AlertEvent(models.Model):
+    ...
+    seen_at = models.DateTimeField(null=True, blank=True)   # null = unseen in the dashboard
+    # Meta index: Index(fields=['user', 'seen_at'])
+```
+- Migration `alerts/0002_alert_event_seen_at`. Existing rows stay `seen_at=NULL`
+  (unseen) — no data migration needed.
+- `seen_at` is set only by the Clear action; rows are never deleted by it (the table
+  remains the audit log).
+
+### Scope and meaning
+- New events = `AlertEvent.objects.filter(user=request.user, seen_at__isnull=True)`.
+  Any `event_type`: `triggered`, `recovered`; `suppressed` (§6) never emails but may
+  appear once that feature exists; an undelivered trigger cancelled by `check_alerts` is
+  deleted and disappears automatically.
+- Per user, own rigs only. Admin sees nothing extra — same rule as mail.
+- Clear = "I have seen these on the dashboard", not "stop alerting": rules and the cron
+  are untouched.
+
+### Views / urls / templates
+- `alerts/views.py`:
+  - `alert_bell(request)` — `@login_required`, GET. Builds `unseen_count` and the latest
+    ~20 unseen events with the same label mapping as mail (`rig_offline` + triggered →
+    "Rig offline", `rig_offline` + recovered → "Rig back online", metric rules →
+    label + `Alert`/`Cleared`, subject `GPU 0` / `disk /dev/sda`, value, timestamp).
+    Renders `alerts/_alert_bell.html`.
+  - `clear_alerts(request)` — `@login_required` + `@require_POST`:
+    `AlertEvent.objects.filter(user=request.user, seen_at__isnull=True)
+    .update(seen_at=timezone.now())`, returns the same partial for HTMX (or redirects).
+- `alerts/urls.py`: `dashboard/alerts/bell/` (name `alerts:bell`),
+  `dashboard/alerts/clear/` (name `alerts:clear`); included from `gpu_monitor/urls.py`.
+- `templates/alerts/_alert_bell.html`: bell button with a count badge; the bell gets
+  `animate-pulse` only when `unseen_count > 0` (Tailwind CDN class — no custom CSS).
+  Dropdown lists the events and a Clear button (`hx-post`, swaps the partial).
+- `base.html`: include the partial in the nav for authenticated users. Poll with
+  `hx-get="{% url 'alerts:bell' %}" hx-trigger="every 60s" hx-swap="innerHTML"` — same
+  interval as the existing live-metrics poll, one small partial per logged-in tab.
+- Strings ("Alerts", "Clear", empty-state text) → `i18n/ui_strings.tsv` + rebuild.
+
+### Tests (to write with the feature)
+- Badge counts only this user's unseen events; another user's (or admin's) events are
+  not counted.
+- Clear sets `seen_at` on the user's rows only, is idempotent, and does not touch other
+  users.
+- Partial contains `animate-pulse` / badge only when `unseen_count > 0`.
+- `bell` and `clear` both require login; `clear` rejects GET (405).
+- Undelivered cancelled trigger disappears (no bell event left).
+- New event between polls shows up on the next poll (no cache invalidation involved —
+  the partial reads the table directly).
+
+### Deploy notes
+- `migrate` (applies `alerts/0002`); no new cron, no static files.
+- `sync_to_opt.sh` needs no change — the app directory is already synced, templates are
+  synced, and no new script is added.

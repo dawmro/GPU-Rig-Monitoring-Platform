@@ -38,7 +38,7 @@ class RuleSpec:
 # Display grouping for the Profile page (key, English msgid label)
 GROUPS = [
     ('status', 'Rig status'),
-    ('gpu', 'GPU temperature'),
+    ('gpu', 'GPU'),
     ('cpu_memory', 'CPU and memory'),
     ('storage', 'Disk'),
 ]
@@ -66,6 +66,22 @@ def _storage_usage(snapshot):
         for device, pct in zip(devices, percentages)
         if pct is not None
     ]
+
+
+def _gpu_fans(snapshot):
+    return [
+        (f'gpu:{index}', value)
+        for index, value in enumerate(snapshot.gpu_fans_json or [])
+        if value is not None
+    ]
+
+
+def _swap_usage(snapshot):
+    used = snapshot.swap_used_bytes
+    total = snapshot.swap_total_bytes
+    if used is None or not total:
+        return []
+    return [('', used / total * 100)]
 
 
 def _memory_usage(snapshot):
@@ -108,6 +124,16 @@ _SPECS = [
         extract=_gpu_temps,
     ),
     RuleSpec(
+        key='gpu_fan',
+        label='GPU fan',
+        description='Any GPU fan speed reaches the threshold.',
+        group='gpu',
+        default_enabled=False,
+        threshold=Threshold(default=80.0, min=40.0, max=100.0, unit='%', clear_margin=10.0),
+        duration_s=300,
+        extract=_gpu_fans,
+    ),
+    RuleSpec(
         key='cpu_temp',
         label='CPU temperature',
         description='CPU temperature reaches the threshold.',
@@ -136,6 +162,16 @@ _SPECS = [
         threshold=Threshold(default=95.0, min=50.0, max=100.0, unit='%', clear_margin=5.0),
         duration_s=300,
         extract=_memory_usage,
+    ),
+    RuleSpec(
+        key='swap_usage',
+        label='Swap usage',
+        description='System swap usage reaches the threshold usage.',
+        group='cpu_memory',
+        default_enabled=False,
+        threshold=Threshold(default=80.0, min=30.0, max=100.0, unit='%', clear_margin=10.0),
+        duration_s=300,
+        extract=_swap_usage,
     ),
 ]
 

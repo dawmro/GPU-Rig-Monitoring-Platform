@@ -34,8 +34,8 @@ from alerts.models import AlertEvent, AlertRule, AlertState  # noqa: E402
 
 PROJECT_ROOT = Path(GPU_MONITOR_DIR).parent
 EXPECTED_RULES = (
-    'rig_offline', 'rig_recovered', 'gpu_temp', 'cpu_temp',
-    'storage_usage', 'memory_usage',
+    'rig_offline', 'rig_recovered', 'gpu_temp', 'gpu_fan', 'cpu_temp',
+    'storage_usage', 'memory_usage', 'swap_usage',
 )
 FORBIDDEN_TOKENS = ('MetricSnapshot', 'GPUMetric', 'StorageMetric')
 
@@ -55,7 +55,7 @@ def main():
             assert t.min < t.default <= t.max, f'{key} threshold bounds'
             assert 0 <= t.clear_margin < t.default, f'{key} clear margin'
             assert spec.duration_s >= 0, f'{key} duration'
-    print('ok 1: six catalog rules with extractor/status split and valid bounds')
+    print('ok 1: eight catalog rules with extractor/status split and valid bounds')
 
     # 2. System checks: catalog valid, no timeseries source references
     assert alert_checks.check_rule_catalog(None) == [], 'alerts.E001 reported errors'

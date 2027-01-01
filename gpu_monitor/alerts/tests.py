@@ -31,8 +31,8 @@ class RuleCatalogTests(SimpleTestCase):
     def test_expected_rule_keys(self):
         self.assertEqual(
             list(rules.RULES),
-            ['rig_offline', 'rig_recovered', 'gpu_temp', 'cpu_temp',
-             'storage_usage', 'memory_usage'],
+            ['rig_offline', 'rig_recovered', 'gpu_temp', 'gpu_fan', 'cpu_temp',
+             'storage_usage', 'memory_usage', 'swap_usage'],
         )
 
     def test_status_rules_are_default_on_metric_rules_default_off(self):
@@ -96,11 +96,14 @@ class ExtractorTests(SimpleTestCase):
     def _snapshot(self, **kwargs):
         defaults = dict(
             gpu_temps_json=[],
+            gpu_fans_json=[],
             cpu_temp_c=None,
             storage_devices_json=[],
             storage_usage_pcts_json=[],
             mem_used_bytes=None,
             mem_total_bytes=None,
+            swap_used_bytes=None,
+            swap_total_bytes=None,
         )
         defaults.update(kwargs)
         return SimpleNamespace(**defaults)
@@ -122,6 +125,22 @@ class ExtractorTests(SimpleTestCase):
         )
         self.assertEqual(rules.RULES['storage_usage'].extract(snap),
                          [('disk:/dev/sda', 93.0)])
+
+    def test_gpu_fans_use_index_subjects_and_skip_none(self):
+        snap = self._snapshot(gpu_fans_json=[60.0, None, 92.0])
+        self.assertEqual(rules.RULES['gpu_fan'].extract(snap),
+                         [('gpu:0', 60.0), ('gpu:2', 92.0)])
+
+    def test_gpu_fans_missing_is_empty(self):
+        self.assertEqual(rules.RULES['gpu_fan'].extract(self._snapshot()), [])
+
+    def test_swap_percentage_derived_and_skips_unknown_total(self):
+        snap = self._snapshot(swap_used_bytes=7, swap_total_bytes=10)
+        self.assertEqual(rules.RULES['swap_usage'].extract(snap), [('', 70.0)])
+        snap = self._snapshot(swap_used_bytes=7, swap_total_bytes=0)
+        self.assertEqual(rules.RULES['swap_usage'].extract(snap), [])
+        snap = self._snapshot()
+        self.assertEqual(rules.RULES['swap_usage'].extract(snap), [])
 
     def test_memory_percentage_derived_and_skips_unknown_total(self):
         snap = self._snapshot(mem_used_bytes=7, mem_total_bytes=10)
@@ -270,6 +289,74 @@ class CheckAlertsCommandTests(TestCase):
         self.assertEqual(gone.state, AlertState.State.OK)
         self.assertIsNotNone(gone.resolved_at)
         self.assertEqual(len(mail.outbox), 1)  # no recovery mail for removed hardware
+
+    def test_gpu_fan_fires_above_threshold_after_duration(self):
+        self._snapshot(gpu_fans_json=[80.0, 95.0])
+        self._set_rule(self.user, 'gpu_fan')
+
+        self._run()
+        state = AlertState.objects.get(rule_key='gpu_fan', subject='gpu:0')
+        self.assertEqual(state.state, AlertState.State.PENDING)
+        self.assertEqual(AlertState.objects.get(rule_key='gpu_fan', subject='gpu:1')
+                         .state, AlertState.State.PENDING)
+        self.assertEqual(len(mail.outbox), 0)
+
+        self._age_breach('gpu_fan', 301)
+        self._run()
+        state.refresh_from_db()
+        self.assertEqual(state.state, AlertState.State.FIRING)
+        self.assertEqual(AlertState.objects.filter(rule_key='gpu_fan',
+                                                   state=AlertState.State.FIRING).count(), 2)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('GPU fan', mail.outbox[0].body)
+        self.assertIn('GPU 0', mail.outbox[0].body)
+
+    def test_gpu_fan_below_threshold_never_fires(self):
+        self._snapshot(gpu_fans_json=[79.0])
+        self._set_rule(self.user, 'gpu_fan')
+
+        self._run()
+        self._age_breach('gpu_fan', 301)
+        self._run()
+        self.assertEqual(AlertState.objects.filter(rule_key='gpu_fan').count(), 0)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_gpu_fan_missing_fan_values_are_skipped(self):
+        self._snapshot(gpu_fans_json=[None, 95.0])
+        self._set_rule(self.user, 'gpu_fan')
+
+        self._run()
+
+        self.assertEqual(
+            list(AlertState.objects.filter(rule_key='gpu_fan').values_list('subject', flat=True)),
+            ['gpu:1'],
+        )
+
+    def test_swap_usage_fires_after_duration_and_skips_rig_without_swap(self):
+        self._snapshot(swap_used_bytes=8, swap_total_bytes=10)
+        self._set_rule(self.user, 'swap_usage')
+
+        self._run()
+        state = AlertState.objects.get(rule_key='swap_usage')
+        self.assertEqual(state.state, AlertState.State.PENDING)
+
+        self._age_breach('swap_usage', 301)
+        self._run()
+        state.refresh_from_db()
+        self.assertEqual(state.state, AlertState.State.FIRING)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('Swap usage', mail.outbox[0].body)
+
+    def test_swap_usage_no_swap_rig_never_fires(self):
+        self._snapshot(swap_used_bytes=0, swap_total_bytes=0)
+        self._set_rule(self.user, 'swap_usage')
+
+        self._run()
+        self._age_breach('swap_usage', 301)
+        self._run()
+
+        self.assertEqual(AlertState.objects.filter(rule_key='swap_usage').count(), 0)
+        self.assertEqual(len(mail.outbox), 0)
 
     # ── status rules ─────────────────────────────────────────────────────
 

@@ -595,8 +595,8 @@ against the repo's cut-list so nothing rejected is re-proposed.
 
 | Candidate | Decision |
 |---|---|
-| `gpu_fan` rule | ✅ **accepted** — standard **above** rule: fan speed above threshold → §16.1 |
-| `swap_usage` rule | ✅ **accepted** → §16.1 |
+| `gpu_fan` rule | ✅ **accepted, implemented** — standard **above** rule: fan speed above threshold → §16.1 |
+| `swap_usage` rule | ✅ **accepted, implemented** → §16.1 |
 | Alert history page | ✅ **accepted** → §16.2 |
 | `gpu_memory` (VRAM) rule | ❌ rejected → §16.5 |
 | `gpu_power` rule | ❌ rejected → §16.5 |
@@ -609,7 +609,7 @@ against the repo's cut-list so nothing rejected is re-proposed.
 No engine extension was accepted in this round: `direction: 'below'` is **not** added,
 and there is no engine, check, schema or migration change in §16.1.
 
-### 16.1 Accepted rules: `gpu_fan` + `swap_usage` — standard above-threshold rules
+### 16.1 ✅ Implemented rules: `gpu_fan` + `swap_usage` — standard above-threshold rules
 
 Both are plain catalog rows exactly like the v1 six: same `RuleSpec` shape, same
 `_eval_metric` path, same `alerts.E001` bounds, same `ok → pending → firing` state
@@ -648,15 +648,19 @@ surprise), Profile renders them automatically from the catalog, and both read
 - Why: sustained swap-in is the classic silent rig killer (OOM killer, frozen
   containers) — it shows up here *before* it turns into a `rig_offline` mail.
 
-**Changes needed (both rules only — no engine change):**
+**Status:** ✅ implemented 2027-01-01 (both rules only — no engine change).
 
-- `rules.py`: two new `RuleSpec` catalog entries.
+**Changes:**
+
+- `rules.py`: two new `RuleSpec` catalog entries; the `gpu` group label is now
+  "GPU" (was "GPU temperature" — the group now holds the fan rule too).
 - `checks.py`: no change (`alerts.E001` bounds already cover the defaults above).
 - `tests/test_alerting_defense.py`: `EXPECTED_RULES` += both keys; the "six catalog
   rules" wording → eight.
 - `i18n/ui_strings.tsv`: labels + descriptions for the two rules, en/pl/de/ru.
-- Tests: `gpu_fan` boundary (80 does not fire, 81 fires after `duration_s`, resolves
-  below 70), `None` fan skipped, no-swap rig never fires, swap ratio at 80/81.
+- Tests: `gpu_fan` fires at the threshold (`>=` engine semantics: 80 fires, 79 does
+  not), resolves below 70, `None` fan skipped; no-swap rig never fires; swap ratio
+  derived from bytes.
 - No migration (no new models or columns), no `RuleSpec` schema change.
 
 ### 16.2 Alert history page (accepted)

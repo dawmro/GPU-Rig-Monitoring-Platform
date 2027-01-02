@@ -80,27 +80,29 @@ class Command(BaseCommand):
                 self.stdout.write(f'  {table_name}: skipped (no timestamp column)')
             return 0
 
-        # Count rows to delete
-        with connection.cursor() as cursor:
-            cursor.execute(f"SELECT COUNT(*) FROM {table_name} WHERE timestamp < %s", [cutoff])
-            row_count = cursor.fetchone()[0]
-
-        if row_count == 0:
-            if verbose:
-                self.stdout.write(f'  {table_name}: nothing to delete')
-            return 0
-
-        if verbose or dry_run:
-            self.stdout.write(f'  {table_name}: {row_count:,} rows to delete')
-
-        if dry_run:
-            return row_count
-
-        # Delete in batches with progress reporting
         total_deleted = 0
         batch_num = 0
 
+        # Count and delete are both inside the per-table try: one bad table must be
+        # logged and skipped, not abort the cleanup of the remaining tables.
         try:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    f"SELECT COUNT(*) FROM {table_name} WHERE timestamp < %s", [cutoff])
+                row_count = cursor.fetchone()[0]
+
+            if row_count == 0:
+                if verbose:
+                    self.stdout.write(f'  {table_name}: nothing to delete')
+                return 0
+
+            if verbose or dry_run:
+                self.stdout.write(f'  {table_name}: {row_count:,} rows to delete')
+
+            if dry_run:
+                return row_count
+
+            # Delete in batches with progress reporting
             with connection.cursor() as cursor:
                 while True:
                     cursor.execute(

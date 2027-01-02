@@ -901,7 +901,7 @@ msgstr "Последняя активность"
 msgid "Uptime"
 msgstr "Время работы"
 
-# Translators: dashboard/_rig_table.html th; dashboard/_metrics_cards.html power split; vast_ai/report.html th
+# Translators: dashboard/_rig_table.html th; dashboard/_metrics_cards.html power split; vast_ai/report.html th; alerts/rules.py group label
 msgid "GPU"
 msgstr "GPU"
 
@@ -4178,17 +4178,93 @@ msgid "How alerts work"
 msgstr "Как работают оповещения"
 
 # Translators: accounts/profile.html alerts explanation
-msgid "Email is sent once when a rule triggers and once when it clears. Temperature, memory and disk rules trigger only after the value stays above the threshold for 5 minutes. The “Rig back online” email is sent only when that rule is enabled."
-msgstr "Письмо отправляется один раз, когда правило срабатывает, и один раз, когда проблема устранена. Правила температуры, памяти и диска срабатывают только после того, как значение держится выше порога 5 минут. Письмо «Rig снова онлайн» отправляется, только если это правило включено."
+msgid "Email is sent once when a rule triggers and once when it clears. Metric rules trigger only after the value stays above the threshold for 10 minutes. The “Rig back online” email is sent only when that rule is enabled."
+msgstr "Письмо отправляется один раз, когда правило срабатывает, и один раз, когда проблема устранена. Правила метрик срабатывают только после того, как значение держится выше порога 10 минут. Письмо «Rig снова онлайн» отправляется, только если это правило включено."
 
 # Translators: accounts/profile.html alerts explanation
 msgid "New events also appear in the alert bell in the navigation bar. “Clear” only marks them as seen on the dashboard — it does not re-arm the alert and does not send email."
 msgstr "Новые события также появляются в колокольчике оповещений на панели навигации. «Очистить» лишь отмечает их как просмотренные в панели — это не перевзводит оповещение и не отправляет письмо."
 
 # Translators: accounts/profile.html alerts explanation
-msgid "There is no manual re-arm button: an alert stays active until the problem is fixed. A metric rule re-arms only after the reading falls at least 5 below the threshold (for example below 80 °C for an 85 °C rule, below 85%% for a 90%% disk rule) and then rises above the threshold again for 5 minutes. A rig must come back online before it can trigger another offline alert."
-msgstr "Кнопки ручного перевзвода нет: оповещение остаётся активным, пока проблема не устранена. Правило метрики перевзводится только после того, как показание опустится минимум на 5 ниже порога (например, ниже 80 °C для правила 85 °C, ниже 85%% для правила диска 90%%) и затем снова превысит порог на 5 минут. Rig должен снова выйти онлайн, прежде чем сможет вызвать очередное оповещение об офлайне."
+msgid "There is no manual re-arm button: an alert stays active until the problem is fixed. A metric rule re-arms only after the reading falls at least 5 below the threshold (for example below 80 °C for an 85 °C rule, below 85%% for a 90%% disk rule) and then rises above the threshold again for 10 minutes. A rig must come back online before it can trigger another offline alert."
+msgstr "Кнопки ручного перевзвода нет: оповещение остаётся активным, пока проблема не устранена. Правило метрики перевзводится только после того, как показание опустится минимум на 5 ниже порога (например, ниже 80 °C для правила 85 °C, ниже 85%% для правила диска 90%%) и затем снова превысит порог на 10 минут. Rig должен снова выйти онлайн, прежде чем сможет вызвать очередное оповещение об офлайне."
 
 # Translators: accounts/profile.html alerts explanation
 msgid "No further email is sent while the condition stays above the threshold."
 msgstr "Пока условие остаётся выше порога, новые письма не отправляются."
+
+# Translators: alerts/rules.py rule label
+msgid "GPU fan"
+msgstr "Вентилятор GPU"
+
+# Translators: alerts/rules.py rule description
+msgid "Any GPU fan speed reaches the threshold."
+msgstr "Скорость вентилятора любого GPU достигает порога."
+
+# Translators: alerts/rules.py rule label
+msgid "Swap usage"
+msgstr "Использование swap"
+
+# Translators: alerts/rules.py rule description
+msgid "System swap usage reaches the threshold usage."
+msgstr "Использование swap системой достигает порога."
+
+# Translators: alerts/history.html heading
+msgid "Alert history"
+msgstr "История оповещений"
+
+# Translators: alerts/history.html back link
+msgid "Back to fleet"
+msgstr "Вернуться к парку"
+
+# Translators: alerts/history.html filter/table label
+msgid "Rig"
+msgstr "Rig"
+
+# Translators: alerts/history.html rig filter
+msgid "All rigs"
+msgstr "Все rig"
+
+# Translators: alerts/history.html rule filter
+msgid "All rules"
+msgstr "Все правила"
+
+# Translators: alerts/history.html event type filter
+msgid "All event types"
+msgstr "Все типы событий"
+
+# Translators: alerts/history.html table header
+msgid "Event"
+msgstr "Событие"
+
+# Translators: alerts/history.html filter/table header
+msgid "Seen"
+msgstr "Прочитано"
+
+# Translators: alerts/history.html seen filter
+msgid "Any status"
+msgstr "Любой статус"
+
+# Translators: alerts/history.html seen filter/badge
+msgid "Unseen"
+msgstr "Непрочитанные"
+
+# Translators: alerts/history.html table header
+msgid "Time"
+msgstr "Время"
+
+# Translators: alerts/history.html empty state
+msgid "No alert events found."
+msgstr "Событий оповещений не найдено."
+
+# Translators: alerts/views.py history event type
+msgid "Triggered"
+msgstr "Сработало"
+
+# Translators: alerts/views.py history event type
+msgid "Recovered"
+msgstr "Восстановлено"
+
+# Translators: alerts/_alert_bell_list.html link
+msgid "View all"
+msgstr "Показать все"

@@ -31,8 +31,8 @@ class RuleCatalogTests(SimpleTestCase):
     def test_expected_rule_keys(self):
         self.assertEqual(
             list(rules.RULES),
-            ['rig_offline', 'rig_recovered', 'gpu_temp', 'cpu_temp',
-             'storage_usage', 'memory_usage'],
+            ['rig_offline', 'rig_recovered', 'gpu_temp', 'gpu_fan', 'cpu_temp',
+             'storage_usage', 'memory_usage', 'swap_usage'],
         )
 
     def test_status_rules_are_default_on_metric_rules_default_off(self):
@@ -51,10 +51,10 @@ class RuleCatalogTests(SimpleTestCase):
                 self.assertTrue(callable(spec.extract), key)
                 self.assertIsNotNone(spec.threshold, key)
 
-    def test_every_metric_rule_sustains_five_minutes(self):
+    def test_every_metric_rule_sustains_ten_minutes(self):
         for key, spec in rules.RULES.items():
             if not spec.is_status:
-                self.assertEqual(spec.duration_s, 300, key)
+                self.assertEqual(spec.duration_s, 600, key)
 
     def test_threshold_defaults_inside_bounds(self):
         for key, spec in rules.RULES.items():
@@ -96,11 +96,14 @@ class ExtractorTests(SimpleTestCase):
     def _snapshot(self, **kwargs):
         defaults = dict(
             gpu_temps_json=[],
+            gpu_fans_json=[],
             cpu_temp_c=None,
             storage_devices_json=[],
             storage_usage_pcts_json=[],
             mem_used_bytes=None,
             mem_total_bytes=None,
+            swap_used_bytes=None,
+            swap_total_bytes=None,
         )
         defaults.update(kwargs)
         return SimpleNamespace(**defaults)
@@ -122,6 +125,22 @@ class ExtractorTests(SimpleTestCase):
         )
         self.assertEqual(rules.RULES['storage_usage'].extract(snap),
                          [('disk:/dev/sda', 93.0)])
+
+    def test_gpu_fans_use_index_subjects_and_skip_none(self):
+        snap = self._snapshot(gpu_fans_json=[60.0, None, 92.0])
+        self.assertEqual(rules.RULES['gpu_fan'].extract(snap),
+                         [('gpu:0', 60.0), ('gpu:2', 92.0)])
+
+    def test_gpu_fans_missing_is_empty(self):
+        self.assertEqual(rules.RULES['gpu_fan'].extract(self._snapshot()), [])
+
+    def test_swap_percentage_derived_and_skips_unknown_total(self):
+        snap = self._snapshot(swap_used_bytes=7, swap_total_bytes=10)
+        self.assertEqual(rules.RULES['swap_usage'].extract(snap), [('', 70.0)])
+        snap = self._snapshot(swap_used_bytes=7, swap_total_bytes=0)
+        self.assertEqual(rules.RULES['swap_usage'].extract(snap), [])
+        snap = self._snapshot()
+        self.assertEqual(rules.RULES['swap_usage'].extract(snap), [])
 
     def test_memory_percentage_derived_and_skips_unknown_total(self):
         snap = self._snapshot(mem_used_bytes=7, mem_total_bytes=10)
@@ -194,7 +213,7 @@ class CheckAlertsCommandTests(TestCase):
         self.assertEqual(state.state, AlertState.State.PENDING)
         self.assertEqual(len(mail.outbox), 0)
 
-        self._age_breach('gpu_temp', 301)
+        self._age_breach('gpu_temp', 601)
         self._run()
         state.refresh_from_db()
         self.assertEqual(state.state, AlertState.State.FIRING)
@@ -204,7 +223,7 @@ class CheckAlertsCommandTests(TestCase):
         self._snapshot(gpu_temps_json=[90.0])
         self._set_rule(self.user, 'gpu_temp')
         self._run()
-        self._age_breach('gpu_temp', 301)
+        self._age_breach('gpu_temp', 601)
         self._run()
         self.assertEqual(len(mail.outbox), 1)
 
@@ -222,7 +241,7 @@ class CheckAlertsCommandTests(TestCase):
         self.assertEqual(len(mail.outbox), 2)
         self.assertIn('Cleared', mail.outbox[1].body)
 
-    def test_storage_usage_requires_sustained_five_minutes(self):
+    def test_storage_usage_requires_sustained_ten_minutes(self):
         self._snapshot(storage_devices_json=['/dev/sda'],
                        storage_usage_pcts_json=[95.0])
         self._set_rule(self.user, 'storage_usage')
@@ -233,7 +252,7 @@ class CheckAlertsCommandTests(TestCase):
         self.assertEqual(state.subject, 'disk:/dev/sda')
         self.assertEqual(len(mail.outbox), 0)
 
-        self._age_breach('storage_usage', 301)
+        self._age_breach('storage_usage', 601)
         self._run()
         state.refresh_from_db()
         self.assertEqual(state.state, AlertState.State.FIRING)
@@ -243,7 +262,7 @@ class CheckAlertsCommandTests(TestCase):
         self._snapshot(gpu_temps_json=[95.0, 96.0])
         self._set_rule(self.user, 'gpu_temp')
         self._run()
-        self._age_breach('gpu_temp', 301)
+        self._age_breach('gpu_temp', 601)
         self._run()
 
         self.assertEqual(AlertState.objects.filter(rule_key='gpu_temp').count(), 2)
@@ -257,7 +276,7 @@ class CheckAlertsCommandTests(TestCase):
                        storage_usage_pcts_json=[95.0, 95.0])
         self._set_rule(self.user, 'storage_usage')
         self._run()
-        self._age_breach('storage_usage', 301)
+        self._age_breach('storage_usage', 601)
         self._run()
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(AlertState.objects.filter(state=AlertState.State.FIRING).count(), 2)
@@ -270,6 +289,74 @@ class CheckAlertsCommandTests(TestCase):
         self.assertEqual(gone.state, AlertState.State.OK)
         self.assertIsNotNone(gone.resolved_at)
         self.assertEqual(len(mail.outbox), 1)  # no recovery mail for removed hardware
+
+    def test_gpu_fan_fires_above_threshold_after_duration(self):
+        self._snapshot(gpu_fans_json=[80.0, 95.0])
+        self._set_rule(self.user, 'gpu_fan')
+
+        self._run()
+        state = AlertState.objects.get(rule_key='gpu_fan', subject='gpu:0')
+        self.assertEqual(state.state, AlertState.State.PENDING)
+        self.assertEqual(AlertState.objects.get(rule_key='gpu_fan', subject='gpu:1')
+                         .state, AlertState.State.PENDING)
+        self.assertEqual(len(mail.outbox), 0)
+
+        self._age_breach('gpu_fan', 601)
+        self._run()
+        state.refresh_from_db()
+        self.assertEqual(state.state, AlertState.State.FIRING)
+        self.assertEqual(AlertState.objects.filter(rule_key='gpu_fan',
+                                                   state=AlertState.State.FIRING).count(), 2)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('GPU fan', mail.outbox[0].body)
+        self.assertIn('GPU 0', mail.outbox[0].body)
+
+    def test_gpu_fan_below_threshold_never_fires(self):
+        self._snapshot(gpu_fans_json=[79.0])
+        self._set_rule(self.user, 'gpu_fan')
+
+        self._run()
+        self._age_breach('gpu_fan', 601)
+        self._run()
+        self.assertEqual(AlertState.objects.filter(rule_key='gpu_fan').count(), 0)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_gpu_fan_missing_fan_values_are_skipped(self):
+        self._snapshot(gpu_fans_json=[None, 95.0])
+        self._set_rule(self.user, 'gpu_fan')
+
+        self._run()
+
+        self.assertEqual(
+            list(AlertState.objects.filter(rule_key='gpu_fan').values_list('subject', flat=True)),
+            ['gpu:1'],
+        )
+
+    def test_swap_usage_fires_after_duration_and_skips_rig_without_swap(self):
+        self._snapshot(swap_used_bytes=8, swap_total_bytes=10)
+        self._set_rule(self.user, 'swap_usage')
+
+        self._run()
+        state = AlertState.objects.get(rule_key='swap_usage')
+        self.assertEqual(state.state, AlertState.State.PENDING)
+
+        self._age_breach('swap_usage', 601)
+        self._run()
+        state.refresh_from_db()
+        self.assertEqual(state.state, AlertState.State.FIRING)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn('Swap usage', mail.outbox[0].body)
+
+    def test_swap_usage_no_swap_rig_never_fires(self):
+        self._snapshot(swap_used_bytes=0, swap_total_bytes=0)
+        self._set_rule(self.user, 'swap_usage')
+
+        self._run()
+        self._age_breach('swap_usage', 601)
+        self._run()
+
+        self.assertEqual(AlertState.objects.filter(rule_key='swap_usage').count(), 0)
+        self.assertEqual(len(mail.outbox), 0)
 
     # ── status rules ─────────────────────────────────────────────────────
 
@@ -369,7 +456,7 @@ class CheckAlertsCommandTests(TestCase):
         self._snapshot(gpu_temps_json=[95.0])
         self._set_rule(self.user, 'gpu_temp')
         self._run()
-        self._age_breach('gpu_temp', 301)
+        self._age_breach('gpu_temp', 601)
 
         def failing_send(message, fail_silently=False):
             raise ValueError('smtp down')
@@ -632,3 +719,145 @@ class AlertBellTests(TestCase):
         self.assertContains(response, 'Rig offline')
         self.assertContains(response, 'hx-post="/dashboard/alerts/clear/"')
         self.assertContains(response, 'hx-trigger="every 60s"')
+
+
+class AlertHistoryTests(TestCase):
+    """Per-user alert history page: own events only, filters, pagination."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='hist@example.com', email='hist@example.com',
+            password='test-password-1234',
+        )
+        self.rig = Rig.objects.create(owner=self.user, name='rig-a', status=Rig.Status.ONLINE)
+        self.other_rig = Rig.objects.create(
+            owner=self.user, name='rig-b', status=Rig.Status.ONLINE
+        )
+        self.client.force_login(self.user)
+
+    def _event(self, **kwargs):
+        defaults = dict(
+            user=self.user, rig=self.rig, rule_key='gpu_temp', subject='gpu:0',
+            event_type='triggered', value=90.0, message='test', delivered=True,
+        )
+        defaults.update(kwargs)
+        return AlertEvent.objects.create(**defaults)
+
+    def test_history_requires_login(self):
+        from django.test import Client
+        response = Client().get(reverse('alerts:history'))
+        self.assertEqual(response.status_code, 302)
+
+    def test_history_shows_only_own_events(self):
+        self._event()
+        other = User.objects.create_user(
+            username='hist-other@example.com', email='hist-other@example.com',
+            password='test-password-1234',
+        )
+        other_rig = Rig.objects.create(owner=other, name='rig-hidden', status=Rig.Status.ONLINE)
+        self._event(user=other, rig=other_rig)
+
+        response = self.client.get(reverse('alerts:history'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'rig-a')
+        self.assertNotContains(response, 'rig-hidden')
+
+    def test_history_filters_by_rig_rule_type_and_seen(self):
+        shown = self._event(seen_at=timezone.now())
+        other = self._event(rig=self.other_rig, rule_key='cpu_temp',
+                            event_type='recovered', subject='', value=60.0)
+        unseen = self._event(rule_key='memory_usage', subject='', value=96.0)
+
+        url = reverse('alerts:history')
+
+        def pks(**params):
+            return {e.pk for e in self.client.get(url, params).context['events']}
+
+        self.assertEqual(pks(rig=str(self.rig.uuid)), {shown.pk, unseen.pk})
+        self.assertEqual(pks(rule='cpu_temp'), {other.pk})
+        self.assertEqual(pks(type='recovered'), {other.pk})
+        self.assertEqual(pks(seen='unseen'), {other.pk, unseen.pk})
+        self.assertEqual(pks(seen='seen'), {shown.pk})
+
+    def test_invalid_filter_values_are_ignored(self):
+        self._event()
+
+        response = self.client.get(reverse('alerts:history'),
+                                   {'rig': 'not-a-uuid', 'rule': 'nope', 'type': 'x',
+                                    'seen': 'y'})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context['rows']), 1)
+        self.assertEqual(response.context['rig_filter'], '')
+        self.assertEqual(response.context['rule_filter'], '')
+
+    def test_history_paginates(self):
+        for _ in range(51):
+            self._event()
+
+        response = self.client.get(reverse('alerts:history'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['events'].paginator.count, 51)
+        self.assertEqual(len(response.context['rows']), 50)
+        self.assertTrue(response.context['events'].has_next())
+
+        page_two = self.client.get(reverse('alerts:history'), {'page': 2})
+        self.assertEqual(len(page_two.context['rows']), 1)
+
+    def test_history_orders_newest_first(self):
+        first = self._event()
+        second = self._event()
+        response = self.client.get(reverse('alerts:history'))
+        self.assertEqual(list(response.context['events']), [second, first])
+
+    def test_bell_list_links_to_history(self):
+        self._event()
+        response = self.client.get(reverse('alerts:bell-list'))
+        self.assertContains(response, 'href="/dashboard/alerts/"')
+
+
+class AlertEventCleanupTests(TestCase):
+    """cleanup_alert_events: 90-day retention, dry-run, --days override."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username='cleanup@example.com', email='cleanup@example.com',
+            password='test-password-1234',
+        )
+        self.rig = Rig.objects.create(owner=self.user, name='rig-a',
+                                      status=Rig.Status.ONLINE)
+
+    def _event(self, days_ago):
+        event = AlertEvent.objects.create(
+            user=self.user, rig=self.rig, rule_key='gpu_temp',
+            event_type='triggered', message='test', delivered=True,
+        )
+        AlertEvent.objects.filter(pk=event.pk).update(
+            created_at=timezone.now() - timedelta(days=days_ago))
+        return event
+
+    def test_default_retention_deletes_events_older_than_90_days(self):
+        old = self._event(91)
+        kept = self._event(89)
+
+        call_command('cleanup_alert_events', stdout=StringIO())
+
+        self.assertFalse(AlertEvent.objects.filter(pk=old.pk).exists())
+        self.assertTrue(AlertEvent.objects.filter(pk=kept.pk).exists())
+
+    def test_dry_run_does_not_delete(self):
+        old = self._event(91)
+
+        call_command('cleanup_alert_events', '--dry-run', stdout=StringIO())
+
+        self.assertTrue(AlertEvent.objects.filter(pk=old.pk).exists())
+
+    def test_days_option_overrides_retention(self):
+        self._event(31)
+        self._event(29)
+
+        call_command('cleanup_alert_events', '--days=30', stdout=StringIO())
+
+        self.assertEqual(AlertEvent.objects.count(), 1)

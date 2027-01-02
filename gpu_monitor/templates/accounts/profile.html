@@ -64,9 +64,9 @@
         <div class="bg-gray-900/60 border border-gray-700 rounded-lg p-3 mb-4 text-xs text-gray-400">
             <p class="text-sm font-medium text-gray-200 mb-2">{% translate "How alerts work" %}</p>
             <ul class="list-disc pl-4 space-y-1">
-                <li>{% blocktranslate %}Email is sent once when a rule triggers and once when it clears. Temperature, memory and disk rules trigger only after the value stays above the threshold for 5 minutes. The “Rig back online” email is sent only when that rule is enabled.{% endblocktranslate %}</li>
+                <li>{% blocktranslate %}Email is sent once when a rule triggers and once when it clears. Metric rules trigger only after the value stays above the threshold for 10 minutes. The “Rig back online” email is sent only when that rule is enabled.{% endblocktranslate %}</li>
                 <li>{% blocktranslate %}New events also appear in the alert bell in the navigation bar. “Clear” only marks them as seen on the dashboard — it does not re-arm the alert and does not send email.{% endblocktranslate %}</li>
-                <li>{% blocktranslate %}There is no manual re-arm button: an alert stays active until the problem is fixed. A metric rule re-arms only after the reading falls at least 5 below the threshold (for example below 80 °C for an 85 °C rule, below 85% for a 90% disk rule) and then rises above the threshold again for 5 minutes. A rig must come back online before it can trigger another offline alert.{% endblocktranslate %}</li>
+                <li>{% blocktranslate %}There is no manual re-arm button: an alert stays active until the problem is fixed. A metric rule re-arms only after the reading falls at least 5 below the threshold (for example below 80 °C for an 85 °C rule, below 85% for a 90% disk rule) and then rises above the threshold again for 10 minutes. A rig must come back online before it can trigger another offline alert.{% endblocktranslate %}</li>
                 <li>{% blocktranslate %}No further email is sent while the condition stays above the threshold.{% endblocktranslate %}</li>
             </ul>
         </div>

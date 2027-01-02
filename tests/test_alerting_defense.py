@@ -34,8 +34,8 @@ from alerts.models import AlertEvent, AlertRule, AlertState  # noqa: E402
 
 PROJECT_ROOT = Path(GPU_MONITOR_DIR).parent
 EXPECTED_RULES = (
-    'rig_offline', 'rig_recovered', 'gpu_temp', 'cpu_temp',
-    'storage_usage', 'memory_usage',
+    'rig_offline', 'rig_recovered', 'gpu_temp', 'gpu_fan', 'cpu_temp',
+    'storage_usage', 'memory_usage', 'swap_usage',
 )
 FORBIDDEN_TOKENS = ('MetricSnapshot', 'GPUMetric', 'StorageMetric')
 
@@ -55,7 +55,7 @@ def main():
             assert t.min < t.default <= t.max, f'{key} threshold bounds'
             assert 0 <= t.clear_margin < t.default, f'{key} clear margin'
             assert spec.duration_s >= 0, f'{key} duration'
-    print('ok 1: six catalog rules with extractor/status split and valid bounds')
+    print('ok 1: eight catalog rules with extractor/status split and valid bounds')
 
     # 2. System checks: catalog valid, no timeseries source references
     assert alert_checks.check_rule_catalog(None) == [], 'alerts.E001 reported errors'
@@ -200,6 +200,38 @@ def main():
         'bell must scope unseen events to the requesting user'
     )
     print('ok 11: bell templates, urls, base.html include and per-user Clear wired')
+
+    # 12. Alert history page (per-user read-only view of the outbox)
+    assert reverse('alerts:history') == '/dashboard/alerts/'
+    get_template('alerts/history.html')
+    views_src = (Path(GPU_MONITOR_DIR) / 'alerts' / 'views.py').read_text()
+    assert 'AlertEvent.objects.filter(user=request.user)' in views_src, (
+        'history page must scope events to the requesting user'
+    )
+    assert 'Paginator' in views_src, 'history page must paginate'
+    bell_list = (Path(GPU_MONITOR_DIR) / 'templates' / 'alerts' /
+                 '_alert_bell_list.html').read_text()
+    assert "{% url 'alerts:history' %}" in bell_list, 'bell is missing the View all link'
+    print('ok 12: alert history page wired per-user with pagination and bell View all link')
+
+    # 13. AlertEvent retention: 90-day cleanup command, guarded, wired into cron script
+    from alerts.management.commands import cleanup_alert_events
+    parser = cleanup_alert_events.Command().create_parser(
+        'manage.py', 'cleanup_alert_events')
+    assert parser.parse_args([]).days == 90, (
+        'cleanup_alert_events default --days must be 90'
+    )
+    cleanup_src = inspect.getsource(cleanup_alert_events)
+    assert 'except Exception' in cleanup_src, (
+        'cleanup_alert_events must catch exceptions per run'
+    )
+    assert 'COUNT(*) FROM alerts_alertevent' in cleanup_src
+    assert 'DELETE FROM alerts_alertevent' in cleanup_src
+    retention = (Path(GPU_MONITOR_DIR) / 'deploy' / 'data_retention.sh').read_text()
+    assert 'cleanup_alert_events --days=90' in retention, (
+        'data_retention.sh must call cleanup_alert_events --days=90'
+    )
+    print('ok 13: cleanup_alert_events default 90 days, try/except, wired into data_retention.sh')
 
     print('\nAll alerting defense checks passed.')
 

@@ -6,6 +6,7 @@ from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from accounts.checks import check_language_sync_middleware
+from alerts import rules as alert_rules
 from alerts.models import AlertRule
 
 User = get_user_model()
@@ -144,13 +145,30 @@ class ProfileAlertRulesTests(TestCase):
         self.assertContains(response, 'There is no manual re-arm button')
         self.assertContains(response, 'below 80 °C for an 85 °C rule')
 
+    def test_profile_alert_explanation_is_fully_translated_in_polish(self):
+        """The whole "How alerts work" box must translate, not just some items."""
+        self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = 'pl'
+
+        response = self.client.get(reverse('accounts:profile'))
+        content = response.content.decode()
+
+        # Every blocktranslate item of the explanation box, in Polish.
+        self.assertIn('Reguły metryczne wyzwalają się', content)
+        self.assertIn('na 10 minut', content)
+        self.assertIn('Nowe zdarzenia pojawiają się też w dzwonku alertów', content)
+        self.assertIn('Nie ma przycisku ręcznego ponownego uzbrojenia', content)
+        self.assertIn('Dopóki warunek pozostaje powyżej progu', content)
+        # No untranslated leftovers from the explanation box.
+        self.assertNotIn('Email is sent once when a rule triggers', content)
+        self.assertNotIn('There is no manual re-arm button', content)
+
     def test_save_enables_rule_and_stores_threshold(self):
         response = self._post({'rule_gpu_temp_enabled': 'on',
                                'rule_gpu_temp_threshold': '90'})
 
         self.assertEqual(response.status_code, 200)
         rows = {row.rule_key: row for row in AlertRule.objects.filter(user=self.user)}
-        self.assertEqual(len(rows), 6)
+        self.assertEqual(len(rows), len(alert_rules.RULES))
         self.assertTrue(rows['gpu_temp'].is_enabled)
         self.assertEqual(rows['gpu_temp'].threshold, 90.0)
         # Unchecked status rule is stored as an explicit False, threshold null.
@@ -162,7 +180,7 @@ class ProfileAlertRulesTests(TestCase):
         self._post({})
 
         rows = AlertRule.objects.filter(user=self.user)
-        self.assertEqual(rows.count(), 6)
+        self.assertEqual(rows.count(), len(alert_rules.RULES))
         self.assertFalse(rows.filter(is_enabled=True).exists())
 
     def test_out_of_range_threshold_rejects_whole_save(self):

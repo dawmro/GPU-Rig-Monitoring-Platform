@@ -490,3 +490,33 @@ class GPUPhase2StaticIdentifiersTestCase(TestCase):
         self.assertEqual(m['gpu_serial'], 'SN123456789')
         self.assertEqual(m['gpu_pci_subsystem'], '1043:2951')
         self.assertEqual(m['gpu_inforom'], {'OEM': '1.0', 'VBIOS': '95.02.xx'})
+
+
+class CleanupOldDataErrorTests(TestCase):
+    """A failing COUNT must be caught per table, not abort the run."""
+
+    def test_count_error_is_caught_per_table(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from io import StringIO
+        from django.utils import timezone
+        from metrics_app.management.commands import cleanup_old_data
+
+        class BrokenConnection:
+            def cursor(self):
+                raise RuntimeError('db down')
+
+        command = cleanup_old_data.Command()
+        command.stdout = StringIO()
+        command.style = SimpleNamespace(
+            ERROR=lambda s: s, SUCCESS=lambda s: s,
+            WARNING=lambda s: s, MIGRATE_HEADING=lambda s: s,
+        )
+        with patch.object(cleanup_old_data, 'connection', BrokenConnection()):
+            deleted = command._cleanup_table(
+                {'table': 'metrics_gpumetric', 'pk': 'id', 'has_ts': True},
+                timezone.now(), dry_run=False, verbose=False,
+            )
+
+        self.assertEqual(deleted, 0)
+        self.assertIn('FAILED', command.stdout.getvalue())

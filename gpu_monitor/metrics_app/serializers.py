@@ -242,8 +242,8 @@ def process_ingest(rig_uuid, data, owner_id, rig=None, enrolled_by_key_changed=F
                 curr_gpu_power = gpu.get('power_draw_w')
                 curr_gpu_fan = gpu.get('fan_speed_pct')
 
-                cooling_efficiency_index = None
-                fan_adjusted_cooling_response = None
+                cooling_efficiency_index = 0.0
+                fan_adjusted_cooling_response = 0.0
 
                 if (
                     prev_gpu_temp is not None
@@ -280,12 +280,25 @@ def process_ingest(rig_uuid, data, owner_id, rig=None, enrolled_by_key_changed=F
                     else:
                         effective_delta_power = delta_power
 
-                    fan_adjustment = 1 + (delta_fan / 100.0)
+                    fan_adjustment = 1.0 + (delta_fan / 100.0)
 
-                    fan_adjusted_cooling_response = (
-                        (delta_temp / effective_delta_power)
-                        / fan_adjustment
-                    )
+                    if fan_adjustment <= 0.0:
+                        # A 100-percentage-point fan-speed decrease produces
+                        # a zero adjustment factor. Avoid division by zero.
+                        fan_adjusted_cooling_response = 0.0
+                    
+                        logger.debug(
+                            'Fan-adjusted cooling response set to 0.0: '
+                            'gpu_index=%d delta_fan=%s fan_adjustment=%s',
+                            idx,
+                            delta_fan,
+                            fan_adjustment,
+                        )
+                    else:
+                        fan_adjusted_cooling_response = (
+                            (delta_temp / effective_delta_power)
+                            / fan_adjustment
+                        )
 
                 GPUMetric.objects.update_or_create(
                     rig_uuid=rig_uuid,

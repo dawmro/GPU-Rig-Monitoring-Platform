@@ -21,8 +21,8 @@ table for the 24h / 7d / 30d ranges. No schema change, no agent change, no new q
 | 6 | Completeness | Add `tx_throughput` / `rx_throughput` to `gpu_coverage_fields` so the GPU Data Completeness table shows 0.00% for pre-1.23 agents and the `—` row is explained. |
 | 7 | Not doing | No percentiles (P50/P95/P99), no MAD/IQR/outlier rows, no new chart, no system-wide total, no CSV export. |
 | 8 | Range behaviour | Same rows for 24h / 7d / 30d; no range-conditional hide (the report already shows compacted values for the longer ranges). |
-| 9 | i18n | 4 new English strings in `i18n/ui_strings.tsv` (2 labels + 2 tooltips); labels reused by the completeness table. Rebuild `.po`/`.mo`. |
-| 10 | Defense | `tests/test_pcie_throughput_defense.py` gains the report-tab guard; a new Django test covers the weighted average, the 7d/30d tier rows and the NULL path. |
+| 9 | i18n | 6 new English strings in `i18n/ui_strings.tsv` (2 row labels, 2 throughput tooltips, 2 completeness tooltips); the labels are reused by the completeness table. Rebuild `.po`/`.mo`. |
+| 10 | Defense | `tests/test_pcie_throughput_defense.py` gains the report-tab guard; `tests/test_report_pcie_throughput.py` covers the weighted average, the 7d/30d tier rows and the NULL path (`manage.py test` is blocked here: role lacks CREATEDB). |
 
 ---
 

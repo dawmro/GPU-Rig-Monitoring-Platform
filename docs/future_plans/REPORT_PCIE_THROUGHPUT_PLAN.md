@@ -19,7 +19,8 @@ table for the 24h / 7d / 30d ranges. No schema change, no agent change, no new q
 | 4 | Max | Highest stored sample. 24h = instantaneous 1-min peak; 7d/30d = highest bucket average (15-min / 1-hour) — the tooltip says so instead of implying an instantaneous peak. |
 | 5 | Data source | The existing `gpu_raw` scan (`views.py` Query 1a). Two fields added to `.values()`; **no new DB query**. |
 | 6 | Completeness | Add `tx_throughput` / `rx_throughput` to `gpu_coverage_fields` so the GPU Data Completeness table shows 0.00% for pre-1.23 agents and the `—` row is explained. |
-| 7 | Not doing | No percentiles (P50/P95/P99), no MAD/IQR/outlier rows, no new chart, no system-wide total, no CSV export. |
+| 7 | Not doing | No MAD/IQR/outlier rows (see §5), no new chart (Charts tab already has both), no system-wide total (summing per-GPU link rates is not a physical quantity), no CSV export. |
+| 11 | Percentiles | **Added in a second pass** — P50/P95/P99 rows for both metrics in the GPU Percentiles table, MB/s via `kbs_to_mbs`. See §5. |
 | 8 | Range behaviour | Same rows for 24h / 7d / 30d; no range-conditional hide (the report already shows compacted values for the longer ranges). |
 | 9 | i18n | 6 new English strings in `i18n/ui_strings.tsv` (2 row labels, 2 throughput tooltips, 2 completeness tooltips); the labels are reused by the completeness table. Rebuild `.po`/`.mo`. |
 | 10 | Defense | `tests/test_pcie_throughput_defense.py` gains the report-tab guard; `tests/test_report_pcie_throughput.py` covers the weighted average, the 7d/30d tier rows and the NULL path (`manage.py test` is blocked here: role lacks CREATEDB). |
@@ -158,8 +159,8 @@ python3 scripts/i18n_build_po.py && python3 scripts/i18n_catalog.py check \
 
 | File | Case |
 |---|---|
-| `tests/test_report_pcie_throughput.py` (new, standalone) | 1) `_time_weighted_mean` unit checks (interval weighting, NULL skip, 1h gap cap, zero kept). 2) 24h report context exposes `gpu_tx_throughput_avg/max` + completeness keys. 3) 7d window with 1-hour raw + 6 days of 15-min buckets returns ~6.8 KB/s (duration-weighted) where a row-count mean would be ~94 KB/s. 4) NULL throughput → `None` / 0.00% completeness. 5) template/source guards. |
-| `tests/test_pcie_throughput_defense.py` (item 11) | Blocks the regression class: report rows present with `kbs_to_mbs`, both fields in `gpu_coverage_fields`, and **no `Avg('tx_throughput')` anywhere in `views.py`** (tier-bias guard). |
+| `tests/test_report_pcie_throughput.py` (new, standalone) | 1) `_time_weighted_mean` unit checks (interval weighting, NULL skip, 1h gap cap, zero kept). 2) 24h report context exposes `gpu_tx_throughput_avg/max` + completeness keys. 3) 7d window with 1-hour raw + 6 days of 15-min buckets returns ~6.8 KB/s (duration-weighted) where a row-count mean would be ~94 KB/s. 4) NULL throughput → `None` / 0.00% completeness. 5) template/source guards. 6) percentiles: `tx_throughput_p50/p95/p99` values (linear interpolation on 2 samples), `None` for RX and for NULL throughput. |
+| `tests/test_pcie_throughput_defense.py` (items 11–12) | Blocks the regression class: report rows present with `kbs_to_mbs`, both fields in `gpu_coverage_fields` and in `gpu_percentile_fields`, P50/P95/P99 cells in MB/s, the robust-loop skip guard, and **no `Avg('tx_throughput')` anywhere in `views.py`** (tier-bias guard). |
 
 `manage.py test` cannot create a test DB here (role lacks CREATEDB — recorded in the 1.23 plan too), so the
 DB assertions live in the standalone script that seeds a throwaway rig and deletes it. Both scripts pass:
@@ -182,13 +183,46 @@ set -a; . /opt/gpu_monitor/.env; set +a
 
 | File | Change |
 |---|---|
-| `gpu_monitor/dashboard/views.py` | helper + 2 raw columns + 2 coverage fields + 4 device keys |
-| `gpu_monitor/templates/dashboard/_report_table.html` | 2 per-GPU rows + 2 completeness rows |
-| `i18n/ui_strings.tsv`, `gpu_monitor/locale/*/LC_MESSAGES/*.po|.mo` | 6 strings (2 labels, 2 completeness tooltips, 2 throughput tooltips) + rebuild |
+| `gpu_monitor/dashboard/views.py` | helper + 2 raw columns + 2 percentile fields + 2 coverage fields + 4 device keys + robust-loop skip |
+| `gpu_monitor/templates/dashboard/_report_table.html` | 2 per-GPU rows + 2 percentile rows + 2 completeness rows |
+| `i18n/ui_strings.tsv`, `gpu_monitor/locale/*/LC_MESSAGES/*.po|.mo` | 8 strings (2 labels, 2 completeness tooltips, 2 throughput tooltips, 2 percentile tooltips) + rebuild |
 | `tests/test_report_pcie_throughput.py` (new), `tests/test_pcie_throughput_defense.py` | coverage |
 | `docs/GPU_Rig_Monitoring_Architecture.md`, this file | docs |
 
-## 5. Edge cases
+## 5. Follow-up: GPU Percentiles (P50/P95/P99)
+
+Added after the first review round (same branch, second commit). Both metrics are now in
+`gpu_percentile_fields`, so `_percentile_stats()` produces `tx_throughput_p50/p95/p99` and
+`rx_throughput_p50/p95/p99` from the same `gpu_raw` scan and the report renders two more rows in
+the **GPU Percentiles** table.
+
+Implementation notes:
+
+- The robust-statistics loop used to look up every percentile field in
+  `gpu_robust_metric_labels`; throughput is **percentile-only**, so the loop now has an explicit
+  `if field not in gpu_robust_metric_labels: continue` guard (without it, adding a percentile-only
+  field raises `KeyError`).
+- Values are stored in KB/s and printed with `kbs_to_mbs` (MB/s), like the average/max rows.
+- Pre-1.23 agents: all three percentiles are `None` → three `—` cells (guarded, no `— MB/s`).
+
+**Why no MAD/IQR/outlier rows for throughput** (`_robust_distribution_stats`, 24h only):
+
+| Edge case | Effect |
+|---|---|
+| Idle link: most samples are 0 | Median = 0 and MAD = 0 (same for IQR = 0) |
+| MAD = 0 and IQR = 0 fallback in `_robust_distribution_stats` | Every non-zero sample "differs from the median" → flagged as a candidate outlier |
+| Result | A rig that is idle 90% of the day reports ~100% of its busy samples as "outliers" — the number is an artifact of the zero-inflated distribution, not a hardware signal |
+| 7d/30d | MAD/IQR are already disabled for compacted bucket averages, so the row would be mostly `—` anyway |
+
+Percentiles are still meaningful for such a series (P50 = 0 tells you the link is idle more than
+half the time, P99 shows the burst rate), which is why they were added and MAD/IQR was not.
+
+**Caveat stated in the row tooltip:** percentiles are computed over the samples *stored* in the
+window — 1-minute rows for 24h, 15-minute bucket averages for 1d-7d and 1-hour bucket averages for
+7d-31d — so the 7d/30d P95/P99 describe the distribution of bucket averages, not of instantaneous
+peaks.
+
+## 6. Edge cases
 
 | Case | Behaviour |
 |---|---|

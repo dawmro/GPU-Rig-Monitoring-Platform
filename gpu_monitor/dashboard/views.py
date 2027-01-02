@@ -1218,6 +1218,8 @@ def _build_report_context(uuid, uuid_str, range_hours):
         'fan_speed_pct',
         'gpu_core_clock_mhz',
         'gpu_mem_clock_mhz',
+        'tx_throughput',
+        'rx_throughput',
     )
     gpu_values_by_index = {}
     for row in gpu_raw:
@@ -1248,6 +1250,12 @@ def _build_report_context(uuid, uuid_str, range_hours):
         for field, values in field_values.items():
             for percentile_name, percentile_value in _percentile_stats(values).items():
                 per_gpu_percentiles[f'{field}_{percentile_name}'] = percentile_value
+            # Throughput (and any field without a robust label) is reported as
+            # percentiles only: PCIe throughput is zero-inflated and bursty, so a
+            # zero MAD/IQR would flag every busy sample as an outlier. The field is
+            # still in gpu_percentile_fields, it just has no MAD/IQR row.
+            if field not in gpu_robust_metric_labels:
+                continue
             # GPUMetric is raw for the 24h window, but 7d/30d windows include
             # compacted bucket averages. Do not treat those averages as raw
             # observations for MAD, IQR, or robust outlier detection.

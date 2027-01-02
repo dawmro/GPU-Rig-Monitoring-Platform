@@ -452,7 +452,7 @@ debug_mode: false         # Verbose logging
 - Compaction: both fields registered in `metrics_gpumetric.agg_fields` with `'avg'` (rate → average per bucket, never sum); PostgreSQL rounds the numeric `AVG()` into the integer column (half away from zero, same as `gpu_core_clock_mhz` / `mem_used_mb`)
 - Charts: `gpu_tx_throughput` / `gpu_rx_throughput` in `ChartDataView.GPU_METRICS`, chart ids `chartGpuTxThroughput` / `chartGpuRxThroughput`, unit ` KB/s` (raw NVML value, no conversion); a GPU whose counter is unsupported is omitted from that chart's legend
 - Live Metrics: dedicated line under the GPU Mem/Power/PCIe row, displayed in **MB/s** (`KB/s ÷ 1024`, `kbs_to_mbs` filter); hidden when an older agent sends no data, `0` displays as `0.0 MB/s`
-- Report tab: per-GPU rows `PCIe TX Throughput` / `PCIe RX Throughput` (Average + Max, MB/s) after Memory Clock, plus both metrics in the GPU Data Completeness table. The report average is **duration-weighted** (`_time_weighted_mean`), not a plain `Avg()`: a 7d/30d window mixes 1-minute, 15-minute and 1-hour rows, so a row-count average over-weights the raw tier (+5.5% measured on the dev DB). Max is the highest stored sample (instantaneous for 24h, highest bucket average for 7d/30d). Plan: `docs/future_plans/REPORT_PCIE_THROUGHPUT_PLAN.md`
+- Report tab: per-GPU rows `PCIe TX Throughput` / `PCIe RX Throughput` (Average + Max, MB/s) after Memory Clock, the same two rows in the **GPU Percentiles** table (P50/P95/P99, MB/s — percentiles only, no MAD/IQR row: a zero-inflated rate series makes MAD/IQR outlier counts meaningless), plus both metrics in the GPU Data Completeness table. The report average is **duration-weighted** (`_time_weighted_mean`), not a plain `Avg()`: a 7d/30d window mixes 1-minute, 15-minute and 1-hour rows, so a row-count average over-weights the raw tier (+5.5% measured on the dev DB). Max is the highest stored sample (instantaneous for 24h, highest bucket average for 7d/30d). Plan: `docs/future_plans/REPORT_PCIE_THROUGHPUT_PLAN.md`
 - Defense checks: E098 (model/snapshot/serializer/chart pipeline), E099 (integer column + `'avg'` compaction pairing), plus `tests/test_pcie_throughput_defense.py`
 - Agents: Linux **1.18.0**, Windows **1.18.1-win**
 - Backward compatible: older agents without the keys store `NULL` / `[None, …]`
@@ -1499,7 +1499,13 @@ Python with `_time_weighted_mean()` because the 24h / 7d / 30d windows mix 1-min
 rows. Each sample is weighted by the gap to the next sample of the same GPU (capped at one hour, same
 convention as telemetry coverage); `Max` stays the highest stored sample. Both fields are also in
 `gpu_coverage_fields`, so pre-1.23 agents report 0.00% completeness instead of a blank cell.
-Guard: `tests/test_pcie_throughput_defense.py` item 11 + `tests/test_report_pcie_throughput.py`.
+Percentiles (`tx_throughput_p50/p95/p99`, `rx_throughput_p50/p95/p99`) reuse the existing
+`gpu_percentile_fields` pipeline. Throughput is **percentile-only**: the robust (MAD/IQR/outlier)
+loop skips any field without a `gpu_robust_metric_labels` entry, because PCIe throughput is
+zero-inflated (idle link → median 0, MAD 0) and the `MAD=0 & IQR=0` fallback would flag every busy
+sample as an outlier. Percentile rows are computed over the samples stored in the window (1-minute
+for 24h, 15-minute buckets for 1d-7d, 1-hour buckets for 7d-31d) — the row tooltip says so.
+Guard: `tests/test_pcie_throughput_defense.py` items 11-12 + `tests/test_report_pcie_throughput.py`.
 
 #### 10.6.7 Schema cleanup (migrations 0047-0050)
 

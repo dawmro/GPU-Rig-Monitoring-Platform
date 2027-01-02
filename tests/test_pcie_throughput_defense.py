@@ -19,6 +19,11 @@ Checks:
      context (average + max, converted with kbs_to_mbs), both metrics are in the
      completeness list, and views.py never aggregates them with a plain SQL
      Avg() (the 1-min / 15-min / 1-hour tier mix would bias the result).
+ 12. Report tab GPU Percentiles: both throughput fields are in
+     gpu_percentile_fields, rendered as P50/P95/P99 in MB/s, and the robust
+     (MAD/IQR) loop skips fields without a robust label instead of raising
+     KeyError - throughput is percentiles only because a zero-inflated rate
+     series makes MAD/IQR outlier counts meaningless.
 
 Standalone script (Django setup, no DB writes):
     DB_PASSWORD=... DJANGO_ALLOWED_HOSTS='*' python3 tests/test_pcie_throughput_defense.py
@@ -195,6 +200,24 @@ def main():
             '15-minute and 1-hour rows, so a plain SQL average over-weights the raw tier'
         )
     print('ok 11: report tab renders throughput rows (weighted avg + max) with completeness')
+
+    # 12. GPU Percentiles rows for PCIe throughput
+    percentile_block = views_src.split('gpu_percentile_fields = (', 1)[1].split(')', 1)[0]
+    for field_name in FIELDS:
+        assert field_name in percentile_block, (
+            f'gpu_percentile_fields missing {field_name} - no P50/P95/P99 in the report'
+        )
+        for suffix in ('p50', 'p95', 'p99'):
+            assert f'{field_name}_{suffix}' in report_template, (
+                f'_report_table.html GPU Percentiles missing {field_name}_{suffix}'
+            )
+        assert f'{field_name}_p50|kbs_to_mbs' in report_template, (
+            f'{field_name} percentiles must be shown in MB/s via kbs_to_mbs'
+        )
+    assert 'if field not in gpu_robust_metric_labels:' in views_src, (
+        'robust stats loop must skip percentile-only fields (throughput) instead of KeyError'
+    )
+    print('ok 12: report GPU Percentiles renders throughput P50/P95/P99 in MB/s')
 
     print('PCIE_THROUGHPUT_DEFENSE_OK')
 

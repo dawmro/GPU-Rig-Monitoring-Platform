@@ -665,7 +665,7 @@ execution/remote terminal, public write API, Kubernetes/distributed deployment.
 - Log rotation + `app.log`-unwritable fallback (check E101)
 - Mobile UX, tag-based rig grouping, chart & report caching (55 s TTL, invalidated on ingest)
 - Power consumption (agent GPU/CPU/other + PSU efficiency, cost estimate)
-- PCIe link monitoring + PCIe TX/RX throughput charts (schema 1.23, backfill check E100)
+- PCIe link monitoring + PCIe TX/RX throughput charts and Report-tab rows (schema 1.23, backfill check E100)
 - Report tab (per-GPU/disk/network, energy kWh, cost)
 - Container history (1000 unique states, dedup)
 - GPU memory-controller utilization

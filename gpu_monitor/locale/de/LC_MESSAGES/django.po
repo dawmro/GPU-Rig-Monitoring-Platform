@@ -4248,3 +4248,35 @@ msgstr "Wiederhergestellt"
 # Translators: alerts/_alert_bell_list.html link
 msgid "View all"
 msgstr "Alle ansehen"
+
+# Translators: dashboard/_report_table.html row label
+msgid "PCIe TX Throughput"
+msgstr "PCIe-TX-Durchsatz"
+
+# Translators: dashboard/_report_table.html row label
+msgid "PCIe RX Throughput"
+msgstr "PCIe-RX-Durchsatz"
+
+# Translators: dashboard/_report_table.html completeness tooltip
+msgid "Percentage of recorded GPU samples containing a PCIe transmit throughput value."
+msgstr "Anteil gespeicherter GPU-Abtastwerte mit einem Wert für den PCIe-TX-Durchsatz."
+
+# Translators: dashboard/_report_table.html completeness tooltip
+msgid "Percentage of recorded GPU samples containing a PCIe receive throughput value."
+msgstr "Anteil gespeicherter GPU-Abtastwerte mit einem Wert für den PCIe-RX-Durchsatz."
+
+# Translators: dashboard/_report_table.html tooltip
+msgid "Average and maximum PCIe throughput transmitted by the GPU over the PCIe link during the selected period. The average is weighted by sample duration, so 1-minute, 15-minute and 1-hour data contribute by time rather than by row count. For 7d and 30d the maximum is the highest bucket average, not an instantaneous peak."
+msgstr "Durchschnittlicher und maximaler PCIe-Durchsatz, den die GPU im ausgewählten Zeitraum über die PCIe-Verbindung sendet. Der Durchschnitt wird nach der Dauer der Abtastintervalle gewichtet, sodass 1-Minuten-, 15-Minuten- und 1-Stunden-Daten nach Zeit statt nach Zeilenzahl eingehen. Für 7d und 30d ist das Maximum der höchste Bucket-Durchschnitt, kein Momentanwert."
+
+# Translators: dashboard/_report_table.html tooltip
+msgid "Average and maximum PCIe throughput received by the GPU over the PCIe link during the selected period. The average is weighted by sample duration, so 1-minute, 15-minute and 1-hour data contribute by time rather than by row count. For 7d and 30d the maximum is the highest bucket average, not an instantaneous peak."
+msgstr "Durchschnittlicher und maximaler PCIe-Durchsatz, den die GPU im ausgewählten Zeitraum über die PCIe-Verbindung empfängt. Der Durchschnitt wird nach der Dauer der Abtastintervalle gewichtet, sodass 1-Minuten-, 15-Minuten- und 1-Stunden-Daten nach Zeit statt nach Zeilenzahl eingehen. Für 7d und 30d ist das Maximum der höchste Bucket-Durchschnitt, kein Momentanwert."
+
+# Translators: dashboard/_report_table.html tooltip
+msgid "Distribution of recorded PCIe transmit throughput samples. Percentiles are computed from the samples stored for the window: 1-minute samples for 24h, 15-minute bucket averages for 1d-7d and 1-hour bucket averages for 7d-31d, so longer ranges describe bucket averages rather than instantaneous peaks."
+msgstr "Verteilung der aufgezeichneten PCIe-Sendedurchsatz-Stichproben. Perzentile werden aus den für das Fenster gespeicherten Stichproben berechnet: 1-Minuten-Stichproben für 24h, 15-Minuten-Bucket-Mittelwerte für 1d-7d und 1-Stunden-Bucket-Mittelwerte für 7d-31d; längere Zeiträume beschreiben daher Bucket-Mittelwerte statt Momentanspitzen."
+
+# Translators: dashboard/_report_table.html tooltip
+msgid "Distribution of recorded PCIe receive throughput samples. Percentiles are computed from the samples stored for the window: 1-minute samples for 24h, 15-minute bucket averages for 1d-7d and 1-hour bucket averages for 7d-31d, so longer ranges describe bucket averages rather than instantaneous peaks."
+msgstr "Verteilung der aufgezeichneten PCIe-Empfangsdurchsatz-Stichproben. Perzentile werden aus den für das Fenster gespeicherten Stichproben berechnet: 1-Minuten-Stichproben für 24h, 15-Minuten-Bucket-Mittelwerte für 1d-7d und 1-Stunden-Bucket-Mittelwerte für 7d-31d; längere Zeiträume beschreiben daher Bucket-Mittelwerte statt Momentanspitzen."

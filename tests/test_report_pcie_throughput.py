@@ -5,6 +5,10 @@ database here. This script follows the tests/ convention: it runs against the
 dev database, creates its own rig + samples, asserts the report context, and
 deletes everything it created.
 
+SAFETY: every delete is scoped to this script's own rig_uuid, and the script
+asserts the number of GPUMetric rows belonging to other rigs is unchanged before
+it exits - a table-wide delete here would destroy the dev database's history.
+
 Verifies:
   1. _time_weighted_mean weights samples by observed interval, not by row count.
   2. The report context exposes gpu_tx/rx_throughput_avg + _max and the
@@ -95,6 +99,8 @@ def check_template_and_source():
         'telemetry_tx_throughput_completeness_pct',
         'telemetry_rx_throughput_completeness_pct',
         'PCIe TX Throughput', 'PCIe RX Throughput',
+        'tx_throughput_p50', 'tx_throughput_p95', 'tx_throughput_p99',
+        'rx_throughput_p50', 'rx_throughput_p95', 'rx_throughput_p99',
     ):
         assert needle in template, f'_report_table.html missing {needle}'
     assert 'gpu_tx_throughput_avg|kbs_to_mbs' in template, 'TX average not converted with kbs_to_mbs'
@@ -130,15 +136,23 @@ def make_rows(rig, snapshot, samples, gpu_index=0, tx_key='tx_throughput'):
 
 def check_report_context(now):
     User = get_user_model()
-    user = User.objects.create_user(username='report-pcie-test', password='x')
-    rig = Rig.objects.create(owner=user, name='Report PCIe Test Rig')
-    created_snapshots = []
+    user = None
+    rig = None
+    foreign_rows_before = None
     try:
+        # accounts_user.email carries a unique index: always give the fixture its own
+        # address and drop the row if a previous interrupted run left it behind.
+        User.objects.filter(username='report-pcie-test').delete()
+        user = User.objects.create_user(
+            username='report-pcie-test', email='report-pcie-test@example.invalid', password='x',
+        )
+        rig = Rig.objects.create(owner=user, name='Report PCIe Test Rig')
+        # Guard: this script must never touch rows that belong to another rig.
+        foreign_rows_before = GPUMetric.objects.exclude(rig_uuid=rig.uuid).count()
         snapshot = MetricSnapshot.objects.create(
             rig_uuid=rig.uuid, timestamp=now - timedelta(minutes=20),
             cpu_utilization_pct=10.0, has_active_job=False,
         )
-        created_snapshots.append(snapshot)
 
         # 24h window: two raw samples, 5 minutes apart, 1024 and 2048 KB/s.
         GPUMetric.objects.bulk_create(make_rows(rig, snapshot, [
@@ -154,10 +168,17 @@ def check_report_context(now):
         assert device['telemetry_tx_throughput_completeness_pct'] == 100.0, device.get(
             'telemetry_tx_throughput_completeness_pct')
         assert device['telemetry_rx_throughput_completeness_pct'] == 0.0
-        print('ok 3: 24h context exposes throughput avg/max + completeness keys')
+        # Percentiles come from the same raw scan (2 samples: 1024 and 2048 KB/s)
+        assert device['tx_throughput_p50'] == 1536.0, device['tx_throughput_p50']
+        # linear interpolation between the two stored samples (1024 -> 2048)
+        assert abs(device['tx_throughput_p95'] - 1996.8) < 0.01, device['tx_throughput_p95']
+        assert abs(device['tx_throughput_p99'] - 2037.76) < 0.01, device['tx_throughput_p99']
+        assert device['rx_throughput_p50'] is None, 'RX percentiles must be None without RX data'
+        print('ok 3: 24h context exposes throughput avg/max, p50/p95/p99 + completeness keys')
 
         # 7d window mixing 1-min raw rows (last hour) with 15-min tier-2 rows.
-        GPUMetric.objects.all().delete()
+        # Scoped delete: only this fixture's rows may ever be removed.
+        GPUMetric.objects.filter(rig_uuid=rig.uuid).delete()
         rows = []
         for minute in range(60):
             rows.append((now - timedelta(minutes=minute), 1000))
@@ -176,7 +197,7 @@ def check_report_context(now):
         print(f'ok 4: 7d mixed-tier weighted avg = {weighted7:.2f} KB/s (row-count avg would be ~94)')
 
         # Pre-1.23 agent: NULL throughput -> None, 0% completeness.
-        GPUMetric.objects.all().delete()
+        GPUMetric.objects.filter(rig_uuid=rig.uuid).delete()
         GPUMetric.objects.bulk_create(make_rows(
             rig, snapshot, [(now - timedelta(minutes=30), None), (now - timedelta(minutes=15), None)],
         ))
@@ -186,12 +207,19 @@ def check_report_context(now):
         assert old_device['gpu_tx_throughput_max'] is None
         assert old_device['gpu_rx_throughput_avg'] is None
         assert old_device['telemetry_tx_throughput_completeness_pct'] == 0.0
-        print('ok 5: NULL throughput (pre-1.23 agent) -> None values, 0.00% completeness')
+        assert old_device['tx_throughput_p50'] is None, 'NULL throughput must not yield percentiles'
+        assert old_device['tx_throughput_p99'] is None
+        print('ok 5: NULL throughput (pre-1.23 agent) -> None avg/max/percentiles, 0.00% completeness')
     finally:
-        GPUMetric.objects.filter(rig_uuid=rig.uuid).delete()
-        MetricSnapshot.objects.filter(rig_uuid=rig.uuid).delete()
-        Rig.objects.filter(pk=rig.pk).delete()
-        User.objects.filter(pk=user.pk).delete()
+        if rig is not None:
+            GPUMetric.objects.filter(rig_uuid=rig.uuid).delete()
+            MetricSnapshot.objects.filter(rig_uuid=rig.uuid).delete()
+            Rig.objects.filter(pk=rig.pk).delete()
+            assert GPUMetric.objects.exclude(rig_uuid=rig.uuid).count() == foreign_rows_before, (
+                'the test deleted GPUMetric rows it did not create (use rig-scoped deletes)'
+            )
+        if user is not None:
+            User.objects.filter(pk=user.pk).delete()
 
 
 def main():

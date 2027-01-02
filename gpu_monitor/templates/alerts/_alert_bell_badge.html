@@ -1,6 +1,7 @@
 {% load i18n %}{% with target_id=bell_id|default:'alert-bell' %}<span id="alert-bell-badge-{{ target_id }}"
       hx-get="{% url 'alerts:bell-count' %}?bell_id={{ target_id }}"
       hx-trigger="every 60s"
+      hx-target="this"
       hx-swap="outerHTML"
       class="inline-flex items-center gap-1.5 border border-gray-600 hover:border-gray-400 rounded px-2.5 py-1 text-gray-300">
     <svg class="w-5 h-5 {% if unseen_count %}animate-pulse text-red-400{% else %}text-gray-300{% endif %}"

@@ -710,6 +710,22 @@ class AlertBellTests(TestCase):
         self.assertNotContains(response, 'animate-pulse')
         self.assertEqual(response.context['unseen_count'], 0)
 
+    def test_bell_badge_poll_targets_itself(self):
+        """Badge poll must opt out of the <details> hx-target inheritance.
+
+        Without hx-target="this" the 60 s badge poll inherits
+        hx-target="#alert-bell-list-..." from <details> and outerHTML-swaps the
+        list div away (duplicate bell icon + htmx:targetError on open).
+        """
+        response = self.client.get(reverse('alerts:bell'), {'bell_id': 'alert-bell-desktop'})
+        content = response.content.decode()
+        badge_tag = content.split(
+            'id="alert-bell-badge-alert-bell-desktop"', 1)[1].split('>', 1)[0]
+        self.assertIn('hx-target="this"', badge_tag)
+        self.assertIn('hx-swap="outerHTML"', badge_tag)
+        # The list div the details toggle targets must exist in the same response.
+        self.assertIn('id="alert-bell-list-alert-bell-desktop"', content)
+
     def test_bell_html_lists_events_and_clear_form(self):
         self._event()
 

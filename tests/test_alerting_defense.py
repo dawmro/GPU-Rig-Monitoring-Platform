@@ -233,6 +233,15 @@ def main():
     )
     print('ok 13: cleanup_alert_events default 90 days, try/except, wired into data_retention.sh')
 
+    # 14. Bell badge poll opts out of <details> hx-target inheritance
+    badge_src = (Path(GPU_MONITOR_DIR) / 'templates' / 'alerts' /
+                 '_alert_bell_badge.html').read_text()
+    assert 'hx-target="this"' in badge_src, (
+        'bell badge poll needs hx-target="this": otherwise it inherits the '
+        '<details> hx-target and outerHTML-swaps the alert list away'
+    )
+    print('ok 14: bell badge poll sets hx-target="this"')
+
     print('\nAll alerting defense checks passed.')
 
 

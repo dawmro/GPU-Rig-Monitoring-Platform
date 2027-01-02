@@ -4268,3 +4268,27 @@ msgstr "Odzyskany"
 # Translators: alerts/_alert_bell_list.html link
 msgid "View all"
 msgstr "Zobacz wszystkie"
+
+# Translators: dashboard/_report_table.html row label
+msgid "PCIe TX Throughput"
+msgstr "Przepustowość TX PCIe"
+
+# Translators: dashboard/_report_table.html row label
+msgid "PCIe RX Throughput"
+msgstr "Przepustowość RX PCIe"
+
+# Translators: dashboard/_report_table.html completeness tooltip
+msgid "Percentage of recorded GPU samples containing a PCIe transmit throughput value."
+msgstr "Odsetek zapisanych próbek GPU zawierających wartość przepustowości TX PCIe."
+
+# Translators: dashboard/_report_table.html completeness tooltip
+msgid "Percentage of recorded GPU samples containing a PCIe receive throughput value."
+msgstr "Odsetek zapisanych próbek GPU zawierających wartość przepustowości RX PCIe."
+
+# Translators: dashboard/_report_table.html tooltip
+msgid "Average and maximum PCIe throughput transmitted by the GPU over the PCIe link during the selected period. The average is weighted by sample duration, so 1-minute, 15-minute and 1-hour data contribute by time rather than by row count. For 7d and 30d the maximum is the highest bucket average, not an instantaneous peak."
+msgstr "Średnia i maksymalna przepustowość PCIe wysyłana przez GPU łączem PCIe w wybranym okresie. Średnia jest ważona czasem trwania próbek, więc dane 1-minutowe, 15-minutowe i 1-godzinne wnoszą udział według czasu, a nie liczby wierszy. Dla 7d i 30d maksimum to najwyższa średnia kubełka, a nie chwilowy szczyt."
+
+# Translators: dashboard/_report_table.html tooltip
+msgid "Average and maximum PCIe throughput received by the GPU over the PCIe link during the selected period. The average is weighted by sample duration, so 1-minute, 15-minute and 1-hour data contribute by time rather than by row count. For 7d and 30d the maximum is the highest bucket average, not an instantaneous peak."
+msgstr "Średnia i maksymalna przepustowość PCIe odbierana przez GPU łączem PCIe w wybranym okresie. Średnia jest ważona czasem trwania próbek, więc dane 1-minutowe, 15-minutowe i 1-godzinne wnoszą udział według czasu, a nie liczby wierszy. Dla 7d i 30d maksimum to najwyższa średnia kubełka, a nie chwilowy szczyt."

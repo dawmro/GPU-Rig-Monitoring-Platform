@@ -15,6 +15,10 @@ Checks:
   9. backfill_historical_data.py carries both fields in its explicit column lists
      (SELECT, value tuple, INSERT list) and E100 reports no gaps.
  10. cleanup_old_data.py cleans metrics_gpumetric by timestamp (field-agnostic).
+ 11. Report tab: _report_table.html renders both throughput rows from the report
+     context (average + max, converted with kbs_to_mbs), both metrics are in the
+     completeness list, and views.py never aggregates them with a plain SQL
+     Avg() (the 1-min / 15-min / 1-hour tier mix would bias the result).
 
 Standalone script (Django setup, no DB writes):
     DB_PASSWORD=... DJANGO_ALLOWED_HOSTS='*' python3 tests/test_pcie_throughput_defense.py
@@ -159,6 +163,38 @@ def main():
         '(no per-column list, so new columns need no registration)'
     )
     print('ok 10: cleanup_old_data deletes metrics_gpumetric by timestamp (field-agnostic)')
+
+    # 11. Report tab surfacing (per-GPU rows + completeness + weighted mean)
+    report_template = (GPU_MONITOR_DIR / 'templates' / 'dashboard'
+                       / '_report_table.html').read_text(encoding='utf-8')
+    for key in ('gpu_tx_throughput_avg', 'gpu_tx_throughput_max',
+                'gpu_rx_throughput_avg', 'gpu_rx_throughput_max'):
+        assert key in report_template, f'_report_table.html does not render {key}'
+        assert f'{key}|kbs_to_mbs' in report_template, (
+            f'{key} must be formatted with kbs_to_mbs (MB/s), like the live metrics card'
+        )
+    for field_name in FIELDS:
+        assert f'telemetry_{field_name}_completeness_pct' in report_template, (
+            f'_report_table.html completeness table missing {field_name}'
+        )
+    views_src = (GPU_MONITOR_DIR / 'dashboard' / 'views.py').read_text(encoding='utf-8')
+    assert "'tx_throughput', 'rx_throughput'," in views_src, (
+        'the report raw GPU scan (values) must include tx_throughput and rx_throughput'
+    )
+    coverage_block = views_src.split('gpu_coverage_fields = (', 1)[1].split(')', 1)[0]
+    for field_name in FIELDS:
+        assert field_name in coverage_block, (
+            f'gpu_coverage_fields missing {field_name} - completeness would show nothing'
+        )
+    assert '_time_weighted_mean' in views_src, (
+        'report throughput average must use the duration-weighted helper'
+    )
+    for field_name in FIELDS:
+        assert f"Avg('{field_name}')" not in views_src, (
+            f"views.py must not use Avg('{field_name}'): the report window mixes 1-minute, "
+            '15-minute and 1-hour rows, so a plain SQL average over-weights the raw tier'
+        )
+    print('ok 11: report tab renders throughput rows (weighted avg + max) with completeness')
 
     print('PCIE_THROUGHPUT_DEFENSE_OK')
 

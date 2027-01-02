@@ -214,6 +214,40 @@ def _percentile_stats(values, digits=2):
     return result
 
 
+def _time_weighted_mean(rows, field, end_time=None, max_weight_seconds=3600.0):
+    """Return the mean of a rate series weighted by the time each sample covers.
+
+    The Report mixes 1-minute (0-1d), 15-minute (1-7d) and 1-hour (7-31d) rows in
+    the same window, so a plain AVG weights a row by its sample count instead of
+    the duration it represents. Each row is weighted by the gap to the next sample
+    of the same GPU, capped at ``max_weight_seconds`` (same convention as telemetry
+    coverage and active GPU-hours), and the last row by the gap to ``end_time``.
+    Returns None when no row carries a value.
+    """
+    total_weight = 0.0
+    weighted_sum = 0.0
+    last_index = len(rows) - 1
+    for position, row in enumerate(rows):
+        value = row.get(field)
+        if value is None:
+            continue
+        if position < last_index:
+            following = rows[position + 1]['timestamp']
+        elif end_time is not None:
+            following = end_time
+        else:
+            continue
+        seconds = (following - row['timestamp']).total_seconds()
+        if seconds <= 0:
+            continue
+        weight = min(seconds, max_weight_seconds)
+        weighted_sum += float(value) * weight
+        total_weight += weight
+    if not total_weight:
+        return None
+    return weighted_sum / total_weight
+
+
 def _robust_distribution_stats(values, digits=2, min_outlier_samples=5):
     """Return robust spread and outlier statistics for a numeric series.
 
@@ -1041,6 +1075,7 @@ def _build_report_context(uuid, uuid_str, range_hours):
             'gpu_temp_c', 'gpu_util_pct', 'power_draw_w', 'power_limit_w',
             'mem_controller_util_pct', 'mem_used_mb', 'fan_speed_pct',
             'gpu_core_clock_mhz', 'gpu_mem_clock_mhz',
+            'tx_throughput', 'rx_throughput',
         )
         .order_by('gpu_index', 'timestamp')
     )
@@ -1051,6 +1086,7 @@ def _build_report_context(uuid, uuid_str, range_hours):
     gpu_coverage_fields = (
         'gpu_temp_c', 'gpu_util_pct', 'mem_controller_util_pct', 'power_draw_w',
         'mem_used_mb', 'fan_speed_pct', 'gpu_core_clock_mhz', 'gpu_mem_clock_mhz',
+        'tx_throughput', 'rx_throughput',
     )
     gpu_rows_by_index = {}
     for row in gpu_raw:
@@ -1581,6 +1617,29 @@ def _build_report_context(uuid, uuid_str, range_hours):
             'low_high_power_delta_c': None,
         })
         device.update({f'telemetry_{key}': value for key, value in gpu_coverage_by_index.get(idx, {}).items()})
+        # PCIe throughput is precomputed in KB/s from the same raw scan as the
+        # coverage stats. The average is duration-weighted because the report
+        # window may mix 1-minute, 15-minute and 1-hour rows (see
+        # _time_weighted_mean); a plain SQL AVG would over-weight the raw tier.
+        throughput_rows = sorted(
+            gpu_rows_by_index.get(idx, []), key=lambda row: row['timestamp'],
+        )
+        device['gpu_tx_throughput_avg'] = _time_weighted_mean(
+            throughput_rows, 'tx_throughput', now,
+        )
+        device['gpu_rx_throughput_avg'] = _time_weighted_mean(
+            throughput_rows, 'rx_throughput', now,
+        )
+        device['gpu_tx_throughput_max'] = max(
+            (row['tx_throughput'] for row in throughput_rows
+             if row['tx_throughput'] is not None),
+            default=None,
+        )
+        device['gpu_rx_throughput_max'] = max(
+            (row['rx_throughput'] for row in throughput_rows
+             if row['rx_throughput'] is not None),
+            default=None,
+        )
 
     # Query 2: CPU / Memory / Power / Errors aggregation
     # MetricSnapshot may contain raw or hourly-compacted samples depending on

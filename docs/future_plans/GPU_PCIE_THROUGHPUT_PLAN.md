@@ -370,7 +370,7 @@ Two new TSV rows (`GPU PCIe TX Throughput`, `GPU PCIe RX Throughput`) with pl/de
 - `docs/GPU_Rig_Monitoring_Architecture.md`: `schema 1.22 → 1.23` changelog entry, GPU metric field list, agent version table.
 - Move this plan to `docs/archive/` once merged? No — leave in `docs/future_plans/` until the user merges, then archive in a follow-up (matches existing lifecycle: `future_plans/` → `archive/`).
 
-**Out of scope (explicitly):** `backfill_historical_data` (no historical throughput exists), Reports tab/CSV export, Vast.ai dashboard, `admin.py` list columns, comparison/alert thresholds.
+**Out of scope (explicitly):** `backfill_historical_data` (no historical throughput exists), Reports tab (implemented separately — see `docs/future_plans/REPORT_PCIE_THROUGHPUT_PLAN.md`), CSV export, Vast.ai dashboard, `admin.py` list columns, comparison/alert thresholds.
 
 ---
 

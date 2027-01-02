@@ -452,6 +452,7 @@ debug_mode: false         # Verbose logging
 - Compaction: both fields registered in `metrics_gpumetric.agg_fields` with `'avg'` (rate → average per bucket, never sum); PostgreSQL rounds the numeric `AVG()` into the integer column (half away from zero, same as `gpu_core_clock_mhz` / `mem_used_mb`)
 - Charts: `gpu_tx_throughput` / `gpu_rx_throughput` in `ChartDataView.GPU_METRICS`, chart ids `chartGpuTxThroughput` / `chartGpuRxThroughput`, unit ` KB/s` (raw NVML value, no conversion); a GPU whose counter is unsupported is omitted from that chart's legend
 - Live Metrics: dedicated line under the GPU Mem/Power/PCIe row, displayed in **MB/s** (`KB/s ÷ 1024`, `kbs_to_mbs` filter); hidden when an older agent sends no data, `0` displays as `0.0 MB/s`
+- Report tab: per-GPU rows `PCIe TX Throughput` / `PCIe RX Throughput` (Average + Max, MB/s) after Memory Clock, plus both metrics in the GPU Data Completeness table. The report average is **duration-weighted** (`_time_weighted_mean`), not a plain `Avg()`: a 7d/30d window mixes 1-minute, 15-minute and 1-hour rows, so a row-count average over-weights the raw tier (+5.5% measured on the dev DB). Max is the highest stored sample (instantaneous for 24h, highest bucket average for 7d/30d). Plan: `docs/future_plans/REPORT_PCIE_THROUGHPUT_PLAN.md`
 - Defense checks: E098 (model/snapshot/serializer/chart pipeline), E099 (integer column + `'avg'` compaction pairing), plus `tests/test_pcie_throughput_defense.py`
 - Agents: Linux **1.18.0**, Windows **1.18.1-win**
 - Backward compatible: older agents without the keys store `NULL` / `[None, …]`
@@ -974,7 +975,7 @@ The rig detail page has five tabs:
 2. **Historical Charts** — Combined chart suite: GPU (Temperature, Utilization, Memory, Power, Fan Speed — multi-GPU), CPU (Utilization, Temperature, Load Average), Memory & Swap (combined single chart, 3 datasets), Disk Usage (multi-disk), Network Traffic (combined RX/TX/Errors, dual Y-axes), Container CPU/Memory (multi-container), Uptime, Error Frequency — all implemented as Chart.js charts with multi-series support. Timeframe toggle buttons (24h, 7d, 30d) in the tab header with a ↻ Refresh button.
 3. **Containers** — Rolling 1000 unique container state changes with deduplication (container_id + status + status_text fingerprint). Shows status badge, name, image, and timestamp.
 4. **Errors** — latest system errors from journalctl/Windows Event Log (stored on Rig model, updated in place)
-5. **Report** — Aggregated metrics table with 24h/7d/30d time range selector. Per-GPU breakdown (temp, util, power, VRAM, fan, clocks), CPU (util, temp, power, freq), Memory (used, avg/max swap), Disk (per-device: usage, read/write bytes, IOPS), Network (per-interface: RX/TX/errors), System (avg/max power, total kWh, cost estimate, total errors). Energy calculated from per-bucket power averages: sum(avg_power × bucket_duration) / 1000 = kWh.
+5. **Report** — Aggregated metrics table with 24h/7d/30d time range selector. Per-GPU breakdown (temp, util, power, VRAM, fan, clocks, PCIe TX/RX throughput — avg + max in MB/s), CPU (util, temp, power, freq), Memory (used, avg/max swap), Disk (per-device: usage, read/write bytes, IOPS), Network (per-interface: RX/TX/errors), System (avg/max power, total kWh, cost estimate, total errors). Energy calculated from per-bucket power averages: sum(avg_power × bucket_duration) / 1000 = kWh.
 
 ### 5.5 Snapshot-Timeseries Decoupling
 
@@ -1490,7 +1491,17 @@ A series of optimizations were applied in the `fix/chart-data-view-perf` branch 
 |--------------|--------|-------|--------|
 | Power cost calculation | Separate `power_buckets` query with TruncMinute/TruncHour grouping | Derived from `total_system_power_w_avg * range_hours` | 5 → 4 queries (20% reduction) |
 
-#### 10.6.6 Schema cleanup (migrations 0047-0050)
+#### 10.6.6 Report PCIe throughput rows
+
+Report tab per-GPU PCIe throughput reuses the existing raw `GPUMetric` scan (`views.py` Query 1a) — no new
+query. `tx_throughput` / `rx_throughput` are not aggregated with SQL `Avg()`; the report averages them in
+Python with `_time_weighted_mean()` because the 24h / 7d / 30d windows mix 1-minute, 15-minute and 1-hour
+rows. Each sample is weighted by the gap to the next sample of the same GPU (capped at one hour, same
+convention as telemetry coverage); `Max` stays the highest stored sample. Both fields are also in
+`gpu_coverage_fields`, so pre-1.23 agents report 0.00% completeness instead of a blank cell.
+Guard: `tests/test_pcie_throughput_defense.py` item 11 + `tests/test_report_pcie_throughput.py`.
+
+#### 10.6.7 Schema cleanup (migrations 0047-0050)
 
 | Migration | What | Why |
 |-----------|------|-----|
@@ -1501,7 +1512,7 @@ A series of optimizations were applied in the `fix/chart-data-view-perf` branch 
 
 **Net storage impact**: ~3 MB of dead data + 12 orphaned rows eliminated.
 
-#### 10.6.7 Serializer optimizations
+#### 10.6.8 Serializer optimizations
 
 | Optimization | Before | After | Impact |
 |--------------|--------|-------|--------|
@@ -1509,7 +1520,7 @@ A series of optimizations were applied in the `fix/chart-data-view-perf` branch 
 | `LatestDockerContainer` short-circuit | Always queried in `_fetch_rig_metrics` | `.exists()` check first | 1 query saved for non-Docker rigs |
 | Power throttling | 1 DB read + 1 conditional write per heartbeat (PowerReading) | 1 `cache.add('power_throttle_...', 1, timeout=60)` | DB queries removed entirely |
 
-#### 10.6.8 Cumulative impact
+#### 10.6.9 Cumulative impact
 
 | Metric | Before branch | After branch |
 |--------|---------------|--------------|

@@ -105,6 +105,16 @@
                 <td class="text-right py-1.5 px-2">{{ gpu.gpu_mem_clock_mhz_avg|floatformat:0 }} MHz</td>
                 <td class="text-right py-1.5 px-2">{{ gpu.gpu_mem_clock_mhz_max|floatformat:0 }} MHz</td>
             </tr>
+            <tr class="border-b border-gray-700/50">
+                <td class="py-1.5 pr-3" title="{% translate "Average and maximum PCIe throughput transmitted by the GPU over the PCIe link during the selected period. The average is weighted by sample duration, so 1-minute, 15-minute and 1-hour data contribute by time rather than by row count. For 7d and 30d the maximum is the highest bucket average, not an instantaneous peak." %}">{% translate "PCIe TX Throughput" %}</td>
+                <td class="text-right py-1.5 px-2">{% if gpu.gpu_tx_throughput_avg != None %}{{ gpu.gpu_tx_throughput_avg|kbs_to_mbs }} MB/s{% else %}—{% endif %}</td>
+                <td class="text-right py-1.5 px-2">{% if gpu.gpu_tx_throughput_max != None %}{{ gpu.gpu_tx_throughput_max|kbs_to_mbs }} MB/s{% else %}—{% endif %}</td>
+            </tr>
+            <tr class="border-b border-gray-700/50">
+                <td class="py-1.5 pr-3" title="{% translate "Average and maximum PCIe throughput received by the GPU over the PCIe link during the selected period. The average is weighted by sample duration, so 1-minute, 15-minute and 1-hour data contribute by time rather than by row count. For 7d and 30d the maximum is the highest bucket average, not an instantaneous peak." %}">{% translate "PCIe RX Throughput" %}</td>
+                <td class="text-right py-1.5 px-2">{% if gpu.gpu_rx_throughput_avg != None %}{{ gpu.gpu_rx_throughput_avg|kbs_to_mbs }} MB/s{% else %}—{% endif %}</td>
+                <td class="text-right py-1.5 px-2">{% if gpu.gpu_rx_throughput_max != None %}{{ gpu.gpu_rx_throughput_max|kbs_to_mbs }} MB/s{% else %}—{% endif %}</td>
+            </tr>
         </tbody>
     </table>
 </div>
@@ -195,6 +205,8 @@
             <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Percentage of recorded GPU samples containing a fan-speed value." %}">{% translate "Fan Speed" %}</td><td class="text-right py-1.5 px-2">{{ gpu.telemetry_fan_speed_pct_completeness_pct|floatformat:2|default:"—" }}{% if gpu.telemetry_fan_speed_pct_completeness_pct != None %}%{% endif %}</td></tr>
             <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Percentage of recorded GPU samples containing a core-clock value." %}">{% translate "Core Clock" %}</td><td class="text-right py-1.5 px-2">{{ gpu.telemetry_gpu_core_clock_mhz_completeness_pct|floatformat:2|default:"—" }}{% if gpu.telemetry_gpu_core_clock_mhz_completeness_pct != None %}%{% endif %}</td></tr>
             <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Percentage of recorded GPU samples containing a memory-clock value." %}">{% translate "Memory Clock" %}</td><td class="text-right py-1.5 px-2">{{ gpu.telemetry_gpu_mem_clock_mhz_completeness_pct|floatformat:2|default:"—" }}{% if gpu.telemetry_gpu_mem_clock_mhz_completeness_pct != None %}%{% endif %}</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Percentage of recorded GPU samples containing a PCIe transmit throughput value." %}">{% translate "PCIe TX Throughput" %}</td><td class="text-right py-1.5 px-2">{{ gpu.telemetry_tx_throughput_completeness_pct|floatformat:2|default:"—" }}{% if gpu.telemetry_tx_throughput_completeness_pct != None %}%{% endif %}</td></tr>
+            <tr class="border-b border-gray-700/50"><td class="py-1.5 pr-3" title="{% translate "Percentage of recorded GPU samples containing a PCIe receive throughput value." %}">{% translate "PCIe RX Throughput" %}</td><td class="text-right py-1.5 px-2">{{ gpu.telemetry_rx_throughput_completeness_pct|floatformat:2|default:"—" }}{% if gpu.telemetry_rx_throughput_completeness_pct != None %}%{% endif %}</td></tr>
         </tbody>
     </table>
 </div>
